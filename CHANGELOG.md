@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+**The three largest functions are split, with no change to output.** All six sets compared
+against the 1.7.0 export, `_extract_done.txt` excluded.
+
+- **`model_export._decode_model`** (413 lines, radon 131) is 63 lines (radon 18) calling
+  seventeen helpers: the byte order and header plan, the descriptor path (vertex-buffer scan,
+  triangles), the single-buffer scan, the three material pairings, the header and scanned
+  sidecars, the GLB and its skin inputs, the no-GLB reason and the `.model.json` writer. The
+  decoded mesh travels as one `_Mesh` record. Largest helper: `_model_glb`, 70 lines, radon
+  15. `pc_p2`, `pc_p1`, `ps3_p2` and `x360_p2` byte-identical (23,524 / 28,712 / 23,524 /
+  23,524 files). (2026-11-12)
+- **Pinned `decode_model` output.** `tests/test_model_export_paths.py` runs `decode_model`
+  over the paths no export takes and the main ones it does (strict and planar descriptor scan,
+  single-buffer scan and its skip reasons, the three material pairings, the scanned sidecar
+  complete and partial, console colour note, eyelash restore and `WATCHMEN_NO_SYNTH`,
+  `--no-vertex-attrs`, legacy materials, no `--glb`, LOD 0 / 1 / all, stored name, both GLB
+  failure branches): 33 cases checked against `tests/data/model_export_paths.json` by
+  `tests/pin_golden.py` (every written file, the status dict and the log;
+  `WM_PIN_RECORD=1` records). (2026-11-12)
+
 ## 1.8.0 — 2026-11-12
 
 **`watchmen_extract.py` is split into flat modules, and `import watchmen_extract` no longer
