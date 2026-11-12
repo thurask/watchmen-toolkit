@@ -477,340 +477,368 @@ class ExtractRun:
 
     def blocks(self):
         """The block pass: every asset of every planned block, in a fixed order."""
-        opts, log = self.opts, self.log
-        plan, rep = self.block_plan, self.report
-        names, name_run, text_writer = self.names, self.name_run, self.text_writer
-        run_platform, model_jobs, model_stored = self.platform, self.model_jobs, self.model_stored
-        do_tex, do_mdl, do_extract_all = opts.textures, opts.models, opts.extract_all
-        aq = self.audio
-        media_meta, media_desc, music_frags = aq.media_meta, aq.media_desc, aq.music_frags
-        sound_info, sfx_failed = aq.sound_info, aq.sfx_failed
-        stats, no_stream, misc = rep.stats, rep.no_stream, rep.misc
-        raw_only, from_sets = rep.raw_only, rep.from_sets
+        opts, rep = self.opts, self.report
         # blocks in a fixed order that does not depend on the letter case an archive
         # stores their paths in (OutputNames: the first copy names the output)
-        for stem, hs in sorted(plan.blocks.items(), key=lambda kv: (kv[0].lower(), kv[0])):
+        for stem, hs in sorted(
+            self.block_plan.blocks.items(), key=lambda kv: (kv[0].lower(), kv[0])
+        ):
             if "h" not in hs:
                 continue
             if hs.get("standalone"):
-                low = stem.lower()
-                if hs.get("s") is None:
-                    continue
-                try:
-                    header, stream = plan.half(hs, "h"), plan.half(hs, "s")
-                except Exception as ex:
-                    log("  ! %s: %s" % (stem, ex))
-                    rep.failed_blocks.append(stem)
-                    continue
-                # same registry as the block assets; the folder names a differing copy
-                name, placed = extract_paths.standalone_output_name(names, stem, header, stream)
-                if placed == "repeat":
-                    continue
-                if do_tex and ".texture" in low:
-                    try:
-                        if texture_carve.carve_texture(
-                            stream, header, extract_paths.safe(opts.out / "textures", name), log
-                        ):
-                            stats["tex"] += 1
-                            texture_sheet.mark_stored_name(
-                                extract_paths.safe(opts.out / "textures", name),
-                                name_run.stored_of(name),
-                            )
-                    except Exception as ex:
-                        log("      ! texture %s: %s" % (name, ex))
-                elif do_mdl and ".modelres" in low:
-                    model_jobs.append(
-                        (
-                            header,
-                            stream,
-                            extract_paths.safe(opts.out / "models", name + ".obj"),
-                            None,
-                            model_mesh.console_platform_of(stem) or run_platform,
-                        )
-                    )
+                self._standalone(stem, hs)
                 continue
             # real block pair
             if opts.limit is not None and rep.n_assets >= opts.limit:
                 break  # --limit N: stop after N block assets
-            log("\nBLOCK %s" % stem)
-            try:
-                h_data, s_data = plan.half(hs, "h"), plan.half(hs, "s")
-            except Exception as ex:
-                log("  ! %s: %s" % (stem, ex))
-                rep.failed_blocks.append(stem)
+            it = self._block_assets(stem, hs)
+            if it is None:
                 continue
-            if text_writer is not None:  # text assets, all six language slots
-                try:
-                    text_writer.add_block(h_data, stem)
-                except Exception as ex:
-                    log("  ! text assets: %s" % ex)
-            _args = (h_data, s_data, opts.language) if opts.language else (h_data, s_data)
-            try:
-                # check pass: the whole block parses and inflates (what does not inflate is
-                # reported here, before any asset of the block is written).  The
-                # assets are kept for the asset pass while they fit in BLOCK_CACHE_BYTES;
-                # a larger block is parsed again below -- holding a whole level's assets
-                # is what the memory would go on
-                _rep = lambda m: log("  ! " + m)
-                _kept, _size, _cap = [], 0, BLOCK_CACHE_BYTES
-                for _item in kapow_block.extract_block(
-                    *_args, report=_rep, stream_files=plan.stream_file
-                ):
-                    if _kept is not None:
-                        _size += len(_item[1] or b"") + len(_item[2] or b"")
-                        if _size <= _cap:
-                            _kept.append(_item)
-                        else:
-                            _kept = None  # too big: the asset pass parses it again
-                _item = None
-            except Exception as ex:
-                log("  ! parse failed: %s" % ex)
-                rep.failed_blocks.append(stem)
-                continue
-            # the assets one at a time (the same parse; its reports were logged above)
-            if _kept is not None:
-                it = iter(_kept)
-            else:
-                it = kapow_block.extract_block(*_args, report=None, stream_files=plan.stream_file)
-            _kept = None
-            h_data = s_data = _args = None  # the generator holds the block's bytes until done
             for e, header, stream in it:
                 if opts.limit is not None and rep.n_assets >= opts.limit:
                     break
                 rep.n_assets += 1
-                # script classes ("ModelEffects(ModelRes)", "TextureEffects(Texture)")
-                # are read by their base class loader -> dispatch on the base name
-                cls = kapow_block.asset_base_class(kapow_block.asset_class(header, e.order))
-                # the name this copy is written under, and whether an earlier block
-                # already wrote the same bytes (OutputNames: "repeat")
-                name, placed = names.place(e.name, stem, header, stream)
-                low = name.lower()
-                # class-name compare is case-insensitive: the typename is spelled both
-                # "mediastream" and "MediaStream"; a case-sensitive miss here would leave
-                # media_meta empty (console XMA then wrapped with default 2ch/48000
-                # instead of the real channel/rate/sample values).
-                if opts.audio and cls.lower() == "mediastream":
-                    try:
-                        mm = sound_header.media_meta_from_header(header, e.order)
-                        if mm:
-                            media_meta[mm[0].lower().lstrip("/")] = mm[1:]
-                        md = sound_header.media_desc_from_header(header, e.order)
-                        if md:
-                            media_desc[md["stream"].lower().lstrip("/")] = (name, md)
-                    except (struct.error, ValueError, IndexError, KeyError) as ex:
-                        log(
-                            "      WARNING: music %s: stream description not read, channels and "
-                            "rate left to the stream (%s: %s)" % (name, type(ex).__name__, ex)
-                        )
-                if opts.audio and low.endswith(".fragment") and b"MusicStreamSlot" in header:
-                    music_frags.append((name, header, e.order))
-                # dump EVERY asset raw (header + optional stream) to extracted/ for offline
-                # analysis; a later copy with the same header and stream wrote the same files
-                # under the same name already (raw, JSON, the files beside it), so it is skipped
-                if do_extract_all and not (placed == "repeat" and names.same_bytes):
-                    _ep = extract_paths.safe(opts.out / "extracted", name)
-                    _ep.parent.mkdir(parents=True, exist_ok=True)
-                    _ep.write_bytes(header if header else b"")
-                    if stream:
-                        (_ep.parent / (_ep.name + ".stream")).write_bytes(stream)
-                    # human-readable JSON for property-bag / sequence / fragment assets
-                    # (.fragment.json, .pb.json, .sequence.json, .particle.json, ...)
-                    if header and low.endswith(
-                        (
-                            ".fragment",
-                            ".sequence",
-                            ".pb",
-                            ".particle",
-                            ".grass",
-                            ".detailmesh",
-                            ".terrain",
-                            ".scene",
-                            ".font",
-                            ".terraincoloringasset",
-                        )
-                    ):
-                        _kind = "." + low.rsplit(".", 1)[-1]
-                        # counted once per output name (a later copy without the stream the
-                        # first one had is written again but is the same asset)
-                        _one = 1 if placed != "repeat" else 0
-                        _cnt = misc.setdefault(_kind, [0, 0])
-                        _cnt[0] += _one
-                        try:
-                            kj = _kapow_json()
-                            d = None
-                            if kj:
-                                _lines = []
-                                if low.endswith(kj.EXPORT_EXTS):
-                                    # font / scene / terrain / terrain colouring / detail mesh:
-                                    # JSON plus the atlas, maps and terrain GLB beside the asset;
-                                    # what is not decoded comes back as log lines
-                                    d, _lines = kj.export(
-                                        name,
-                                        header,
-                                        stream,
-                                        str(_ep),
-                                        e.order,
-                                        glb=bool(opts.glb),
-                                    )
-                                else:
-                                    d = kj.to_json(low, header, order=e.order)
-                                if d and low.endswith(".fragment"):
-                                    # never silent: a fragment not decoded exactly, or
-                                    # with values typed by guess, is named in the log
-                                    import kapow_fragment as _kfr
+                self._asset(stem, e, header, stream)
 
-                                    _lines = _kfr.notes(name, d)
-                                _why = kj.undecoded(d)
-                                if _why:
-                                    # one line per asset that is not decoded completely; the
-                                    # same fact is a marker in its JSON (kapow_json.undecoded)
-                                    _cnt[1] += _one
-                                    if not any(_l.startswith("WARNING:") for _l in _lines):
-                                        _lines = list(_lines) + [
-                                            "WARNING: %s %s: not decoded completely: %s"
-                                            % (_kind[1:], name, _why)
-                                        ]
-                                for _ln in _lines:
-                                    log("      " + _ln)
-                                if d:
-                                    import f32json as _f32j
+    def _standalone(self, stem, hs):
+        """A standalone `.texture` / `.modelres` pair: carved now, or queued for
+        the model pass."""
+        opts, log, rep = self.opts, self.log, self.report
+        low = stem.lower()
+        if hs.get("s") is None:
+            return
+        try:
+            header, stream = self.block_plan.half(hs, "h"), self.block_plan.half(hs, "s")
+        except Exception as ex:
+            log("  ! %s: %s" % (stem, ex))
+            rep.failed_blocks.append(stem)
+            return
+        # same registry as the block assets; the folder names a differing copy
+        name, placed = extract_paths.standalone_output_name(self.names, stem, header, stream)
+        if placed == "repeat":
+            return
+        if opts.textures and ".texture" in low:
+            self._carve(name, header, stream)
+        elif opts.models and ".modelres" in low:
+            self.model_jobs.append(
+                (
+                    header,
+                    stream,
+                    extract_paths.safe(opts.out / "models", name + ".obj"),
+                    None,
+                    model_mesh.console_platform_of(stem) or self.platform,
+                )
+            )
 
-                                    with open(
-                                        _ep.parent / (_ep.name + ".json"),
-                                        "w",
-                                        encoding="utf-8",
-                                        newline="\n",
-                                    ) as _f:
-                                        # exact mode: a NaN or an infinity is null
-                                        _f.write(_f32j.dumps(d, indent=1))
-                            else:
-                                _cnt[1] += _one
-                                log(
-                                    "      WARNING: %s %s: not decoded: kapow_json not importable (%s)"
-                                    % (_kind[1:], name, "; ".join(_KAPOW_JSON_ERROR))
-                                )
-                        except Exception as ex:
-                            _cnt[1] += _one
-                            log("      WARNING: %s %s: not decoded: %s" % (_kind[1:], name, ex))
-                    elif header and not (
-                        cls in _DECODED_CLASSES
-                        or cls.lower() in _DECODED_CLASSES
-                        or low.endswith(_DECODED_SUFFIXES)
-                    ):
-                        # a kind no step of the toolkit reads: kept raw, and counted
-                        _k = cls if cls and cls != "unknown" else "." + low.rsplit(".", 1)[-1]
-                        raw_only[_k] = raw_only.get(_k, 0) + (placed != "repeat")
-                # SFX / voice 'sound' assets keep their PCM INLINE in the header
-                # (stream is None) -> handle these before the stream-None skip below.
-                if opts.audio and cls == "sound":
-                    try:
-                        if e.order == "<":
-                            r = audio_decode.decode_sfx(header)
-                            if r:
-                                wn = name if name.lower().endswith(".wav") else name + ".wav"
-                                si = sound_header.sfx_info(header) or {}
-                                loop = bool(si.get("looping"))
-                                audio_decode.write_wav(
-                                    r[0],
-                                    r[1],
-                                    r[2],
-                                    extract_paths.safe(opts.out / "audio", wn),
-                                    opts.smpl_loops and loop,
-                                )
-                                stats["aud"] += 1
-                                if si:
-                                    si.pop("_pe", None)
-                                    si["file"] = extract_paths.out_rel(opts.out / "audio", wn)
-                                    sound_info[name.replace("\\", "/").lstrip("/")] = si
-                            else:
-                                sfx_failed.append(name)
-                                log(
-                                    "      WARNING: sfx %s: sound header not decoded; no audio written"
-                                    % name
-                                )
-                        else:
-                            si = audio_decode.decode_sfx_console(
-                                header,
-                                e.order,
-                                name,
-                                opts.out / "audio",
-                                opts.vgmstream_cli,
-                                log,
-                                opts.keep_xma,
-                            )
-                            if si:
-                                stats["aud"] += 1
-                                if isinstance(si, dict):
-                                    sound_info[name.replace("\\", "/").lstrip("/")] = si
-                            else:
-                                sfx_failed.append(name)
-                                log(
-                                    "      WARNING: sfx %s: sound header not decoded; no audio written"
-                                    % name
-                                )
-                    except Exception as ex:
-                        log("      ! sfx %s: %s" % (name, ex))
-                    continue
-                if cls in ("Texture", "Model", "ModelRes"):
-                    # a texture / model without stream data gets no PNG / OBJ: say so,
-                    # once per output name, unless a later block's copy brings the
-                    # stream (OutputNames: "fill")
-                    if stream:
-                        no_stream.pop(name, None)
-                    elif stream is not None and do_mdl and cls != "Texture":
-                        pass  # an empty stream record: decode_model names it with the reason
-                    elif placed != "repeat":
-                        if stream is None:
-                            why = "header only" + (
-                                "" if e.stream_note else ", not in any stream set"
-                            )
-                        else:
-                            why = "its stream record is empty (0 bytes)"
-                        no_stream[name] = (cls, why)
-                if stream is None:
-                    continue
-                if e.stream_file:
-                    from_sets[e.stream_file] = from_sets.get(e.stream_file, 0) + 1
-                if do_tex and cls == "Texture":
-                    if placed == "repeat":  # same bytes as an earlier block's copy
-                        rep.tex_repeats += 1
-                        continue
-                    try:
-                        if texture_carve.carve_texture(
-                            stream, header, extract_paths.safe(opts.out / "textures", name), log
-                        ):
-                            stats["tex"] += 1
-                            texture_sheet.mark_stored_name(
-                                extract_paths.safe(opts.out / "textures", name),
-                                name_run.stored_of(name),
-                            )
-                    except Exception as ex:
-                        log("      ! texture %s: %s" % (name, ex))
-                elif do_mdl and (cls in ("Model", "ModelRes") or ".modelres" in low):
-                    if placed == "repeat":
-                        rep.mdl_repeats += 1
-                        continue
-                    if name_run.stored_of(name):
-                        model_stored[extract_paths.safe(opts.out / "models", name + ".obj")] = (
-                            name_run.stored_of(name)
-                        )
-                    model_jobs.append(
-                        (
-                            header,
-                            stream,
-                            extract_paths.safe(opts.out / "models", name + ".obj"),
-                            e.order,
-                            model_mesh.console_platform_of(stem) or run_platform,
-                        )
+    def _block_assets(self, stem, hs):
+        """The assets of one block pair, after a check pass that parses and
+        inflates the whole block (what does not inflate is reported then, before
+        any asset of the block is written); None when the block does not read."""
+        opts, log, rep, plan = self.opts, self.log, self.report, self.block_plan
+        log("\nBLOCK %s" % stem)
+        try:
+            h_data, s_data = plan.half(hs, "h"), plan.half(hs, "s")
+        except Exception as ex:
+            log("  ! %s: %s" % (stem, ex))
+            rep.failed_blocks.append(stem)
+            return None
+        if self.text_writer is not None:  # text assets, all six language slots
+            try:
+                self.text_writer.add_block(h_data, stem)
+            except Exception as ex:
+                log("  ! text assets: %s" % ex)
+        _args = (h_data, s_data, opts.language) if opts.language else (h_data, s_data)
+        try:
+            # check pass: the whole block parses and inflates.  The assets are kept
+            # for the asset pass while they fit in BLOCK_CACHE_BYTES; a larger block
+            # is parsed again below -- holding a whole level's assets is what the
+            # memory would go on
+            _rep = lambda m: log("  ! " + m)
+            _kept, _size, _cap = [], 0, BLOCK_CACHE_BYTES
+            for _item in kapow_block.extract_block(
+                *_args, report=_rep, stream_files=plan.stream_file
+            ):
+                if _kept is not None:
+                    _size += len(_item[1] or b"") + len(_item[2] or b"")
+                    if _size <= _cap:
+                        _kept.append(_item)
+                    else:
+                        _kept = None  # too big: the asset pass parses it again
+        except Exception as ex:
+            log("  ! parse failed: %s" % ex)
+            rep.failed_blocks.append(stem)
+            return None
+        # the assets one at a time (the same parse; its reports were logged above)
+        if _kept is not None:
+            return iter(_kept)
+        return kapow_block.extract_block(*_args, report=None, stream_files=plan.stream_file)
+
+    def _asset(self, stem, e, header, stream):
+        """One asset of a block: its name, the music descriptions, the raw dump,
+        then the sound, texture, model or music stream it is."""
+        opts = self.opts
+        # script classes ("ModelEffects(ModelRes)", "TextureEffects(Texture)")
+        # are read by their base class loader -> dispatch on the base name
+        cls = kapow_block.asset_base_class(kapow_block.asset_class(header, e.order))
+        # the name this copy is written under, and whether an earlier block
+        # already wrote the same bytes (OutputNames: "repeat")
+        name, placed = self.names.place(e.name, stem, header, stream)
+        low = name.lower()
+        # class-name compare is case-insensitive: the typename is spelled both
+        # "mediastream" and "MediaStream"; a case-sensitive miss here would leave
+        # media_meta empty (console XMA then wrapped with default 2ch/48000
+        # instead of the real channel/rate/sample values).
+        if opts.audio and cls.lower() == "mediastream":
+            self._media_description(name, header, e)
+        if opts.audio and low.endswith(".fragment") and b"MusicStreamSlot" in header:
+            self.audio.music_frags.append((name, header, e.order))
+        # dump EVERY asset raw (header + optional stream) to extracted/ for offline
+        # analysis; a later copy with the same header and stream wrote the same files
+        # under the same name already (raw, JSON, the files beside it), so it is skipped
+        if opts.extract_all and not (placed == "repeat" and self.names.same_bytes):
+            self._dump_raw(name, low, placed, cls, header, stream, e)
+        # SFX / voice 'sound' assets keep their PCM INLINE in the header
+        # (stream is None) -> handle these before the stream-None skip below.
+        if opts.audio and cls == "sound":
+            self._sound(name, header, e)
+            return
+        if cls in ("Texture", "Model", "ModelRes"):
+            self._note_stream(name, cls, stream, placed, e)
+        if stream is None:
+            return
+        if e.stream_file:
+            from_sets = self.report.from_sets
+            from_sets[e.stream_file] = from_sets.get(e.stream_file, 0) + 1
+        self._stream_asset(stem, e, name, low, cls, placed, header, stream)
+
+    def _media_description(self, name, header, e):
+        """The channels, rate and stream of a MediaStream asset, for the music pass."""
+        aq = self.audio
+        try:
+            mm = sound_header.media_meta_from_header(header, e.order)
+            if mm:
+                aq.media_meta[mm[0].lower().lstrip("/")] = mm[1:]
+            md = sound_header.media_desc_from_header(header, e.order)
+            if md:
+                aq.media_desc[md["stream"].lower().lstrip("/")] = (name, md)
+        except (struct.error, ValueError, IndexError, KeyError) as ex:
+            self.log(
+                "      WARNING: music %s: stream description not read, channels and "
+                "rate left to the stream (%s: %s)" % (name, type(ex).__name__, ex)
+            )
+
+    def _dump_raw(self, name, low, placed, cls, header, stream, e):
+        """extracted/: the header and stream as stored, the JSON of the property-bag
+        kinds, or a count of a kind no step of the toolkit reads."""
+        rep = self.report
+        _ep = extract_paths.safe(self.opts.out / "extracted", name)
+        _ep.parent.mkdir(parents=True, exist_ok=True)
+        _ep.write_bytes(header if header else b"")
+        if stream:
+            (_ep.parent / (_ep.name + ".stream")).write_bytes(stream)
+        # human-readable JSON for property-bag / sequence / fragment assets
+        # (.fragment.json, .pb.json, .sequence.json, .particle.json, ...)
+        if header and low.endswith(
+            (
+                ".fragment",
+                ".sequence",
+                ".pb",
+                ".particle",
+                ".grass",
+                ".detailmesh",
+                ".terrain",
+                ".scene",
+                ".font",
+                ".terraincoloringasset",
+            )
+        ):
+            self._asset_json(name, low, placed, header, stream, e, _ep)
+        elif header and not (
+            cls in _DECODED_CLASSES
+            or cls.lower() in _DECODED_CLASSES
+            or low.endswith(_DECODED_SUFFIXES)
+        ):
+            # a kind no step of the toolkit reads: kept raw, and counted
+            _k = cls if cls and cls != "unknown" else "." + low.rsplit(".", 1)[-1]
+            rep.raw_only[_k] = rep.raw_only.get(_k, 0) + (placed != "repeat")
+
+    def _asset_json(self, name, low, placed, header, stream, e, _ep):
+        """<asset>.json beside the raw dump (fonts, scenes and terrain also write
+        their images and GLB there), counted in the misc summary, with a WARNING:
+        line for an asset not decoded completely."""
+        log = self.log
+        _kind = "." + low.rsplit(".", 1)[-1]
+        # counted once per output name (a later copy without the stream the
+        # first one had is written again but is the same asset)
+        _one = 1 if placed != "repeat" else 0
+        _cnt = self.report.misc.setdefault(_kind, [0, 0])
+        _cnt[0] += _one
+        try:
+            kj = _kapow_json()
+            d = None
+            if kj:
+                _lines = []
+                if low.endswith(kj.EXPORT_EXTS):
+                    # font / scene / terrain / terrain colouring / detail mesh:
+                    # JSON plus the atlas, maps and terrain GLB beside the asset;
+                    # what is not decoded comes back as log lines
+                    d, _lines = kj.export(
+                        name,
+                        header,
+                        stream,
+                        str(_ep),
+                        e.order,
+                        glb=bool(self.opts.glb),
                     )
-                elif opts.audio and (cls.lower() == "mediastream" or ".mediastream" in low):
-                    try:
-                        if audio_decode.decode_audio(
-                            stream, extract_paths.safe(opts.out / "audio", name + ".ogg"), True, log
-                        ):
-                            stats["aud"] += 1
-                    except Exception as ex:
-                        log("      ! audio %s: %s" % (name, ex))
+                else:
+                    d = kj.to_json(low, header, order=e.order)
+                if d and low.endswith(".fragment"):
+                    # never silent: a fragment not decoded exactly, or
+                    # with values typed by guess, is named in the log
+                    import kapow_fragment as _kfr
+
+                    _lines = _kfr.notes(name, d)
+                _why = kj.undecoded(d)
+                if _why:
+                    # one line per asset that is not decoded completely; the
+                    # same fact is a marker in its JSON (kapow_json.undecoded)
+                    _cnt[1] += _one
+                    if not any(_l.startswith("WARNING:") for _l in _lines):
+                        _lines = list(_lines) + [
+                            "WARNING: %s %s: not decoded completely: %s" % (_kind[1:], name, _why)
+                        ]
+                for _ln in _lines:
+                    log("      " + _ln)
+                if d:
+                    import f32json as _f32j
+
+                    with open(
+                        _ep.parent / (_ep.name + ".json"),
+                        "w",
+                        encoding="utf-8",
+                        newline="\n",
+                    ) as _f:
+                        # exact mode: a NaN or an infinity is null
+                        _f.write(_f32j.dumps(d, indent=1))
+            else:
+                _cnt[1] += _one
+                log(
+                    "      WARNING: %s %s: not decoded: kapow_json not importable (%s)"
+                    % (_kind[1:], name, "; ".join(_KAPOW_JSON_ERROR))
+                )
+        except Exception as ex:
+            _cnt[1] += _one
+            log("      WARNING: %s %s: not decoded: %s" % (_kind[1:], name, ex))
+
+    def _sound(self, name, header, e):
+        """A 'sound' asset (its PCM inline in the header) to .wav, with its cue record."""
+        opts, log, aq, stats = self.opts, self.log, self.audio, self.report.stats
+        try:
+            if e.order == "<":
+                r = audio_decode.decode_sfx(header)
+                if r:
+                    wn = name if name.lower().endswith(".wav") else name + ".wav"
+                    si = sound_header.sfx_info(header) or {}
+                    loop = bool(si.get("looping"))
+                    audio_decode.write_wav(
+                        r[0],
+                        r[1],
+                        r[2],
+                        extract_paths.safe(opts.out / "audio", wn),
+                        opts.smpl_loops and loop,
+                    )
+                    stats["aud"] += 1
+                    if si:
+                        si.pop("_pe", None)
+                        si["file"] = extract_paths.out_rel(opts.out / "audio", wn)
+                        aq.sound_info[name.replace("\\", "/").lstrip("/")] = si
+                else:
+                    aq.sfx_failed.append(name)
+                    log("      WARNING: sfx %s: sound header not decoded; no audio written" % name)
+            else:
+                si = audio_decode.decode_sfx_console(
+                    header,
+                    e.order,
+                    name,
+                    opts.out / "audio",
+                    opts.vgmstream_cli,
+                    log,
+                    opts.keep_xma,
+                )
+                if si:
+                    stats["aud"] += 1
+                    if isinstance(si, dict):
+                        aq.sound_info[name.replace("\\", "/").lstrip("/")] = si
+                else:
+                    aq.sfx_failed.append(name)
+                    log("      WARNING: sfx %s: sound header not decoded; no audio written" % name)
+        except Exception as ex:
+            log("      ! sfx %s: %s" % (name, ex))
+
+    def _note_stream(self, name, cls, stream, placed, e):
+        """A texture / model without stream data gets no PNG / OBJ: say so, once
+        per output name, unless a later block's copy brings the stream
+        (OutputNames: "fill")."""
+        no_stream = self.report.no_stream
+        if stream:
+            no_stream.pop(name, None)
+        elif stream is not None and self.opts.models and cls != "Texture":
+            pass  # an empty stream record: decode_model names it with the reason
+        elif placed != "repeat":
+            if stream is None:
+                why = "header only" + ("" if e.stream_note else ", not in any stream set")
+            else:
+                why = "its stream record is empty (0 bytes)"
+            no_stream[name] = (cls, why)
+
+    def _stream_asset(self, stem, e, name, low, cls, placed, header, stream):
+        """A texture carved now, a model queued for the model pass, a music stream
+        to Ogg."""
+        opts, log, rep = self.opts, self.log, self.report
+        if opts.textures and cls == "Texture":
+            if placed == "repeat":  # same bytes as an earlier block's copy
+                rep.tex_repeats += 1
+                return
+            self._carve(name, header, stream)
+        elif opts.models and (cls in ("Model", "ModelRes") or ".modelres" in low):
+            if placed == "repeat":
+                rep.mdl_repeats += 1
+                return
+            if self.name_run.stored_of(name):
+                self.model_stored[extract_paths.safe(opts.out / "models", name + ".obj")] = (
+                    self.name_run.stored_of(name)
+                )
+            self.model_jobs.append(
+                (
+                    header,
+                    stream,
+                    extract_paths.safe(opts.out / "models", name + ".obj"),
+                    e.order,
+                    model_mesh.console_platform_of(stem) or self.platform,
+                )
+            )
+        elif opts.audio and (cls.lower() == "mediastream" or ".mediastream" in low):
+            try:
+                if audio_decode.decode_audio(
+                    stream, extract_paths.safe(opts.out / "audio", name + ".ogg"), True, log
+                ):
+                    rep.stats["aud"] += 1
+            except Exception as ex:
+                log("      ! audio %s: %s" % (name, ex))
+
+    def _carve(self, name, header, stream):
+        """A texture to PNGs + sheet.json under textures/."""
+        try:
+            if texture_carve.carve_texture(
+                stream, header, extract_paths.safe(self.opts.out / "textures", name), self.log
+            ):
+                self.report.stats["tex"] += 1
+                texture_sheet.mark_stored_name(
+                    extract_paths.safe(self.opts.out / "textures", name),
+                    self.name_run.stored_of(name),
+                )
+        except Exception as ex:
+            self.log("      ! texture %s: %s" % (name, ex))
 
     def stream_set_report(self):
         """The stream-only block files the stream sets read or no set names, and

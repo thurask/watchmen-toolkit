@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-**The three largest functions are split, with no change to output.** All six sets compared
-against the 1.7.0 export, `_extract_done.txt` excluded.
+**The largest functions are split, with no change to output.** Each is compared against the
+1.7.0 export on the sets it names, `_extract_done.txt` excluded.
 
 - **`model_export._decode_model`** (413 lines, radon 131) is 63 lines (radon 18) calling
   seventeen helpers: the byte order and header plan, the descriptor path (vertex-buffer scan,
@@ -12,6 +12,19 @@ against the 1.7.0 export, `_extract_done.txt` excluded.
   decoded mesh travels as one `_Mesh` record. Largest helper: `_model_glb`, 70 lines, radon
   15. `pc_p2`, `pc_p1`, `ps3_p2` and `x360_p2` byte-identical (23,524 / 28,712 / 23,524 /
   23,524 files). (2026-11-12)
+- **`ExtractRun.blocks`** (337 lines, radon 99) is 25 lines (radon 10): the block loop and
+  `--limit`, with one method each for a standalone pair, a block's assets (read, text, check
+  pass, block cache), one asset, its music description, its raw dump and JSON, a sound, the
+  stream-less note, the texture / model / music dispatch and the texture carve (once, for both
+  callers). Largest method: `_stream_asset`, 35 lines, radon 15. `pc_p2` and `ps3_p2`
+  byte-identical (23,524 files each). (2026-11-12)
+- **Pinned `extract` output.** `tests/test_extract_run_paths.py` runs `extract` on one
+  synthetic archive (three block pairs, a broken block, two standalone pairs, repeats, a
+  variant, stream-less and empty-stream copies, sounds, the misc JSON kinds, a kind nothing
+  decodes, loose music) under ten switch sets, among them `--no-extract-all`, `--limit`,
+  `--language`, `--no-files`, `--smpl-loops`, no textures / models / audio, the block cache
+  off and `kapow_json` missing; `pin_golden` compares PNGs as pixels and pins `files/` copies
+  by name (the zlib build that made the archive decides their bytes). (2026-11-12)
 - **Pinned `decode_model` output.** `tests/test_model_export_paths.py` runs `decode_model`
   over the paths no export takes and the main ones it does (strict and planar descriptor scan,
   single-buffer scan and its skip reasons, the three material pairings, the scanned sidecar
