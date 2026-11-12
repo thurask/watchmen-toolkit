@@ -18,6 +18,23 @@
   stream-less note, the texture / model / music dispatch and the texture carve (once, for both
   callers). Largest method: `_stream_asset`, 35 lines, radon 15. `pc_p2` and `ps3_p2`
   byte-identical (23,524 files each). (2026-11-12)
+- **`characters_export._export_run`** (371 lines, radon 124) is 44 lines (radon 12): the
+  character / skeleton / variant loops, with the run's fixed state in one `_CharRun` record
+  (`_run_setup`) and one function each for the clips and their jiggle (`_load_anims`,
+  `_raw_anims`, `_jiggle_anims`), the variant's models, head (`_variant_face`, `_game_face`),
+  outfits, textures, parts record, not-decoded marker and GLB (`_export_variant`). The `parts`
+  switch no longer shares its name with the variant's mesh pieces. Largest function:
+  `_parts_record`, 58 lines, radon 21. `pc_p2` and `pc_p1` byte-identical (23,524 / 28,712
+  files). (2026-11-12)
+- **Pinned `_export_run` hand-offs.** `tests/test_characters_export_paths.py` runs `export`
+  with its archive-reading collaborators replaced by recorders and pins every call they
+  receive, in order (arrays as shape, dtype and a hash at 6 decimals), plus the printed
+  lines, over seven switch sets: default, `only`, legacy face rule, `parts=all`, ragdoll off,
+  `WATCHMEN_NO_SYNTH` + `WATCHMEN_NO_RESTORE`, the pinned jiggle model. The cast covers a
+  head swap, an extra head, the NiteOwl cowl, the game's own head with the eye model
+  dropped, outfits, alternatives, the synthetic hair, a texture override, attachments, a
+  jiggle memo read back, a failing clip, a skeleton whose first clip fails, pending bakes
+  and a kept GLB. (2026-11-12)
 - **Pinned `extract` output.** `tests/test_extract_run_paths.py` runs `extract` on one
   synthetic archive (three block pairs, a broken block, two standalone pairs, repeats, a
   variant, stream-less and empty-stream copies, sounds, the misc JSON kinds, a kind nothing

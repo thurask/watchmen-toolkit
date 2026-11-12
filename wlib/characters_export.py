@@ -8,6 +8,7 @@ fragments).  Bakes are cached per skeleton in <outdir>/_bake/<key>/ so the
 export is resumable and variants of the same skeleton share the work.
 """
 
+import dataclasses
 import os
 import struct
 import sys
@@ -1320,23 +1321,47 @@ def export(
         _MODEL_INDEX_RUN = outer
 
 
-def _export_run(
-    extract_out, outdir, naz, budget, only, jiggle_model, face_rule, face_idle, parts, ragdoll
+@dataclasses.dataclass
+class _CharRun:
+    """What one `export` run holds fixed: its arguments (`parts_mode` is the
+    `parts` switch), the switches resolved (`game_parts`, `engine_faces`), the
+    texture roots, the animation table, the PhysicsWorld values, the options
+    record and the cast."""
+
+    extract_out: str
+    outdir: str
+    naz: str
+    budget: object
+    jiggle_model: object
+    face_rule: object
+    face_idle: object
+    parts_mode: object
+    ragdoll: object
+    game_parts: bool
+    engine_faces: bool
+    texroots: list
+    meta: object
+    world: object
+    opts: object
+    chars: dict
+
+
+def _run_setup(
+    extract_out, outdir, naz, budget, jiggle_model, face_rule, face_idle, parts, ragdoll
 ):
-    """The body of `export` (which holds the run's model index around it)."""
+    """The run before its first character: the cast, the binds (every one first:
+    the animation table's contact check bakes with them), the animation table,
+    the PhysicsWorld values and the options record."""
     if naz is None:
         naz = default_naz()  # 01_game.naz, else game.naz
-    import char_lib
-    import variant_glb as vg
     import extract_out as _xo
+    import face_rule as _fr
     import parts_rule
+    from jiggle_d6 import load_world_props
 
     _xo.require(extract_out)  # a mistyped folder is an error, not an empty export
-    _game_parts = parts_rule.mode(parts) == "game"
-    import face_rule as _fr
-
-    _engine = _fr.rule(face_rule) == "engine"
-
+    game_parts = parts_rule.mode(parts) == "game"
+    engine = _fr.rule(face_rule) == "engine"
     chars = discover(extract_out)
     texroots = [os.path.join(extract_out, "textures")]
     for _k, _why in sorted(bind_mismatches(extract_out).items()):
@@ -1345,24 +1370,51 @@ def _export_run(
             "poses DIFFER between Part 1 and Part 2 -- delete <extract_out>/binds and run "
             "again (binds are rebuilt from the extract's own skeleton models)." % (_k, _why)
         )
-    pending = 0
     # every bind first: the animation table's contact check bakes with them
     for _k, _why in ensure_all_binds(
         {k for vs in chars.values() for k, _ in vs.values()}, extract_out, naz
     ).items():
         print("  bind %s: not built before the animation table (%s)" % (_k, _why))
     meta = animation_meta(extract_out, outdir)
-    from jiggle_d6 import load_world_props
-
     world = load_world_props(extract_out)  # this extract's PhysicsWorld
     opts = characters_options(jiggle_model, face_rule, face_idle, parts, ragdoll, meta, world)
+    return _CharRun(
+        extract_out,
+        outdir,
+        naz,
+        budget,
+        jiggle_model,
+        face_rule,
+        face_idle,
+        parts,
+        ragdoll,
+        game_parts,
+        engine,
+        texroots,
+        meta,
+        world,
+        opts,
+        chars,
+    )
+
+
+def _export_run(
+    extract_out, outdir, naz, budget, only, jiggle_model, face_rule, face_idle, parts, ragdoll
+):
+    """The body of `export` (which holds the run's model index around it)."""
+    import char_lib
+
+    run = _run_setup(
+        extract_out, outdir, naz, budget, jiggle_model, face_rule, face_idle, parts, ragdoll
+    )
+    pending = 0
     kept = 0
-    for cname, vs in sorted(chars.items()):
+    for cname, vs in sorted(run.chars.items()):
         if only and cname != only:
             continue
         keys = {k for k, _ in vs.values()}
         for key in sorted(keys):
-            bind = ensure_bind(key, extract_out, naz)
+            bind = ensure_bind(key, extract_out, run.naz)
             done, todo = bake_cache(key, bind, extract_out, outdir, budget=budget)
             if todo:
                 print(
@@ -1378,318 +1430,428 @@ def _export_run(
                 if k2 != key:
                     continue
                 out = os.path.join(outdir, cname, vname + ".glb")
-                if glb_is_current(out, baked, opts, outdir):
+                if glb_is_current(out, baked, run.opts, outdir):
                     kept += 1
                     continue
                 char_lib.dropped_pieces(reset=True)
                 char_lib.dropped_palette_names(reset=True)
                 os.makedirs(os.path.dirname(out), exist_ok=True)
                 if anims is None:
-                    # perf: npz members are lazy — when a jiggle
-                    # memo exists, read pal from the memo ONLY (raw npz is
-                    # opened just for dur/fps), halving mount I/O per skeleton.
-                    anims = []
-                    import jiggle_d6
-                    from jiggle_d6 import apply_jiggle, cache_file
-
-                    jdir = jiggle_cache_dir(cdir, jiggle_model, world)  # disk memo (chunked runs)
-                    # a skeleton without jiggle bones gets no memo: its "jiggled" palette
-                    # equals the raw bake, and solving it again costs a copy
-                    with load_npz(bind) as _bz:
-                        memo = bool(jiggle_d6.jiggle_bones(_bz["names"]))
-                    if memo:
-                        os.makedirs(jdir, exist_ok=True)
-                    jn = 0
-                    jig_todo = []  # anim indices needing a jiggle attempt
-                    for f in sorted(glob.glob(os.path.join(cdir, "*.npz"))):
-                        if f.endswith(".tmp.npz"):
-                            os.remove(f)  # torn write from a killed run
-                            continue
-                        nm = os.path.basename(f)[:-4]
-                        d = np.load(f)
-                        fps = bake_fps(d)  # header-exact, for every clip
-                        jf = os.path.join(jdir, cache_file(nm, jiggle_model, clip_loops(meta, nm)))
-                        if memo and jiggle_memo_is_current(jf, f, nm, fps):
-                            anims.append((nm, np.load(jf)["pal"], fps))
-                            jn += 1
-                        else:
-                            anims.append((nm, d["pal"], fps))
-                            jig_todo.append(len(anims) - 1)
-                    # d6 jiggle in the character glbs (capture-verified)
-                    for i in jig_todo:
-                        nm, pal, fps = anims[i]
-                        try:
-                            jp = apply_jiggle(
-                                pal,
-                                fps,
-                                bind,
-                                model=jiggle_model,
-                                loop=clip_loops(meta, nm),
-                                props=world,
-                            )
-                        except Exception:
-                            if jn == 0:
-                                break  # skeleton without jiggle bones
-                            continue
-                        if memo:
-                            jf = os.path.join(
-                                jdir, cache_file(nm, jiggle_model, clip_loops(meta, nm))
-                            )
-                            np.savez(
-                                jf + ".tmp.npz", pal=jp.astype(np.float32), fps=np.float32(fps)
-                            )
-                            os.replace(jf + ".tmp.npz", jf)
-                        anims[i] = (nm, jp, fps)
-                        jn += 1
-                    if jn and memo:
-                        print("  jiggle_d6: %d clips [%s]" % (jn, key))
-                bv = load_npz(bind)
-                bn = [str(x) for x in bv["names"]]
-                face = None
-                midx = _model_index(extract_out)
-                usemodels = list(models)
-                # the collection member the game hands out first (parts_rule):
-                # its models are the character, the other members' are alternatives
-                members = parts_rule.members(extract_out, vname)
-                shown_models, alt_models = list(models), []
-                if _game_parts:
-                    names = [os.path.basename(m) for m in models]
-                    keep, _alt = parts_rule.split(names, members)
-                    shown_models = [m for m in models if os.path.basename(m) in keep]
-                    alt_models = [m for m in models if os.path.basename(m) not in keep]
-                    usemodels = list(shown_models)
-                for m in list(usemodels):
-                    base = os.path.basename(m)
-                    if base in HEAD_SWAPS and HEAD_SWAPS[base] in midx:
-                        usemodels.remove(m)
-                        face = face_attach(
-                            midx[HEAD_SWAPS[base]],
-                            "Head",
-                            bind,
-                            bn,
-                            cname,
-                            extract_out,
-                            outdir,
-                            align_ref=m,
-                        )
-                        break
-                extra = EXTRA_HEADS.get(cname)
-                if cname == "NiteOwl" and "Dry" not in vname and "NiteOwl_Mask2" in midx:
-                    extra = ("NiteOwl_Mask2", "Head")  # non-dry cowl variant
-                if face is None and extra and extra[0] in midx:
-                    face = face_attach(
-                        midx[extra[0]], extra[1], bind, bn, cname, extract_out, outdir
-                    )
-                if face is None and _engine:
-                    # the head the game itself attaches (CharacterHeadModel type
-                    # -> head collection); the static copy leaves the body mesh
-                    gh = _fr.game_head(extract_out, vname, [os.path.basename(m) for m in usemodels])
-                    if gh is not None and gh["head"] in midx:
-                        static = [m for m in usemodels if os.path.basename(m) == gh["static"]][0]
-                        usemodels.remove(static)
-                        face = face_attach(
-                            midx[gh["head"]],
-                            "Head",
-                            bind,
-                            bn,
-                            cname,
-                            extract_out,
-                            outdir,
-                            align_ref=static,
-                        )
-                        face["game_head"] = gh
-                        # the rigged head brings its own eyes: the body's
-                        # separate eye model would be a second pair
-                        # (bare names: the two eye models may point at different
-                        # copies of the texture, e.g. knottops/ and bikers/ EnemyEye)
-                        fmats = {str(pt[5]) for pt in face["parts"]}
-                        for m in list(usemodels):
-                            if "eyes" not in os.path.basename(m).lower():
-                                continue
-                            if all(str(pt[5]) in fmats for pt in char_lib.load_parts([m], bn)):
-                                usemodels.remove(m)
-                                gh["dropped_body_models"] = gh.get("dropped_body_models", []) + [
-                                    os.path.basename(m)
-                                ]
-                # the texture sheets this variant's nodes select (outfit colours).
-                # Several outfits: each takes its sheets from ITS OWN node, and the
-                # models that differ between outfits become nodes of their own
-                # (parts_rule.outfits) so that an outfit can be switched cleanly.
-                vsheets = variant_sheets(extract_out, cname, vname)
-                outfit_nodes, msheets, common_names = [], {}, None
-                if _game_parts and len(members) > 1:
-                    msheets = {
-                        m["index"]: variant_sheets(extract_out, cname, vname, node=m["index"] - 1)
-                        for m in members
-                    }
-                    vsheets = msheets.get(1, {})
-                    _names = [os.path.basename(m) for m in models]
-                    _used = {os.path.basename(m) for m in usemodels}
-                    _skip = [
-                        n
-                        for n in _names
-                        if n not in _used and n in {os.path.basename(m) for m in shown_models}
-                    ]
-                    common_names, outfit_nodes = parts_rule.outfits(
-                        _names, members, msheets, skip=_skip
-                    )
-                    if not any(os.path.basename(m) in common_names for m in usemodels):
-                        common_names, outfit_nodes = None, []  # nothing would be left
-                    else:
-                        usemodels = [m for m in usemodels if os.path.basename(m) in common_names]
-                parts = char_lib.load_parts(usemodels, bn, sheets=vsheets)
-                # synthetic variant: graft a hair submesh from another model,
-                # retextured (Dominatrix_3 = Twilight Lady hair, brown-tinted).
-                sv = SYNTH_VARIANTS.get((cname, vname))
-                if sv and sv.get("hair_from") and not os.environ.get("WATCHMEN_NO_SYNTH"):
-                    hmodel, hmat = sv["hair_from"]
-                    if hmodel in midx:
-                        # (collapsed-UV tangent sanitation happens for every
-                        # normal-mapped part in variant_glb.write_glb.)
-                        hp = [
-                            vg.keep_attrs(pt, (pt[0], pt[1], pt[2], pt[3], pt[4], sv["hair_mat"]))
-                            for pt in char_lib.load_parts([midx[hmodel]], bn)
-                            if pt[5] == hmat
-                        ]
-                        if hp:
-                            parts = list(parts) + hp
-                            print(
-                                "  synth: %s/%s + %s hair (%d submesh, brown-tinted)"
-                                % (cname, vname, hmat, len(hp))
-                            )
-                tex = char_lib.find_textures(parts, texroots)
-                if sv and sv.get("hair_from") and not os.environ.get("WATCHMEN_NO_SYNTH"):
-                    bl = _brown_hair_layers(texroots, sv["hair_from"][1], sv["hair_tint_from"])
-                    if bl:
-                        tex[sv["hair_mat"]] = bl
-                if not os.environ.get("WATCHMEN_NO_RESTORE"):
-                    for mat, repl in TEX_OVERRIDES.get((cname, vname), {}).items():
-                        layers = char_lib.find_layers(repl, texroots)
-                        if layers and mat in tex:
-                            if "alphaMask" in tex[mat]:
-                                layers["alphaMask"] = tex[mat]["alphaMask"]
-                            tex[mat] = layers
-                            print("  restore: %s/%s %s -> %s" % (cname, vname, mat, repl))
-                if face is not None:
-                    tex.update(_face_textures(face, texroots, extract_out))
-                atts = char_attachments(cname, bind, bn, extract_out)
-                for _, apts in atts:
-                    tex.update(char_lib.find_textures(apts, texroots))
-                alt_parts, outfit_parts, prec = [], [], None
-                if _game_parts:
-                    _by = {os.path.basename(m): m for m in models}
-                    for _node, _k, _m, _sh in outfit_nodes:
-                        ap = char_lib.load_parts([_by[_m]], bn, sheets=msheets.get(_k, {}))
-                        if ap:
-                            outfit_parts.append((_node, ap, _sh))
-                            tex.update(char_lib.find_textures(ap, texroots))
-                    for a in alt_models if common_names is None else ():
-                        ap = char_lib.load_parts([a], bn)
-                        if ap:
-                            alt_parts.append(("ALT " + os.path.basename(a), ap))
-                            tex.update(char_lib.find_textures(ap, texroots))
-                    names = [os.path.basename(m) for m in models]
-                    prec = parts_rule.record(
-                        members,
-                        names,
-                        [os.path.basename(m) for m in shown_models],
-                        [os.path.basename(a) for a in alt_models],
-                    )
-                    if common_names is not None:
-                        _have = {n for n, _p, _s in outfit_parts}
-                        prec = parts_rule.outfit_record(
-                            prec,
-                            [
-                                n
-                                for n in common_names
-                                if n in {os.path.basename(m) for m in usemodels}
-                            ],
-                            [x for x in outfit_nodes if x[0] in _have],
-                            msheets,
-                        )
-                    always = [n for n, _ in atts] if cname == "TwilightLady" else []
-                    prec["weapons"] = parts_rule.weapon_record(
-                        [n for n, _ in atts],
-                        weapon_sets(extract_out),
-                        char_weapon_colls(extract_out, cname),
-                        always,
-                    )
-                grips = grip_anims(anims, bn, bv["par"])
-                _rwhy = []
-                # the joint node names write_glb gives this file (None: flat rig)
-                _jnames = vg.glb_joint_names(
-                    bn,
-                    [int(p) for p in bv["par"]] if "par" in bv else None,
-                    [n for n, _ in atts]
-                    + [n for n, _ in alt_parts]
-                    + [n for n, _, _s in outfit_parts],
-                )
-                rag = ragdoll_helpers(
-                    extract_out,
-                    key,
-                    models,
-                    bind,
-                    out,
-                    ragdoll,
-                    why=_rwhy,
-                    joint_names=_jnames,
-                    world=world,
-                )
-                # what this GLB does not carry is stated in it and in the log
-                _nd = not_decoded_extras(
-                    [parts, (face or {}).get("parts")]
-                    + [a for _, a in atts]
-                    + [a for _, a in alt_parts]
-                    + [a for _, a, _s in outfit_parts],
-                    _rwhy[0] if _rwhy else None,
-                    char_lib.dropped_pieces(reset=True),
-                    vg.vertex_attrs_enabled(),
-                    char_lib.dropped_palette_names(reset=True),
-                )
-                if _nd and "vertex_attributes" in _nd["not_decoded"]:
-                    _va = _nd["not_decoded"]["vertex_attributes"]
-                    print(
-                        "  note: %s/%s: no NORMAL / TANGENT / COLOR_0 on %d of %d mesh pieces "
-                        "(the header does not locate the buffer)"
-                        % (cname, vname, _va["pieces_without"], _va["pieces"])
-                    )
-                if _nd and "vertex_colour" in _nd["not_decoded"]:
-                    _vc = _nd["not_decoded"]["vertex_colour"]
-                    print(
-                        "  note: %s/%s: no COLOR_0 on %d of %d mesh pieces (console pieces "
-                        "whose colour byte order is not known: set WATCHMEN_CONSOLE=x360 or "
-                        "ps3)" % (cname, vname, _vc["pieces_without"], _vc["pieces"])
-                    )
-                # write_glb writes <out>.tmp and renames it: chunked runs get
-                # SIGTERM'd mid-call and a partial glb must not survive (export
-                # skips existing files); the log names the final file.
-                vg.write_glb(
-                    parts,
-                    anims + grips,
-                    out,
-                    bind,
-                    textures=tex,
-                    face=face,
-                    attachments=atts,
-                    meta=meta,
-                    face_rule=face_rule,
-                    face_idle=face_idle,
-                    alt_parts=alt_parts,
-                    parts_record=prec,
-                    outfit_parts=outfit_parts,
-                    asset_extras=__import__("fx_meta").with_attachments(
-                        ((reconstruction_extras(cname, vname) or {}) | (_nd or {})) or None,
-                        extract_out,
-                        cname,
-                        bn,
-                        meta,
-                    ),
-                    ragdoll=rag,
-                )
-                record_glb_options(out, outdir, opts)
+                    anims = _load_anims(run, cdir, key, bind)
+                _export_variant(run, cname, vname, key, models, bind, anims, out)
     if kept:
         print("  kept %d existing GLB(s) written with these options" % kept)
     return pending
+
+
+def _load_anims(run, cdir, key, bind):
+    """[(clip, palette, fps)] of skeleton `key`: the raw bakes, jiggled (d6 jiggle,
+    capture-verified).  When a jiggle memo exists the palette is read from the memo
+    ONLY (the raw npz is opened just for dur/fps)."""
+    import jiggle_d6
+
+    jdir = jiggle_cache_dir(cdir, run.jiggle_model, run.world)  # disk memo (chunked runs)
+    # a skeleton without jiggle bones gets no memo: its "jiggled" palette
+    # equals the raw bake, and solving it again costs a copy
+    with load_npz(bind) as _bz:
+        memo = bool(jiggle_d6.jiggle_bones(_bz["names"]))
+    if memo:
+        os.makedirs(jdir, exist_ok=True)
+    anims, jig_todo, jn = _raw_anims(run, cdir, jdir, memo)
+    jn = _jiggle_anims(run, anims, jig_todo, jn, bind, jdir, memo)
+    if jn and memo:
+        print("  jiggle_d6: %d clips [%s]" % (jn, key))
+    return anims
+
+
+def _raw_anims(run, cdir, jdir, memo):
+    """-> (anims, the indices still to jiggle, the clips read from the memo)."""
+    from jiggle_d6 import cache_file
+
+    anims = []
+    jn = 0
+    jig_todo = []  # anim indices needing a jiggle attempt
+    for f in sorted(glob.glob(os.path.join(cdir, "*.npz"))):
+        if f.endswith(".tmp.npz"):
+            os.remove(f)  # torn write from a killed run
+            continue
+        nm = os.path.basename(f)[:-4]
+        d = np.load(f)
+        fps = bake_fps(d)  # header-exact, for every clip
+        jf = os.path.join(jdir, cache_file(nm, run.jiggle_model, clip_loops(run.meta, nm)))
+        if memo and jiggle_memo_is_current(jf, f, nm, fps):
+            anims.append((nm, np.load(jf)["pal"], fps))
+            jn += 1
+        else:
+            anims.append((nm, d["pal"], fps))
+            jig_todo.append(len(anims) - 1)
+    return anims, jig_todo, jn
+
+
+def _jiggle_anims(run, anims, jig_todo, jn, bind, jdir, memo):
+    """Jiggle the clips `jig_todo` of `anims` in place (and into the memo); -> the
+    count of jiggled clips."""
+    from jiggle_d6 import apply_jiggle, cache_file
+
+    # d6 jiggle in the character glbs (capture-verified)
+    for i in jig_todo:
+        nm, pal, fps = anims[i]
+        try:
+            jp = apply_jiggle(
+                pal,
+                fps,
+                bind,
+                model=run.jiggle_model,
+                loop=clip_loops(run.meta, nm),
+                props=run.world,
+            )
+        except Exception:
+            if jn == 0:
+                break  # skeleton without jiggle bones
+            continue
+        if memo:
+            jf = os.path.join(jdir, cache_file(nm, run.jiggle_model, clip_loops(run.meta, nm)))
+            np.savez(jf + ".tmp.npz", pal=jp.astype(np.float32), fps=np.float32(fps))
+            os.replace(jf + ".tmp.npz", jf)
+        anims[i] = (nm, jp, fps)
+        jn += 1
+    return jn
+
+
+def _variant_models(run, vname, models):
+    """-> (the collection members, the models shown, the alternatives, the models
+    used): the collection member the game hands out first (parts_rule) is the
+    character, the other members' models are alternatives."""
+    import parts_rule
+
+    usemodels = list(models)
+    members = parts_rule.members(run.extract_out, vname)
+    shown_models, alt_models = list(models), []
+    if run.game_parts:
+        names = [os.path.basename(m) for m in models]
+        keep, _alt = parts_rule.split(names, members)
+        shown_models = [m for m in models if os.path.basename(m) in keep]
+        alt_models = [m for m in models if os.path.basename(m) not in keep]
+        usemodels = list(shown_models)
+    return members, shown_models, alt_models, usemodels
+
+
+def _variant_face(run, cname, vname, usemodels, midx, bind, bn):
+    """The face-rigged head of a variant (a head swap, an extra head, else the
+    game's own), or None; the static head it replaces leaves `usemodels`."""
+    face = None
+    for m in list(usemodels):
+        base = os.path.basename(m)
+        if base in HEAD_SWAPS and HEAD_SWAPS[base] in midx:
+            usemodels.remove(m)
+            face = face_attach(
+                midx[HEAD_SWAPS[base]],
+                "Head",
+                bind,
+                bn,
+                cname,
+                run.extract_out,
+                run.outdir,
+                align_ref=m,
+            )
+            break
+    extra = EXTRA_HEADS.get(cname)
+    if cname == "NiteOwl" and "Dry" not in vname and "NiteOwl_Mask2" in midx:
+        extra = ("NiteOwl_Mask2", "Head")  # non-dry cowl variant
+    if face is None and extra and extra[0] in midx:
+        face = face_attach(midx[extra[0]], extra[1], bind, bn, cname, run.extract_out, run.outdir)
+    if face is None and run.engine_faces:
+        face = _game_face(run, cname, vname, usemodels, midx, bind, bn)
+    return face
+
+
+def _game_face(run, cname, vname, usemodels, midx, bind, bn):
+    """The head the game itself attaches (CharacterHeadModel type -> head
+    collection), or None; the static copy leaves the body mesh, and so does the
+    body's eye model when the rigged head brings the same eyes."""
+    import char_lib
+    import face_rule as _fr
+
+    face = None
+    gh = _fr.game_head(run.extract_out, vname, [os.path.basename(m) for m in usemodels])
+    if gh is not None and gh["head"] in midx:
+        static = [m for m in usemodels if os.path.basename(m) == gh["static"]][0]
+        usemodels.remove(static)
+        face = face_attach(
+            midx[gh["head"]],
+            "Head",
+            bind,
+            bn,
+            cname,
+            run.extract_out,
+            run.outdir,
+            align_ref=static,
+        )
+        face["game_head"] = gh
+        # the rigged head brings its own eyes: the body's
+        # separate eye model would be a second pair
+        # (bare names: the two eye models may point at different
+        # copies of the texture, e.g. knottops/ and bikers/ EnemyEye)
+        fmats = {str(pt[5]) for pt in face["parts"]}
+        for m in list(usemodels):
+            if "eyes" not in os.path.basename(m).lower():
+                continue
+            if all(str(pt[5]) in fmats for pt in char_lib.load_parts([m], bn)):
+                usemodels.remove(m)
+                gh["dropped_body_models"] = gh.get("dropped_body_models", []) + [
+                    os.path.basename(m)
+                ]
+    return face
+
+
+def _outfit_split(run, cname, vname, models, members, shown_models, usemodels):
+    """-> (the variant's texture sheets, outfit nodes, sheets per member, the models
+    common to every outfit or None, the models used).  The texture sheets this
+    variant's nodes select (outfit colours).  Several outfits: each takes its
+    sheets from ITS OWN node, and the models that differ between outfits become
+    nodes of their own (parts_rule.outfits) so that an outfit can be switched
+    cleanly."""
+    import parts_rule
+
+    vsheets = variant_sheets(run.extract_out, cname, vname)
+    outfit_nodes, msheets, common_names = [], {}, None
+    if run.game_parts and len(members) > 1:
+        msheets = {
+            m["index"]: variant_sheets(run.extract_out, cname, vname, node=m["index"] - 1)
+            for m in members
+        }
+        vsheets = msheets.get(1, {})
+        _names = [os.path.basename(m) for m in models]
+        _used = {os.path.basename(m) for m in usemodels}
+        _skip = [
+            n for n in _names if n not in _used and n in {os.path.basename(m) for m in shown_models}
+        ]
+        common_names, outfit_nodes = parts_rule.outfits(_names, members, msheets, skip=_skip)
+        if not any(os.path.basename(m) in common_names for m in usemodels):
+            common_names, outfit_nodes = None, []  # nothing would be left
+        else:
+            usemodels = [m for m in usemodels if os.path.basename(m) in common_names]
+    return vsheets, outfit_nodes, msheets, common_names, usemodels
+
+
+def _variant_textures(run, cname, vname, usemodels, bn, vsheets, midx, face, bind):
+    """-> (the mesh pieces, their textures, the attachments): the synthetic hair, the
+    texture overrides, the face's and the attachments' textures."""
+    import char_lib
+    import variant_glb as vg
+
+    parts = char_lib.load_parts(usemodels, bn, sheets=vsheets)
+    # synthetic variant: graft a hair submesh from another model,
+    # retextured (Dominatrix_3 = Twilight Lady hair, brown-tinted).
+    sv = SYNTH_VARIANTS.get((cname, vname))
+    if sv and sv.get("hair_from") and not os.environ.get("WATCHMEN_NO_SYNTH"):
+        hmodel, hmat = sv["hair_from"]
+        if hmodel in midx:
+            # (collapsed-UV tangent sanitation happens for every
+            # normal-mapped part in variant_glb.write_glb.)
+            hp = [
+                vg.keep_attrs(pt, (pt[0], pt[1], pt[2], pt[3], pt[4], sv["hair_mat"]))
+                for pt in char_lib.load_parts([midx[hmodel]], bn)
+                if pt[5] == hmat
+            ]
+            if hp:
+                parts = list(parts) + hp
+                print(
+                    "  synth: %s/%s + %s hair (%d submesh, brown-tinted)"
+                    % (cname, vname, hmat, len(hp))
+                )
+    tex = char_lib.find_textures(parts, run.texroots)
+    if sv and sv.get("hair_from") and not os.environ.get("WATCHMEN_NO_SYNTH"):
+        bl = _brown_hair_layers(run.texroots, sv["hair_from"][1], sv["hair_tint_from"])
+        if bl:
+            tex[sv["hair_mat"]] = bl
+    if not os.environ.get("WATCHMEN_NO_RESTORE"):
+        for mat, repl in TEX_OVERRIDES.get((cname, vname), {}).items():
+            layers = char_lib.find_layers(repl, run.texroots)
+            if layers and mat in tex:
+                if "alphaMask" in tex[mat]:
+                    layers["alphaMask"] = tex[mat]["alphaMask"]
+                tex[mat] = layers
+                print("  restore: %s/%s %s -> %s" % (cname, vname, mat, repl))
+    if face is not None:
+        tex.update(_face_textures(face, run.texroots, run.extract_out))
+    atts = char_attachments(cname, bind, bn, run.extract_out)
+    for _, apts in atts:
+        tex.update(char_lib.find_textures(apts, run.texroots))
+    return parts, tex, atts
+
+
+def _parts_record(
+    run,
+    cname,
+    models,
+    members,
+    shown_models,
+    alt_models,
+    usemodels,
+    outfit_nodes,
+    msheets,
+    common_names,
+    atts,
+    bn,
+    tex,
+):
+    """-> (the alternatives, the outfit parts, the parts record) of a variant with
+    the game's parts rule (empty lists and None otherwise); their textures go
+    into `tex`."""
+    import char_lib
+    import parts_rule
+
+    alt_parts, outfit_parts, prec = [], [], None
+    if not run.game_parts:
+        return alt_parts, outfit_parts, prec
+    _by = {os.path.basename(m): m for m in models}
+    for _node, _k, _m, _sh in outfit_nodes:
+        ap = char_lib.load_parts([_by[_m]], bn, sheets=msheets.get(_k, {}))
+        if ap:
+            outfit_parts.append((_node, ap, _sh))
+            tex.update(char_lib.find_textures(ap, run.texroots))
+    for a in alt_models if common_names is None else ():
+        ap = char_lib.load_parts([a], bn)
+        if ap:
+            alt_parts.append(("ALT " + os.path.basename(a), ap))
+            tex.update(char_lib.find_textures(ap, run.texroots))
+    names = [os.path.basename(m) for m in models]
+    prec = parts_rule.record(
+        members,
+        names,
+        [os.path.basename(m) for m in shown_models],
+        [os.path.basename(a) for a in alt_models],
+    )
+    if common_names is not None:
+        _have = {n for n, _p, _s in outfit_parts}
+        prec = parts_rule.outfit_record(
+            prec,
+            [n for n in common_names if n in {os.path.basename(m) for m in usemodels}],
+            [x for x in outfit_nodes if x[0] in _have],
+            msheets,
+        )
+    always = [n for n, _ in atts] if cname == "TwilightLady" else []
+    prec["weapons"] = parts_rule.weapon_record(
+        [n for n, _ in atts],
+        weapon_sets(run.extract_out),
+        char_weapon_colls(run.extract_out, cname),
+        always,
+    )
+    return alt_parts, outfit_parts, prec
+
+
+def _not_decoded(cname, vname, parts, face, atts, alt_parts, outfit_parts, rwhy):
+    """What this GLB does not carry, stated in it and in the log."""
+    import char_lib
+    import variant_glb as vg
+
+    _nd = not_decoded_extras(
+        [parts, (face or {}).get("parts")]
+        + [a for _, a in atts]
+        + [a for _, a in alt_parts]
+        + [a for _, a, _s in outfit_parts],
+        rwhy[0] if rwhy else None,
+        char_lib.dropped_pieces(reset=True),
+        vg.vertex_attrs_enabled(),
+        char_lib.dropped_palette_names(reset=True),
+    )
+    if _nd and "vertex_attributes" in _nd["not_decoded"]:
+        _va = _nd["not_decoded"]["vertex_attributes"]
+        print(
+            "  note: %s/%s: no NORMAL / TANGENT / COLOR_0 on %d of %d mesh pieces "
+            "(the header does not locate the buffer)"
+            % (cname, vname, _va["pieces_without"], _va["pieces"])
+        )
+    if _nd and "vertex_colour" in _nd["not_decoded"]:
+        _vc = _nd["not_decoded"]["vertex_colour"]
+        print(
+            "  note: %s/%s: no COLOR_0 on %d of %d mesh pieces (console pieces "
+            "whose colour byte order is not known: set WATCHMEN_CONSOLE=x360 or "
+            "ps3)" % (cname, vname, _vc["pieces_without"], _vc["pieces"])
+        )
+    return _nd
+
+
+def _export_variant(run, cname, vname, key, models, bind, anims, out):
+    """One variant GLB: its models, head, outfits, textures, attachments, grips,
+    ragdoll helpers and what it does not carry, then the file and its options
+    record."""
+    import variant_glb as vg
+
+    bv = load_npz(bind)
+    bn = [str(x) for x in bv["names"]]
+    midx = _model_index(run.extract_out)
+    members, shown_models, alt_models, usemodels = _variant_models(run, vname, models)
+    face = _variant_face(run, cname, vname, usemodels, midx, bind, bn)
+    vsheets, outfit_nodes, msheets, common_names, usemodels = _outfit_split(
+        run, cname, vname, models, members, shown_models, usemodels
+    )
+    parts, tex, atts = _variant_textures(
+        run, cname, vname, usemodels, bn, vsheets, midx, face, bind
+    )
+    alt_parts, outfit_parts, prec = _parts_record(
+        run,
+        cname,
+        models,
+        members,
+        shown_models,
+        alt_models,
+        usemodels,
+        outfit_nodes,
+        msheets,
+        common_names,
+        atts,
+        bn,
+        tex,
+    )
+    grips = grip_anims(anims, bn, bv["par"])
+    _rwhy = []
+    # the joint node names write_glb gives this file (None: flat rig)
+    _jnames = vg.glb_joint_names(
+        bn,
+        [int(p) for p in bv["par"]] if "par" in bv else None,
+        [n for n, _ in atts] + [n for n, _ in alt_parts] + [n for n, _, _s in outfit_parts],
+    )
+    rag = ragdoll_helpers(
+        run.extract_out,
+        key,
+        models,
+        bind,
+        out,
+        run.ragdoll,
+        why=_rwhy,
+        joint_names=_jnames,
+        world=run.world,
+    )
+    _nd = _not_decoded(cname, vname, parts, face, atts, alt_parts, outfit_parts, _rwhy)
+    # write_glb writes <out>.tmp and renames it: chunked runs get
+    # SIGTERM'd mid-call and a partial glb must not survive (export
+    # skips existing files); the log names the final file.
+    vg.write_glb(
+        parts,
+        anims + grips,
+        out,
+        bind,
+        textures=tex,
+        face=face,
+        attachments=atts,
+        meta=run.meta,
+        face_rule=run.face_rule,
+        face_idle=run.face_idle,
+        alt_parts=alt_parts,
+        parts_record=prec,
+        outfit_parts=outfit_parts,
+        asset_extras=__import__("fx_meta").with_attachments(
+            ((reconstruction_extras(cname, vname) or {}) | (_nd or {})) or None,
+            run.extract_out,
+            cname,
+            bn,
+            run.meta,
+        ),
+        ragdoll=rag,
+    )
+    record_glb_options(out, run.outdir, run.opts)
 
 
 def ragdoll_enabled(value=None):
