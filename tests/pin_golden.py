@@ -1,6 +1,8 @@
 """Golden snapshots of what a function writes: every file under an output
 folder (its bytes as SHA-256; a .glb by `test_glb_golden.fingerprint`, which
-tolerates the last bits of float64 transforms between platforms) together with
+tolerates the last bits of float64 transforms between platforms; a .png as its
+pixels, since Pillow and zlib builds compress the same pixels to other bytes;
+a file under a folder named in `names_only` by its name alone) together with
 whatever else the test records (return value, status dict, log lines), checked
 against the table `tests/data/<name>.json`.
 
@@ -15,21 +17,30 @@ import json
 import os
 from pathlib import Path
 
+from PIL import Image
+
 import test_glb_golden as tgg
 
 DATA = Path(__file__).resolve().parent / "data"
 RECORD = os.environ.get("WM_PIN_RECORD") == "1"
 
 
-def files(root):
-    """{relative path: SHA-256 | GLB fingerprint} for every file under `root`."""
+def files(root, names_only=()):
+    """{relative path: SHA-256 | GLB fingerprint | None} for every file under
+    `root`; None for a file under one of the top folders `names_only`."""
     root = Path(root)
     out = {}
     for p in sorted(root.rglob("*")):
         if not p.is_file():
             continue
         rel = p.relative_to(root).as_posix()
-        if p.suffix == ".glb":
+        if rel.split("/", 1)[0] in names_only:
+            out[rel] = None
+        elif p.suffix == ".png":
+            with Image.open(p) as im:
+                px = ("%s %dx%d " % (im.mode, *im.size)).encode() + im.tobytes()
+            out[rel] = "pixels " + hashlib.sha256(px).hexdigest()
+        elif p.suffix == ".glb":
             sha, content, sums, scale = tgg.fingerprint(p)
             out[rel] = {"sha256": sha, "content": content, "sums": sums, "scale": scale}
         else:
