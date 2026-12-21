@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**New tool: `tools/blender_place_pair.py`.** Places one `pairs[]` entry of `anim_meta.json` in Blender: the master and partner GLBs are pruned to their clips and imported stock, each under an Empty keyed with its own GamePivot track (master `GP_m(t), q_m(t)`; partner `T(partner_start) R(partner_yaw) T(GP_p - GP_p(0)|xz) R(q_p)`), the clips play as NLA strips on the master's clock, timeline markers mark goto / anchored / release, `--phases` applies the partner's hold and blend, `--check` compares the scene with the formula. Test `tests/test_blender_place_pair.py` (27). Blender 5.3.0: within 1.9 mm on three PC Part 2 pairs. (2026-11-28)
+
 **The largest functions are split, with no change to output.** Each is compared against the
 1.7.0 export on the sets it names, `_extract_done.txt` excluded.
 
@@ -50,6 +52,18 @@
   failure branches): 33 cases checked against `tests/data/model_export_paths.json` by
   `tests/pin_golden.py` (every written file, the status dict and the log;
   `WM_PIN_RECORD=1` records). (2026-11-12)
+- **More failures are WARNING lines.** `characters`: an animation table that cannot be built
+  (`anim_meta: skipped`), and a clip whose jiggle fails (one line per clip; when the first clip
+  of a skeleton fails, one line and no clip of it is jiggled, as before). `soundmeta`: body
+  classes that cannot be read. `anim_meta` records an fx block that went in without its
+  effect tables under `build_failed` (`fx: attempted, effect tables failed`), so a resumed
+  run names it. `obj_mtl.read_spec_txt` reads a texture's `spec.txt`; a file that cannot be
+  read or does not hold numbers writes one line and the sheet's values apply, any other error
+  propagates. `faces` takes a head model whatever the letter case of its `.model` extension.
+  `text_assets.first_language_rows`: a movie's subtitle table without a known language no
+  longer ends the text table with a bare `StopIteration`. PC Part 2 `characters` and `faces`:
+  no WARNING line, 2,407 and 19 files byte-identical to the 1.7.0 export (measured).
+  (2026-11-13)
 
 ## 1.8.0 — 2026-11-12
 
