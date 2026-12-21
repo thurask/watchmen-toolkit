@@ -485,6 +485,13 @@ separate (§12).
   0x5974a3 returns 0 for every character. `LoadBlock::Unload` 0x4a02f0 unloads a common base
   block only when the mode is not 0.
 
+World matrices update at once [code]: `Transform::SetWorldPos` 0x47e785 → 0x47da30 writes the
+local row (+0x4c) and calls the owner's vtable +0x90 (`PivotNode` slot 36, 0x49325d). That slot
+recomputes the world matrix (0x48d789: local from position +0x4c and quaternion +0x60, times the
+parent matrix at +0x40) and the bounding box, then calls the same slot on every child, except a
+child with +0xcc set while `[0xe14324]+0x2d4` is 0. A read of entity +0x58 / +0x88 right after the
+write sees the new value.
+
 ### Script database
 
 `Database.bin` under `/data/tnt/production/` (path built by 0x4ef41c; loader 0x47c5f5, called
@@ -1334,6 +1341,12 @@ width × 0.5)`; `delta = new − old`, its component into the hit normal removed
   never matches (inferred: `_edccother` is only ever assigned a partner's
   `m_echaracterphysics`). `DualAnimBroken` 0x675f4f sends only `leave_slave_mode`, which
   clears the partner's `_eslaveof` (0x5b3310).
+- The slave's own case 19 sends `goto_phys_normal_mode` 0x2b604830 to its logic before the
+  partner test (0x6ac8e4), so the slave leaves state 3 on that event even when the master is
+  gone; the masses and `_edccother` are reset only by `CleanUp_eDccJoint`.
+  `CharacterPhysics.command_break_joint` 0xc40d9345 (0x67b342) is registered in the capsule's
+  `_root` state and only invokes `CleanUp_eDccJoint` (commands +0x38), so it can be sent to a
+  dead master's capsule from outside.
 - `CleanUp_eDccJoint` 0x676db9: if the joined capsule is still absolute (state 3) it gets
   `goto_phys_normal_mode`; child and parent are cleared, the joint disabled, both capsule masses reset to 50.0
   (0x9e602c); if the master's own body is a ragdoll in the world (`m_tisragdollinworld`), its ragdoll mean velocity
@@ -1624,6 +1637,26 @@ blink cadence is an invention.
 One incoming character per frame, in registration order; the nearest 16 get level 2, the
 rest 1, deleted ones 0 (`CharacterLodCtrl.StateActive` 0x66bb68).
 
+What a level does depends on the root's state [code]: `command_set_lod_level` 0x85ba729b is
+registered in StatePlaceholder (0x694d78), StateActive (0x694e04) and StateDead (0x69500e). Levels
+0 and 1 reach `SetLODLevel` 0x69715b → `DeleteSubSystems` (method #164, 0x696e73), level 2
+`EnableSubSystems` (#165). In StateActive a level below 2 moves the root to StatePlaceholder
+(0x694bbe: leaves the active-character list, `m_tisplaceholder` = 1, game event 205, then
+`SetLODLevel`) when the visual's `command_is_lod_allowed` 0x0ec4a196 answers true (visual in
+StateAnimationDriven, not ragdoll in world, no animation partner); otherwise it forces anim state 9.
+In StateDead the handler only sets the state's frame[1] (`binstadeath`) to 1 for a level below 2. Senders: the per-frame ranking (level 1 past `_imaxenemycount`, 0x66c1e0)
+and `DeleteCharacterIndex` 0x66568b (level 0 when a character leaves through
+`command_unregister_enemy` 0x7affb503).
+
+`m_elogic` (+0x144) is cleared in one place, `CharacterRoot.DeleteCharacterRootFragment` (method
+#162, 0x67625b; store at 0x676333), which also clears the AI brain and behaviour handler and
+deletes the capsule and the character fragment [code]. Callers: StateDead's loop exit (0x6bbb54,
+§10 "Ragdoll") and `DeleteSubSystems`, which is reached from `SetLODLevel`,
+`command_character_deactivate` 0xa24fe695 (0x68f21d; sent by `CharacterSpawner.command_deactivate`
+/ `StateActive`, `TriggerActionCharacter.RecursiveSetCharActivationState` and
+`UnderbossPhase1.JumpOnCharacter`) and `command_delete` 0x250a2226 (0x69498f; sent by
+`CharacterSpawner.EraseBody`). `DeleteSubSystems` ends with `m_tisplaceholder` (+0x198) = 1.
+
 ### Skeleton binds and head rigs (toolkit)
 
 - Bind FK: tb == Rb[par] @ tloc + tb[par] exactly (0 error) on all skeletons; Rb orthonormal
@@ -1781,6 +1814,10 @@ current quaternion [ebx+0x18], anchor quaternion [ebx+0x50]; box world pos [box+
 - The body pose read in a frame is the previous physics result: one frame of latency (order
   in 0x6563a0; measured on the captures). The latency is the game's, not PhysX's: the game
   moves the anchor and reads the body in the same update, before the step.
+- Sender: only the end of `CharacterVisual.command_update_animation` 0x69b988 (hash 0xfa9b7db4);
+  `command_update_animation_fast` 0x69b87d does not send it. The function computes whether the
+  character is in the game camera's frustum (or that of `[0xe14324]+0x2a4`) but never tests the
+  result: no compare reads it [code].
 
 Step: h = 1 / physicsIntegrationRateInHz, up to maxPhysicsIntegrationTimesteps per frame
 (file values: 60 Hz, 3)
@@ -2088,6 +2125,25 @@ Get-up (`CharacterVisual.command_update_ragdoll` 0x6bc3e2):
 
 Ragdoll release and contact damage: §11 "Damage".
 
+`CharacterRoot.StateDead` 0x6bb12a, every frame until it leaves its loop [code]: sets the
+animation ctrl's `m_tforceupdate` (+0x2c) to 1, sends `CharacterVisual.command_update_animation`
+0x5e44d69b (0x6bb7bc; it drives the addon bones, §9), and counts `ncountdown` (3.0) down while the
+ragdoll mean speed is below 0.1, `binstadeath` is set or the body is not above the kill node
+(y ≥ −100 when there is none), resetting it to 3.0 otherwise; `nubercountdown` (30.0) always
+counts down. The loop ends when either reaches 0 or `m_tisplaceholder` is set (0x6bb54d). With
+placeholder 0 the exit deletes the character fragment (method #162 at 0x6bbb54), unregisters from
+the LOD controller, disables the children and freezes the head; with placeholder set it waits
+without deleting.
+
+Back to animation [code]: the get-up hand-over is `CharacterRoot.command_animation_driven_set_transform`
+0x1a8cf123 (0x693871, `_root` state; args ground position, orientation). It places the root, sends
+`command_reset_physics_state` 0xce2f241a to the capsule and, when the root is not a placeholder,
+`CharacterVisual.command_state_animation_driven` 0x0f9b2d1d, and clears `_tragdolldriven`. The
+visual's `command_pre_transfer_to_animation_control` 0x76d38e91 and
+`command_start_transfer_to_animation_control` 0xfa65766a (both in StateRagdollDriven #38) come
+first, from `AnimationCtrlWM` methods #73 / #74. StateDead sends none of these; whether a dead
+body's disabled capsule takes the reset is not established.
+
 Velocities at the start of ragdoll control (`CharacterVisual.StateRagdollDriven` 0x69ed7c entry, in order;
 read from code):
 
@@ -2280,6 +2336,16 @@ constants from the executable's bytes.
   0xa3aff8, value f32 0x9e60d4) on a playable victim; floors (Underboss, AI partner 1.0,
   `m_nminhealth`). Death branch 0x695e83–0x696132: game event 201 for everyone; two
   versus-only outcomes keyed on `AIBrainNode.agentFaction` == 1.
+- **Hit reaction** (`give_damage` 0x691b10) [code]: unless the hit killed (the commands +0x260
+  result), the pose goes to the animation ctrl as `SetAnimationEnum(4 DAMAGE_POSE)`,
+  `FireAnimationAction(14 ONE_FRAME_ACTION)` and `FireAnimationAction(2 HITTAKEN)`. It is skipped
+  when the logic's current anim state (`[m_elogic+0x1c]` members +0x9c `m_ispecialhandling`) is 13
+  IMMUNE_TO_BREAK_ATTACK. Before that, when logic members +0x34 is set and
+  `AnimationLib.GetAnimationPlayPos` (0x5ae294) lies in (0.5, 0.8), the pose is cleared to 0.
+  Neither `BehaviorHandler.command_hit_by` 0x618bca nor `Enemy.command_hit_by` 0x722bbb reads the
+  pose: the class's state graph picks the reaction (`trans to HitTakenGroup` on ACTION HITTAKEN in
+  the current state, then the DAMAGE_POSE criteria of the knockdown states) [data: pc_p2
+  `AnimationClassEnemy04` / `Enemy01`].
 - **Area attacks**: FLASH_GRENADE radius 3.0, (11.0 − distance) (f64 0xa5e9b0; PS3 store
   0x7aea90–0x7aea9c, PC 0x6a6c27) × modifier × global × uber for a playable target, else 0,
   stun 3.0 s. DISCHARGE_ARMOR base = attacker health + 10.0 (f64 0x9e5c60), or 0.4 (f64

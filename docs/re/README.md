@@ -1,6 +1,6 @@
 # Reverse-engineering notes
 
-Twenty-two notes read from the decompiled game executable `KapowMultiDEDRM.exe` (32-bit x86 PE,
+Twenty-three notes read from the decompiled game executable `KapowMultiDEDRM.exe` (32-bit x86 PE,
 image base 0x400000), plus one (`physx_d6.md`) read from `PhysXCore.dll` (PhysX 2.8.1.1, image base
 0x10000000). Each cites the function addresses it rests on and tags every finding as read from code
 (`[code]`), inferred, measured on the shipped data or on a capture, or not established. Addresses
@@ -522,3 +522,23 @@ Reads the spawn path from `InstantiateSubSystems` 0x67884e to `command_set_overr
 the native Character layout per slot, the head-name blanking that changes a member once it is dealt out, and a
 hook at 0x69cf11 for a per-part mix. Parts bind to the skeleton by bone index through slot 0 only, so parts
 rendered on the same skeleton combine. Evidence: read from code; nothing run in the game.
+
+### [finisher_selection.md](finisher_selection.md) — which finisher plays, and the victim's state
+
+`command_get_valid_state` 0x5f076f returns the first passing sub-group's pick (no pooling across
+sub-groups; "Choose Random State" only moves the scan start); `CharacterRoot.command_goto_slave_mode`
+0x693b2e takes the victim state from the partner class's marked state groups (+0x2c) at the
+master's `master_of` id; an ENUM criterion compares the dword at members +0x2c. The hero classes
+load once per session from `GameEssentials`, Enemy04 per level. Nite Owl's Enemy04 G / J slots
+already play `NTO_COM_ATT_finish_EN4_G` / `_J` (their captions are stale). Evidence: read from
+code, with the Part 2 PC data.
+
+### [finisher_opportunity.md](finisher_opportunity.md) — where an add-on can change when finishers happen
+
+Both finisher paths end in `command_force_finishing_move` 0x6866f9 on the hero's logic. The prompt
+path (`CheckFinishMove` 0x7eff13) only sets the next attack target and sends the command; the versus
+path in `DecreaseHealth` first leaves 0.5 health, forces COMBAT_IDLE and unfires HITTAKEN. Control
+points: critical health / prompt time at definition +0x44 / +0x48 (no class check); the button
+compare at 0x7eff6d (a 5-byte patch makes any attack button complete a prompt); the two-step force
+for a hotkey; finisher odds by duplicate states under the random-start scan. Evidence: read from
+code, with the Part 2 PC data.

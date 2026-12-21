@@ -678,6 +678,20 @@ four `PlayerHUD(FragmentNode)` nodes in `PlayerCtrl.fragment`.
 | Save icon, reconnect controller, PvP result, trial timer | `SaveHUD`, "PleaseInsertController", "PlayerVsPlayer" (sequence on `opacity` / `textscaling`), `TrialTimer` | - | - |
 | Enemy health bars, lock-on reticle, objective text | **none exist** (objectives are tutorial / progression boxes; targets get no marker) | - | [D + R] |
 
+**Which HUD shows the progression hint** [R]: `WaypointProgressionCtrl.StateInitRorschach` 0x8aa96c /
+`StateInitNiteOwl` 0x8aab0f cache each hero's HUD once, at level start: members +0x0c `_ershhud` and
++0x10 `_enohud` = the hero's PlayerCtrl (CharacterRoot +0x88) `command_get_hud` 0x2d98a721, i.e.
+PlayerCtrl +0x54 `_eplayerhud`. `StateInitialize` 0x8b1583 zeroes the other hero's root (+0x1c / +0x20)
+in game modes 1 (Rorschach) and 2 (Nite Owl). `StateProgressionMonitor` 0x8aacb2 sends
+`command_show_progression_hud` 0xc277bac6 (0x8aaf7b, 0x8ab115) to the cached HUD when that hero has
+not reached a later waypoint for `m_nprogressiontime` and input has not been idle for 20 s. The
+command is handled only in `PlayerHUD.StateActive` (0x7f9742) and runs `InitProgressionHud` 0x8023bd,
+which reads HUD members +0x04 `_echaracterroot` → +0x198 and → +0x88 (PlayerCtrl) → +0x24 (input id)
+with no null check. +0x04 is written only by `setup_player_HUD` 0x76207320 (from
+`PlayerCtrl.StateActive`, 0x7f4aeb) and zeroed by `command_deactivate_player_HUD` 0x874b13db (from
+`PlayerCtrl.command_deactivate_player_ctrl` 0x7f5306, which `PlayerManager.command_reset` 0x7f9c64
+sends to every PlayerCtrl). The deactivation leaves the HUD in StateActive.
+
 ### 4.2 Sprite and text rendering [R props]
 
 - `Sprite` (0x4c7270, 53 properties): `texture`, `spriteOffset` / `spriteSize` (pixels of a
