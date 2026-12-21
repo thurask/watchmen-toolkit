@@ -414,7 +414,11 @@ def test_blender_scripts_run_on_the_python_of_blender_36():
 
     tools = os.path.join(os.path.dirname(os.path.abspath(watchmen.__file__)), "tools")
     names = sorted(n for n in os.listdir(tools) if n.endswith(".py"))
-    assert names == ["blender_attach_extras.py", "blender_import_level.py"]
+    assert names == [
+        "blender_attach_extras.py",
+        "blender_import_level.py",
+        "blender_place_pair.py",
+    ]
     for n in names:
         with open(os.path.join(tools, n), encoding="utf-8") as fh:
             assert _py310_problems(fh.read()) == [], n
