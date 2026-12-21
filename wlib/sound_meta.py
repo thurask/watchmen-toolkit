@@ -962,7 +962,7 @@ def _characters(db, frags, groups):
     try:
         class_ids, visuals = _body_classes(db)
     except Exception as ex:  # no class fragments in this extract
-        db.log("  sound_meta: body classes: %s" % ex)
+        db.log("  WARNING: sound_meta: body classes not read (%s: %s)" % (type(ex).__name__, ex))
         class_ids, visuals = {}, {}
     fam = ee.family("CHARACTER_TYPES")
     anim = ee.family("CHARACTER_ANIMATIONS")

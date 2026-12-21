@@ -41,7 +41,7 @@ def find_heads(extract_out):
     heads = []
     cands = []
     for dp, _, fns in os.walk(os.path.join(ex, "art", "characters")):
-        cands += [os.path.join(dp, f) for f in fns if f.endswith(".model")]
+        cands += [os.path.join(dp, f) for f in fns if f.lower().endswith(".model")]
     for m in sorted(cands):
         try:
             names, _, _, _ = parse(_read_bytes(m))
@@ -52,7 +52,7 @@ def find_heads(extract_out):
             )
             continue
         if "Jaw" in names and "LowerLip" in names:
-            heads.append(m.removesuffix(".model"))
+            heads.append(m[: -len(".model")])
     return heads
 
 

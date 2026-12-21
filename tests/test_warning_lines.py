@@ -5,12 +5,15 @@ Synthetic data only.
 """
 
 import json
+import os
 import struct
+import types
 import zlib
 
 import pytest
 
 import anim_meta
+import characters_export as ce
 import combat_meta
 import face_export
 import fx_meta
@@ -20,6 +23,8 @@ import kapow_props
 import extract_driver
 import extract_log
 import kapow_block
+import obj_mtl
+import sound_meta
 import texture_header
 import texture_sheet
 
@@ -225,3 +230,112 @@ def test_alpha_flag_lets_a_code_error_through(monkeypatch):
 def test_particle_facts_names_a_file_it_cannot_read(tmp_path, capsys):
     assert fx_meta.particle_facts(str(tmp_path / "gone.particle")) is None
     assert "WARNING: fx_meta: particle" in capsys.readouterr().out
+
+
+def test_anim_meta_skip_is_a_warning_line(monkeypatch, tmp_path, capsys):
+    def boom(*a, **k):
+        raise ValueError("no clips")
+
+    monkeypatch.setattr(anim_meta, "find_class_fragments", lambda extract_out: ["x"])
+    monkeypatch.setattr(anim_meta, "build", boom)
+    assert ce.animation_meta(str(tmp_path), str(tmp_path / "out")) is None
+    out = capsys.readouterr().out
+    assert "anim_meta: skipped (ValueError: no clips)" in out
+    assert extract_log.is_warning_line(out)
+
+
+def test_unread_body_classes_are_a_warning_line(monkeypatch):
+    def boom(db):
+        raise ValueError("no class fragments")
+
+    said = []
+    monkeypatch.setattr(sound_meta, "_body_classes", boom)
+    sound_meta._characters(types.SimpleNamespace(log=said.append), [], {})
+    assert len(said) == 1 and "body classes not read (ValueError: no class fragments)" in said[0]
+    assert extract_log.is_warning_line(said[0])
+
+
+def test_failed_fx_tables_are_recorded_as_a_failed_block():
+    failed = {}
+    out = {"fx_format": fx_meta.FORMAT, "fx": {"format": fx_meta.FORMAT, "error": "boom"}}
+    anim_meta.fx_tables_failed(out, failed, fx_meta.FORMAT)
+    assert failed["fx"] == {
+        "format": fx_meta.FORMAT,
+        "status": "attempted, effect tables failed",
+        "reason": "boom",
+    }
+    assert ce.anim_meta_failures({anim_meta.BUILD_FAILED_KEY: failed}) == [
+        "fx: attempted, effect tables failed: boom"
+    ]
+    fine = {}
+    anim_meta.fx_tables_failed({"fx": {"format": fx_meta.FORMAT}}, fine, fx_meta.FORMAT)
+    assert fine == {}
+    kept = {"fx": {"reason": "skipped whole"}}  # the whole block failed: that entry stays
+    anim_meta.fx_tables_failed(out, kept, fx_meta.FORMAT)
+    assert kept == {"fx": {"reason": "skipped whole"}}
+
+
+def test_first_language_rows_of_a_table_outside_the_known_languages():
+    rows = [("key", "text")]
+    assert ta.first_language_rows({"xx": rows}) is rows
+    assert ta.first_language_rows({"xx": [], ta.LANGUAGE_CODES[0]: rows}) is rows
+    assert ta.first_language_rows({}) is None
+
+
+def test_spec_txt_that_does_not_hold_numbers_is_a_warning_line(tmp_path, capsys):
+    (tmp_path / "spec.txt").write_text("12.5 0.5")
+    assert obj_mtl.read_spec_txt(tmp_path) == (12.5, 0.5)
+    (tmp_path / "spec.txt").write_text("7")
+    assert obj_mtl.read_spec_txt(tmp_path) == (7.0, None)
+    assert capsys.readouterr().out == ""
+    (tmp_path / "spec.txt").write_text("abc")
+    assert obj_mtl.read_spec_txt(tmp_path) == (None, None)
+    assert extract_log.is_warning_line(capsys.readouterr().out)
+    (tmp_path / "bare").mkdir()
+    assert obj_mtl.read_spec_txt(tmp_path / "bare") == (None, None)
+    assert capsys.readouterr().out == ""
+
+
+def test_a_code_error_while_reading_spec_txt_is_not_swallowed(tmp_path, monkeypatch):
+    def boom(self, *a, **k):
+        raise RuntimeError("bug")
+
+    (tmp_path / "spec.txt").write_text("1 2")
+    monkeypatch.setattr(obj_mtl.Path, "read_text", boom)
+    with pytest.raises(RuntimeError):
+        obj_mtl.read_spec_txt(tmp_path)
+
+
+def test_find_heads_takes_a_model_whatever_the_case_of_its_extension(tmp_path, monkeypatch):
+    import parse_model_nodes
+
+    d = tmp_path / "extracted" / "art" / "characters" / "x"
+    d.mkdir(parents=True)
+    (d / "Head_A.MODEL").write_bytes(b"x")
+    (d / "Head_B.model").write_bytes(b"x")
+    monkeypatch.setattr(parse_model_nodes, "parse", lambda data: (["Jaw", "LowerLip"], 0, 0, 0))
+    heads = face_export.find_heads(str(tmp_path))
+    assert sorted(os.path.basename(h) for h in heads) == ["Head_A", "Head_B"]
+
+
+def test_a_failed_jiggle_is_a_warning_line(monkeypatch, capsys):
+    import jiggle_d6
+    import numpy as np
+
+    def boom(*a, **k):
+        raise ValueError("bad bind")
+
+    monkeypatch.setattr(jiggle_d6, "apply_jiggle", boom)
+    monkeypatch.setattr(ce, "clip_loops", lambda meta, nm: False)
+    run = types.SimpleNamespace(jiggle_model=None, meta=None, world=None)
+    pal = np.zeros((2, 1, 3, 4), np.float32)
+    anims = [("clip_a", pal, 30.0), ("clip_b", pal, 30.0)]
+    # the first clip of a skeleton fails: one line, the rest is not tried
+    assert ce._jiggle_anims(run, anims, [0, 1], 0, "bind.npz", "", False) == 0
+    out = capsys.readouterr().out
+    assert "jiggle: clip_a failed (ValueError: bad bind)" in out and "clip_b" not in out
+    assert extract_log.is_warning_line(out)
+    # a later clip fails: one line per clip, the others still run
+    assert ce._jiggle_anims(run, anims, [0, 1], 1, "bind.npz", "", False) == 1
+    out = capsys.readouterr().out
+    assert out.count("WARNING: jiggle:") == 2 and "clip_b not jiggled" in out

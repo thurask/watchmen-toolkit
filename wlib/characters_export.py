@@ -1174,7 +1174,7 @@ def animation_meta(extract_out, outdir):
         bdir = os.path.join(extract_out, "binds")
         m = anim_meta.build(extract_out, binds=bdir if os.path.isdir(bdir) else None)
     except Exception as ex:
-        print("  anim_meta: skipped (%s: %s)" % (type(ex).__name__, ex))
+        print("  WARNING: anim_meta: skipped (%s: %s)" % (type(ex).__name__, ex))
         return None
     os.makedirs(outdir, exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8", newline="\n") as fh:
@@ -1505,9 +1505,14 @@ def _jiggle_anims(run, anims, jig_todo, jn, bind, jdir, memo):
                 loop=clip_loops(run.meta, nm),
                 props=run.world,
             )
-        except Exception:
-            if jn == 0:
-                break  # skeleton without jiggle bones
+        except Exception as ex:
+            if jn == 0:  # the first clip fails: the rest of this skeleton would too
+                print(
+                    "  WARNING: jiggle: %s failed (%s: %s); no clip of this skeleton is jiggled"
+                    % (nm, type(ex).__name__, ex)
+                )
+                break
+            print("  WARNING: jiggle: %s not jiggled (%s: %s)" % (nm, type(ex).__name__, ex))
             continue
         if memo:
             jf = os.path.join(jdir, cache_file(nm, run.jiggle_model, clip_loops(run.meta, nm)))

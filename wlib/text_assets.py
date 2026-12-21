@@ -1083,6 +1083,15 @@ def _is_movie_player(n):
     return n.cls in ("MoviePlayerCtrl", "MoviePlayer") or t.endswith("(MoviePlayer)")
 
 
+def first_language_rows(by_lang):
+    """The rows of the first language of LANGUAGE_CODES a table has, else of the first
+    language it has at all; None for a table without a language."""
+    code = next((c for c in LANGUAGE_CODES if c in by_lang), None)
+    if code is None:
+        code = next(iter(by_lang), None)
+    return None if code is None else by_lang[code]
+
+
 def _movies(db, tables, assets):
     """The `movies` section: every MoviePlayerCtrl node with its movie file and,
     through its `subtitleSlot` reference, the text table and timed lines."""
@@ -1137,7 +1146,7 @@ def _movies(db, tables, assets):
                     rec["table"] = name or t
                     if name:
                         by_lang = tables[name]
-                        first = by_lang[next(c for c in LANGUAGE_CODES if c in by_lang)]
+                        first = first_language_rows(by_lang) or []
                         lines = subtitle_table(first, rec["default_duration_s"] or 0.0).get("", [])
                         for (a, b, i), (frm, shown) in zip(lines, shown_from(lines), strict=True):
                             rec["lines"].append(

@@ -1288,6 +1288,18 @@ BUILD_FAILED_KEY = "build_failed"
 FACE_SKIPPED_PREFIX = "  WARNING: face: skipped ("
 
 
+def fx_tables_failed(out, failed, fmt):
+    """Record in `failed` that the fx block went in without its effect tables: fx_meta
+    then writes the per-state data and puts the reason under `fx.error`."""
+    fx = out.get("fx")
+    if isinstance(fx, dict) and fx.get("error") and "fx" not in failed:
+        failed["fx"] = {
+            "format": fmt,
+            "status": "attempted, effect tables failed",
+            "reason": str(fx["error"]),
+        }
+
+
 def _block_failed(failed, block, fmt, said, prefix):
     """Record in `failed` why `block` is missing: the reason is what the step logged
     ("  WARNING: combat: skipped (KeyError: 'x')").  A step that returned nothing WITHOUT
@@ -1639,6 +1651,7 @@ def _build(extract_out, binds, log, frame):
     fx_meta.attach(out, extract_out, classes, states, pairs, sys.modules[__name__], _log)
     if out.get("fx_format") != fx_meta.FORMAT:
         _block_failed(failed, "fx", fx_meta.FORMAT, said, fx_meta.SKIPPED_PREFIX)
+    fx_tables_failed(out, failed, fx_meta.FORMAT)
     if failed:
         out[BUILD_FAILED_KEY] = failed
     return _asset_names(apply_frame(out, frame), extract_out)

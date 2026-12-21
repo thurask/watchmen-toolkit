@@ -323,6 +323,26 @@ def _make_roughness_engine(texdir, specsize_png, exponent):
         return None
 
 
+def read_spec_txt(texdir):
+    """(exponent, intensity) of a texture folder's `spec.txt`, None for a value the
+    file does not give.  A file that cannot be read or does not hold numbers gives
+    (None, None) and one WARNING line."""
+    sp = Path(texdir) / "spec.txt"
+    if not sp.exists():
+        return None, None
+    try:
+        parts = sp.read_text().split()
+        exp = float(parts[0]) if len(parts) > 0 else None
+        inten = float(parts[1]) if len(parts) > 1 else None
+    except (OSError, ValueError) as ex:
+        extract_log.warn(
+            "      WARNING: %s not used (%s: %s); the sheet's specular values apply"
+            % (sp, type(ex).__name__, ex)
+        )
+        return None, None
+    return exp, inten
+
+
 def write_obj_mtl(path, name, v, n, uv, tris, subs, mats, tex_index, log):
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -395,15 +415,7 @@ def write_obj_mtl(path, name, v, n, uv, tris, subs, mats, tex_index, log):
                     return rel_path(fp, objdir).replace("\\", "/")
 
                 # per-texture specular params ($specularData.xy) written at carve time
-                exp = inten = None
-                sp = texdir / "spec.txt"
-                if sp.exists():
-                    try:
-                        parts = sp.read_text().split()
-                        exp = float(parts[0]) if len(parts) > 0 and parts[0] else None
-                        inten = float(parts[1]) if len(parts) > 1 and parts[1] else None
-                    except Exception:
-                        pass
+                exp, inten = read_spec_txt(texdir)
                 # layers the texture's first sheet takes from another texture
                 over = sheet_layer_dirs(
                     tex_index if hasattr(tex_index, "resolve") else None,
