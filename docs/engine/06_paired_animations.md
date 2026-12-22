@@ -149,9 +149,20 @@ capsule has that type (`re/controller_and_ragdoll_switch.md` A.4).
 | PhysX shape of a capsule node (0x4f469e) | radius = width × 0.5, height = height − width, no skin added; boxes and spheres + 0.025 |
 | Body flags at creation (`RigidBody` slot 18 0x506b75) | 0x900 dynamic, 0x980 kinematic |
 | Linear velocity clamp, once per `DccUpdate` with a physics step (0x680948–0x680981 and after) | y: below −8.0 (f64 0xa5e9a8) → −8.0 (0xa5e9a0); above 2.0 (f64 0xc3cc78) → 2.0 (0x9e663c). x, z: ± 7.0 (0xa5e9d0 / 0xa5e9c8, 0xa55530 / 0x9ea74c); while `_tcharge` ± 11.0 (0xa5e9c0 / 0xa5e9b8, 0xa5e9b0 / 0x9ebf0c). Not applied while `_tgrapplinghook` |
+| `DccUpdate` clamp, ray and impulse run | only when `physicsTimePassed` (0x47b24c, system +0xec) > 0: in the updates that follow a simulate |
+| `_edccother` height rule (0x680b12–0x680cf9) | of the two capsules, the one more than 0.05 (f64 0xa00168) above the other gets the y of its body velocity set to 0 |
+| Ground ray (0x680cf9–0x681006) | straight down from centre − width (0.8) to centre − (width + 0.4) (f64 0x9eb790); report filter 0x20, groups dynamic world + world. Stored normal: first hit with normal.y > 0.1 (f64 0x9e9628). Ground: normal · up > cos(`m_nwallslideangle`), 46.0° from the class default of `m_nangleforwallcontrol` |
+| Wanted velocity | `W = _vdccmove / _ndcctime` (0 when `_ndcctime` is 0); `L` = `W` in capsule space; `V = L.x·R + L.y·N + L.z·In` with `N` the ground normal, `F` the capsule's forward, `R = normalize(N × F)`, `In = normalize(R × N)`; then clamped like the body velocity |
+| Impulse (0x681831–0x681ad5), ground found only | `J = m·V − A`. `A = m·v` (`v` = the clamped body velocity), or `0.1·m·v + 0.9·_vdcclastmomentum` (f64 0x9e9628, 0xa299a0) when `|m·V| ≥ 0.1` and `m_tdynamiccollision`. Afterwards `_vdcclastmomentum = m·V`. `m` = first body +0xa0. Sent through `RigidBody::ApplyImpulse` 0x4f4544 → NxActor +0x120 (mode 1, wake-up), bodies of movement type 2 only |
+| "DCC joint slope" switch (0x681ad5–0x681d76), ground found only | on: wanted speed < 0.1 and body speed < 0.7 (f32 0x9e60d4). Off: wanted speed ≥ 0.1, or body speed > 0.8 (f64 0x9ea130) while on, or the root's `AnimationCtrl` in slave mode |
+| Capsule task | out of the script run list (`SetRunScript(self, 0)`, 0x67ced8); resumed by the root's `StateActive` at 0x6b9000, before the `attempt_move` send at 0x6b97b1 |
 | `DccTeleportMode` 0x680544 | on: body `MOVEMENTTYPE` (0x61f13948) → 1; off: → 2. `DccUpdate` calls it with off every frame; `DccSetWorldposAndOrient` 0x6b2a29 with on |
 | `tKillSpeed` of `DccSetWorldposAndOrient` | 1 from `command_teleport` 0x6b0b7f, 0 from the absolute update 0x6a5070; 1 disables and enables the node around the move |
 | `NxController` defaults (type 4 only) | slope limit 45.0° → cos = 0.7071, step limit 0.5 (constructor 0x4f60f1); `SetSlopeLimit` 0x4fe288 has no caller; step limit `m_ninitsteplimit` from `command_activate_collision` |
+
+The `DccUpdate` steps operation by operation are in `re/controller_and_ragdoll_switch.md` A.5, and what
+they allow for a launch in A.6: `_vdcclastmomentum` is a momentum and is not reset when a capsule's mass
+changes, and a capsule in absolute mode that is not a slave is kinematic at every simulate.
 
 **When the joint binds and what releases it** (read from code unless tagged).
 

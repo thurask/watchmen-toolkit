@@ -117,6 +117,11 @@ In state 0x30 `attempt_move` is 0x67f727. It asks the owner's AnimationCtrl `is_
 - not a slave → `absolute_update(dt, apply=1)` → `ForceSetWorldPosOrient` 0x6a5070.
 - slave → `DccAttemptMove` 0x680471 with the caller's move vector; **no** `absolute_update`.
 
+The capsule's own `DccUpdate` runs earlier in the same pass: the root's `StateActive` resumes the
+capsule's task at 0x6b9000 and sends `attempt_move` at 0x6b97b1. So a non-slave's capsule is made
+dynamic first and kinematic again by this absolute update, and is kinematic with a pending target at
+the simulate (`controller_and_ragdoll_switch.md` A.6).
+
 The slave's `absolute_update` is instead sent by the **master's** capsule: `DccUpdate` 0x680654
 (lines 118–152 of its decompile) checks own current state `Master of` ≠ 0, partner alive, partner
 capsule data[1] == 3 (set by `StateAbsoluteAnimation`), partner capsule +0xb8 ≠ 0, and passes the
@@ -482,10 +487,7 @@ engine lets physics/ragdoll take over.
   zero-filled tail of `.data`, so the value is 0.0 and the compare is exact unless something
   writes through a computed pointer (`ENGINE_CONSTANTS.md`); not read in a debugger.
 - In the running game: that a live character's capsule has `physicsType` 1 (node +0x14c),
-  which §1.6 rests on (measured in the files, read in the code). And whether a non-slave's
-  absolute update, which makes its capsule kinematic for the move, runs before or after that
-  capsule's `DccUpdate` in the frame, which decides whether the kinematic target is executed
-  (`controller_and_ragdoll_switch.md` A.6).
+  which §1.6 rests on (measured in the files, read in the code).
 - How combat code decides a pair may start (range/angle gates in PlayerCtrl / AI); only the
   obstacle test in §2.1 and the generic auto-align were read.
 - Runtime track index = file track order (needed for "track 0 = GamePivot").

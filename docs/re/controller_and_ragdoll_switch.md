@@ -142,12 +142,39 @@ pair function from the table 0x10018178 (index geometry type + swept-volume type
 the nearest hit. For a capsule against triangles that is 0x10003d20, which hands the triangle
 list, the capsule's centre, its radius (volume +0x28, the full controller radius) and its
 height (+0x2c) to the utility-library object ([0x10019660], vtable +0x120). So the hit distance
-is measured with the full radius. The sweep arithmetic is in that library, in `PhysXCore.dll`,
-and was not read: what a down sweep returns for a capsule that starts touching or inside the
-floor is **[not established]** (route taken: down from the sweep pass, which ends at that
-interface; the library side was left because the path is not used, A.4). The touched-geometry
-update 0x10004740 and the iteration count of the up and side passes (a register argument)
-were not read either.
+is measured with the full radius. The sweep arithmetic is in that library, in `PhysXCore.dll` **[code Px6]**: `NpUtilLib`
+(vftable 0x102935e4) +0x120 is 0x10148c20, which passes its arguments on to 0x100f28d0 and
+0x100f2100.
+
+- A sweep along the capsule's axis (the up and down passes) is a sphere sweep: a sphere of
+  the capsule's radius at centre ± height × 0.5 (0x1028043c), on the leading end, against
+  the triangle list (0x100eddf0). A sweep with a sideways part extrudes each triangle by the
+  capsule's segment (0x100e9860) and sweeps a sphere at the capsule's centre against the
+  result (0x100ed690).
+- Only triangles whose normal faces the motion are tested (`direction · normal ≤ 0`). The
+  nearest is chosen with a bias of 0.01 × (direction · normal) (0x102805ac), which is taken
+  off again before the distance is returned.
+- One triangle (0x100e86d0): a ray from the sphere's support point, centre − radius ×
+  normal, along the direction. Inside the triangle the hit is accepted with distance t ≥ 0
+  and refused for t < 0; outside it the edge and vertex tests (0x100e8610, 0x100e3fd0) accept
+  only t > 0.
+- So the distance is how far the sphere travels until its surface meets the triangle; the
+  library adds no skin. A capsule that starts touching a floor gets a hit at distance 0. A
+  capsule that starts inside it, with the support point behind the triangle's plane, gets no
+  hit from that triangle, and the down pass then moves it the whole sweep length
+  **[inferred from the single-triangle test]**.
+
+The touched-geometry update 0x10004740 **[code NxC]** keeps a cached box (+0x48 to +0x70 of
+the sweep state). When the swept volume's bounds leave it, the box becomes those bounds scaled
+by 1.5 about their centre (+0xc8, set by the constructor 0x10004170 from 0x10014440), the
+lists are cleared, the static shapes in the box are collected (0x10007ef0), the static counts
+are kept (+0x88 to +0x94), the dynamic shapes are appended and the other controllers added
+(0x100042d0). While the bounds stay inside the box nothing is collected, unless the flag +0xde
+is set: then the lists are cut back to the static counts and only the dynamic part is
+collected again. Every write of +0xde found in the DLL stores 0 (0x10004236, 0x100047e7,
+0x10004a58), so what sets it is **[not established]**; the sweep state is part of a larger
+object, and a write at another displacement was not searched for. The iteration count of the
+up and side passes (a register argument) was not read.
 
 ### A.3 What this would mean for a controller capsule's height
 
@@ -158,8 +185,8 @@ its rest height, are in A.5.
   slot 18 creates the controller with radius width/2 + 0.025 = 0.425 and height 1.2
   (`wp2_physics.md` C), so the swept capsule is 1.025 m from centre to bottom, and the down
   pass stops a further skin width (0.025) above the floor (A.2 item 4). A teleport would put
-  the centre at the given point + 1.0, 2.5 cm inside the floor for the swept capsule; what
-  the down sweep does then is not established (A.2).
+  the centre at the given point + 1.0, 2.5 cm inside the floor for the swept capsule; the
+  down sweep then gets no hit from that floor and the capsule sinks through it (A.2).
 - **Uneven ground.** The master's capsule follows the ground only through the down sweep,
   at no more than 3 m/s plus its animation's own downward speed. Walking down a slope steeper
   than that rate against its horizontal speed, the capsule is above the ground by the
@@ -263,22 +290,70 @@ A DCC capsule is a dynamic rigid body. **[code game]** unless tagged.
 - **Moving.** `command_attempt_move` 0x67d52c calls `DccAttemptMove`, which adds
   `velocity × dt` to `_vdccmove` and `dt` to `_ndcctime` and returns true; the
   `NxController::move` branch of A.2 with its −3.0 m/s sink runs only when it returns false.
-  `DccUpdate`, called by every capsule state each frame, then does this on a frame with a
-  physics step:
-  1. `DccTeleportMode(0)`: the body's movement type back to 2 when it is not 2;
-  2. `DccJoint` (`placement.md` §1.4);
-  3. reads the body's linear velocity (`RigidBody` slot 33 0x4f40e5 → NxActor +0xe8), clamps
-     it and writes it back (property 0xf0e91184): y to −8.0 from below and 2.0 (0x9e663c)
-     from above, x and z to ± 7.0 (± 11.0 while `_tcharge`); not while `_tgrapplinghook`;
-  4. casts a sorted ray down (mask 0x20) for the ground normal (`m_vstoredgroundnormal`) and
-     the slope test against `m_nwallslideangle`;
-  5. forms the wanted velocity `_vdccmove / _ndcctime`, lays it on the ground plane, clamps
-     it the same way and applies the difference to the body's momentum through
-     `RigidBody::ApplyImpulse` when ground was found **[decompile level: 0x6814c8–0x681d11
-     was followed by its calls and stores, not operation by operation]**;
-  6. switches the "DCC joint slope" on while the capsule is nearly at rest on a slope, and
-     clears `_vdccmove` and `_ndcctime`.
+  `DccUpdate` 0x680654, called by every capsule state each frame, then runs the steps below.
+  Steps 3 to 8 run only when `physicsTimePassed` > 0. That value is the time the simulate
+  joined at the start of this update covered (0x47b24c reads system +0xec, which 0x4f4ebd
+  copies at the join from the n·h that 0x4f4d20 computed for the render before), so they run
+  exactly in the updates that follow a simulate.
+  1. `DccTeleportMode(0)`: the body's movement type back to 2 when it is not 2.
+  2. `DccJoint` (`placement.md` §1.4).
+  3. Clamp: reads the body's linear velocity (`RigidBody` slot 33 0x4f40e5 → NxActor +0xe8),
+     clamps it and writes it back (property 0xf0e91184): y to −8.0 from below and 2.0
+     (0x9e663c) from above, x and z to ± 7.0 (± 11.0 while `_tcharge`); not while
+     `_tgrapplinghook`. The clamped vector is `v` below.
+  4. Only while `_edccother` is set (0x680b12–0x680cf9): the world y of the own capsule node
+     and of the other are compared. The capsule that is more than 0.05 (f64 0xa00168) above
+     the other gets the y of its body's velocity set to 0 (x and z kept, written through
+     0xf0e91184); within 0.05 neither is touched. `v` keeps the y it had at step 3.
+  5. Ground ray (0x680cf9–0x681006): `PhysicsWorld.castray_allhits_sorted` from node
+     position − up × width to node position − up × (width + 0.4) (f64 0x9eb790; width is the
+     capsule shape's +0x24, 0.8), with the report filter 0x20 / −1 and the collision groups
+     `_idynamicworldcollisiongroup + _iworldcollisiongroup`. For a 2.0 m capsule that is from
+     0.2 m above its bottom to 0.2 m below it. The hits are walked in order: the first with
+     normal.y > 0.1 (f64 0x9e9628) is stored in `m_vstoredgroundnormal` and ends the walk;
+     ground counts as found (`tapply`) only when normal · up > cos(`m_nwallslideangle`),
+     which also ends the walk. The angle is `m_nangleforwallcontrol`, 46.0° by the class
+     default (copied by `command_activate_collision`; the Enemy root template has no key for
+     it **[measured]**). Without ground the normal used below is (0, 1, 0).
+  6. Wanted velocity (0x68102a–0x681831): `W = _vdccmove / _ndcctime` when `_ndcctime` > 0,
+     else 0. It is taken into the capsule node's space (`L`), and laid on the ground axes:
+     `R = normalize(N × F)`, `In = normalize(R × N)` with `N` the ground normal and `F` the
+     node's forward (0, 0, 1) in world space, and `V = L.x·R + L.y·N + L.z·In` (a quaternion
+     built from the rows R, N, In by 0x41f602 and applied as `conj(q) ⊗ L ⊗ q`). `V` is then
+     clamped exactly as in step 3.
+  7. Impulse (0x681831–0x681ad5, 0x681d76–0x681db1): with `m` the mass of the capsule's
+     first body (+0xa0),
+     - `P = m · V`, stored in `_vdcclastmomentum`;
+     - `A = 0.1 · m · v + 0.9 · P_old` (f64 0x9e9628 and 0xa299a0; `P_old` is what
+       `_vdcclastmomentum` held) when `|P| ≥ 0.1` and `m_tdynamiccollision` is set, else
+       `A = m · v`;
+     - `J = P − A` goes to `RigidBody::ApplyImpulse` (0x4f4544: NxActor +0x120 `addForce`
+       with mode 1 and wake-up, only for a body of movement type 2) **only when ground was
+       found**. Without ground there is no impulse: gravity and contacts alone move the body.
+     So on ground the body leaves with velocity `V` in the common case, and with
+     `V + 0.9 · (v − P_old / m)` in the dynamic-collision case **[inferred: `addForce` mode 1
+     is the SDK's impulse, Δv = J / m; `Body` +0x2c was not read]**. `m_tdynamiccollision`
+     is false by default; `RagdollFeedBack` 0x6823dc (a swept hit on another character's
+     `Character` node) and `DynamicObjectFeedBack` 0x6825ff (a dynamic model body heavier
+     than 5.0) set it with `m_ncharacterphysicsimpactforce` = 2.0, and `command_attempt_move`
+     clears it when that force, falling by 50.0 per second, reaches 0 **[read from the
+     lifted script source, not at instruction level]**.
+  8. "DCC joint slope" (0x681ad5–0x681d76, ground found only): `|V| ≥ 0.1` switches it off.
+     Otherwise, with `u` the body's speed: while on, `u > 0.8` (f64 0x9ea130) switches it off
+     and clears its child node; `u < 0.7` (f32 0x9e60d4) switches it on with the own capsule
+     as child. No slope enters the test: it pins a capsule that stands still (X and Z locked,
+     breakable at 15.0, `placement.md` §1.6). After the impulse it is switched off while the
+     root's `AnimationCtrl` is in slave mode, and `_vdccmove` and `_ndcctime` are cleared.
   Gravity is the scene's; contacts and joints are PhysX's.
+- **What bounds the velocity, and what can push up.** Between two `DccUpdate` passes with a
+  physics step nothing in the game bounds a capsule's velocity: PhysX integrates gravity,
+  contacts and joint rows over the n substeps, and the clamp of step 3 acts on what is read
+  at the next pass. Terms that can add upward velocity: the wanted velocity itself (`V.y` up
+  to + 2.0, from vertical root motion through `L.y · N.y` or from moving uphill through
+  `L.z · In.y`); the carry term of the dynamic-collision case, which is formed after the
+  clamp of `V` and is not clamped until the next pass (up to 2 + 0.9 × 10 = 11 m/s with equal
+  masses); and PhysX's own contact and joint corrections. Step 4 only removes vertical
+  velocity. **[code for the terms; the bound is their arithmetic]**
 - **Teleport.** `DccSetWorldposAndOrient` → `DccTeleportMode(1)` (movement type 1,
   kinematic), then the node's world position and orientation; with `tKillSpeed` the node is
   disabled and enabled around the move, which releases the actor and creates it again
@@ -324,14 +399,50 @@ What in the code that was read could launch a character:
   gives the 5.0 capsule up to about `0.7 × error / dt`: 21 m/s for 0.5 m at 60 Hz
   **[inferred from `physx_d6.md` §2.2–2.3]**. The anchor moves when the master's capsule is
   teleported or created again, or when the partner's predicted target changes abruptly.
-- **The clamp only runs with the state task.** Step 3 of `DccUpdate` bounds a capsule to
-  ± 7 m/s and −8 .. +2 m/s once per frame that has a physics step. Between two such frames
-  PhysX integrates whatever the solver produced, and a capsule whose script does not run is
-  not clamped at all. `_tgrapplinghook` switches the clamp off.
-- **Kinematic to dynamic.** A body keeps the velocity of its last executed kinematic move
-  when the flag is cleared (B.2). An absolute update without `tKillSpeed` followed by
-  `DccTeleportMode(0)` is that sequence; whether the target is executed depends on which of
-  the two runs later in the frame, which was not traced **[not established]**.
+- **The clamp only runs with the capsule's task, after a simulate.** Step 3 of `DccUpdate`
+  bounds a capsule to ± 7 m/s and −8 .. +2 m/s once per update that follows a simulate.
+  Between two such updates PhysX integrates whatever the solver produced.
+  `_tgrapplinghook` switches the clamp off. The capsule's task is not in the script run
+  list: `command_activate_collision` calls `Entity::SetRunScript(self, 0)` (0x67ced8) and
+  the root's `StateActive` resumes it (0x6b8ff0–0x6b9000, `Entity_ResumeScript` 0x4f9baa on
+  `m_echaracterphysics`). No other resume of a capsule is in the lifted `CharacterRoot`
+  source **[measured]**, so a capsule whose root is not in `StateActive` is not clamped at
+  all, and gets no impulse either.
+- **The carried momentum across a mass change [code for the formula; the size is its
+  arithmetic].** `_vdcclastmomentum` is a momentum, formed with the mass of the update that
+  wrote it, and nothing resets it (`DccUpdate` is its only reader and writer in the lifted
+  class source **[measured]**). In the dynamic-collision case (A.5 step 7) the body leaves
+  with `V + 0.9·v − 0.9·P_old / m`. When the mass has changed since `P_old` was written the
+  last term is scaled by old mass / new mass: on the update after a partner is bound (50.0 →
+  5.0, `DccJoint`) it is `− 9 · V_old`, so a partner that wanted 2 m/s the update before
+  gets about 18 m/s against that direction, and a wanted `V_old.y` of −1 m/s (walking down a
+  slope) gives + 9 m/s upward. It needs, in that one update: `m_tdynamiccollision` set
+  (contact with a ragdoll or a dynamic body over 5.0 within the last 0.04 s), ground under
+  the ray, and `|m · V| ≥ 0.1`. The clamp bounds the result at the next update, one physics
+  frame later. The other direction (5.0 → 50.0 at `CleanUp_eDccJoint`) scales the term by
+  0.1 and is harmless.
+- **Kinematic to dynamic is not a launch route [code, B.2].** For a capsule in absolute mode
+  that is not a slave, the order inside its root's `StateActive` is fixed: the capsule's
+  task first (0x6b9000; `StateAbsoluteAnimation` 0x6a1e1d runs `DccUpdate` and waits a
+  frame), then `command_is_absolute_mode`, the root's orientation from the capsule, and
+  `attempt_move` (0x6b97b1), which in capsule state 0x30 is `absolute_update` →
+  `ForceSetWorldPosOrient` → `DccSetWorldposAndOrient`. So each frame the body is made
+  dynamic by `DccTeleportMode(0)` and, later in the same script update, kinematic again with
+  a new target; at the render's simulate it is kinematic with a pending target, which is
+  executed (B.2). PhysX never integrates such a capsule as a dynamic body. On the next
+  update the body turns dynamic carrying `Δx / (n·h)` of that move; step 3 clamps it at
+  once (the update follows a simulate, so the clamp runs), and with ground under the ray
+  step 7 cancels it, because a non-slave in absolute mode adds nothing to `_vdccmove`
+  (`V` = 0, `J = −m·v`). In the update after absolute mode ends the capsule therefore stops
+  dead on ground, and without ground keeps at most the clamped velocity (7 m/s sideways,
+  + 2 m/s up). When a frame has no physics step the pending target is freed unexecuted by
+  the next `DccTeleportMode(0)` and replaced by that frame's target, so nothing is lost but
+  the superseded pose.
+- **A master in absolute mode** is kinematic at the simulate for the same reason, so neither
+  the joint nor contacts move it, and the partner takes the whole of a joint correction
+  **[inferred: a kinematic body's inverse mass is 0, `physx_d6.md` §3]**. A scripted
+  absolute animation of a single character is the same case without a joint: the capsule is
+  moved exactly, pushes dynamic bodies as a kinematic body does, and is not pushed.
 - **A partner left at 5.0.** When a master dies bound, `StateRagdoll` disables its capsule
   (the actor and the `NxJoint` are released) and `CleanUp_eDccJoint` never runs
   (`ENGINE_CONSTANTS.md`, "DCC joint"): the partner stays a 5.0 kg dynamic capsule among the
@@ -348,8 +459,8 @@ the mechanism.
 
 | Step | Where | What |
 |---|---|---|
-| 1 | scene update `SceneNode` slot 39, 0x496294 → 0x495fec | a first list of updatables runs (list at 0xe14454), then **0x50305c joins both scenes' simulate jobs** (0x4fecc6 for scene 0 and 1: wait for the job 0x50a068, clear the "simulating" flag at system +0xb0 + scene, read the active transforms and push them to the nodes of dynamic bodies 0x4f77d0), then a second list (0xe14448) |
-| 2 | 0x495e41, called after 0x495fec | the script update (0x4f9baa per entity). The animation pose is evaluated by 0x4beeef (callers: the `Character` node's slots 29 0x4c30c9 and 17, and the registered member `UpdateAnimation` 0x4c0126), the kinematic bodies are sent to their bones (`RigidBody` slot 28, 0x50bd0f → `moveGlobalPose`, NxActor +0x34), and a ragdoll switch happens here too (`CharacterRootLogic.command_start_animation_state` 0x688961 → `AnimationCtrl.CharacterRagdollAnimTransferControl` 0x5b9c8f → `CharacterTransferToRagdollControl` 0x5ad022 → movement type 2 → `RigidBody` slot 12, 0x4fe5ed: `wakeUp(0.4)`, `clearBodyFlag(NX_BF_KINEMATIC)`) |
+| 1 | scene update `SceneNode` slot 39, 0x496294 → native update 0x495fec | a first list of updatables runs (list at 0xe14454), then **0x50305c joins both scenes' simulate jobs** (0x4fecc6 for scene 0 and 1: wait for the job 0x50a068, clear the "simulating" flag at system +0xb0 + scene, read the active transforms and push them to the nodes of dynamic bodies 0x4f77d0), then a second list (0xe14448). `Character` is in the second list: its `FrameUpdate` (slot 17, 0x4c31e9, called through +0x44) runs the pose pass 0x4beeef when the node and its ancestors have +0x55 set, +0x54 is set and +0x40 bit 0 is set. While the character's `movementType` (+0x150) is 1 and it has physics (+0x14c), the pose pass sends the pose to the bodies: 0x51aa83 → 0x5123d2 → `RigidBody` slot 28, 0x50bd0f → `moveGlobalPose` (NxActor +0x34) |
+| 2 | script update 0x495e41, called after 0x495fec | entities are resumed in the order of `wp5_runtime.md` 3.2 and 3.5. In a character root's `StateActive` 0x6b367a: `CharacterVisual.command_update_animation` 0x69b988 resumes the `AnimationCtrl` (transitions, `PostUpdate`); then the capsule's task is resumed (0x6b9000) and `attempt_move` sent (0x6b97b1); last, `UpdateAnimPoseAndCloth` 0x6b015d moves the visual node (`PivotNode.SetWorldPosAndOrient` 0x4901e7 → 0x48f820 → 0x48f799 → slot 36), and `CollisionNode` slot 36 0x49c991 → 0x49c88e → 0x51a265 sets the transform of every body that is not dynamic (movement type 2 with +0x44 set is skipped) → 0x5123d2 → slot 28 again. A ragdoll switch happens in this update too: `AnimationCtrl.CharacterTransferToRagdollControl` 0x5ad022 sets the character's `movementType` to 2 (→ `RigidBody` slot 12, 0x4fe5ed: `wakeUp(0.4)`, `clearBodyFlag(NX_BF_KINEMATIC)`) and calls `Character::TransferToRagdollControl` 0x4b5f26 |
 | 3 | render: the visibility passes 0x56c4ee / 0x574cdb / 0x574e20 end with 0x567c04 | when the play mode is not 1: 0x4f4ddc for scene 1, then scene 0. Each posts a job when the frame has n ≥ 1 steps (system +0xe4 from 0x4f4d20) and sets the "simulating" flag. The job (0x479429) calls `simulate(min(n·h, cap))` (NxScene +0x230) and straight after it `fetchResults(NX_RIGID_BODY_FINISHED, block = true)` (+0x238). Scene 1 (cloth) is joined at once; scene 0 runs on through the render and is joined at step 1 of the next update |
 
 **[code game]** for every row. What follows from it:
@@ -361,13 +472,29 @@ the mechanism.
   branch). The flag is cleared only at the join. So the game cannot set a kinematic target
   between `simulate` and `fetchResults`; the step-1 list that runs before the join is the
   only code that could try, and it would be refused. Slot 12 has no such test.
-- The order of slot 28 and slot 12 inside the switch frame is **[not established]**. Two
-  routes failed: the direct references (the transfer handlers and `UpdateAnimation` are
-  referenced only from registration tables, and 0x4beeef from a vtable slot); and the chain
-  of invokers, which ends at a command sent from script on one side
-  (`command_start_animation_state`) and at a native node slot on the other (`Character` slot
-  29), whose calling pass was not identified. B.2 shows the order does not change the
-  answer.
+- **The order of slot 28 and slot 12 in the switch frame.** Slot 28 has one caller,
+  0x5123d2 (it stores the matrix at body +0x4c and calls the body's own slot 28), reached for
+  a ragdoll body on the two routes of the table: the pose pass in the native update, and the
+  move of the visual node at the end of the root's `StateActive`. `Character` slot 29
+  0x4c30c9 is not a frame pass: it is the post-load virtual (0x47a9fd calls vtable +0x74 from
+  the subtree walk 0x48d612 after a load). The registered `UpdateAnimation` 0x4c0126 is named
+  by no lifted script **[measured]**, so slot 17 is the only per-frame caller of the pose
+  pass; that its three conditions hold for a live character is **[inferred]** from that.
+  The switch is invoked from `CharacterRagdollAnimTransferControl` 0x5b9c8f, which
+  `command_behavior_delay_time_callback` 0x5b3d18 calls: at once from `SetupNewPage`
+  0x5b7788 when the new page's delay is 0, or from `AnimationCtrl.PostUpdate` 0x5cab6b when
+  the delay has counted down. `SetupNewPage` runs in the controller's own transitions
+  (`EvaluateTransitions` 0x5cbbc2, `TransitToState` 0x5b4a31) and in `command_goto_state`
+  0x5b331d, which any entity can send. **[code for each link; the callers of the transfer
+  from the lifted script source]** So:
+  - the native slot 28 always comes before slot 12 (native update before script update);
+  - when the ragdoll state starts in the victim's own animation update, or from an entity
+    resumed before the victim's root, slot 12 comes before the script-side slot 28, which
+    then skips the bodies because they are dynamic;
+  - when it starts from an entity resumed after the victim's root, the script-side slot 28
+    comes first and slot 12 frees its target unexecuted (B.2).
+  In every case no target set in the switch frame is executed, so the order does not change
+  the answer of B.2.
 
 ### B.2 PhysXCore 2.8.1.6
 
@@ -377,14 +504,40 @@ the mechanism.
   0x10129801); the target is not stored. With the lock it requires the kinematic flag
   (Body +0x78), turns the matrix into a quaternion and stores position and orientation in
   the body's target record (Body +0xb4 → 0x10033430: record at +0x298, flags 1 and 2).
-  **[code Px6]** The lock it tries is `[actor + 0xc]`. `simulate` takes the scene's lock
-  `[scene + 0x10]` with the blocking form 0x10178ce0 in its kick-off 0x10157720 (0x1015774a,
-  on the calling thread) and releases it before returning (0x10157a4f); the SDK-wide lock
-  before it is skipped when scene flag 0x40 is set, which the game's flags 0x58 include.
-  `fetchResults` 0x10164090 calls neither form itself. Whether the step's own tasks hold it,
-  and whether `[actor + 0xc]` is the scene's object, is **[not established]**: the direct
-  calls of `simulate`, its kick-off and `fetchResults` were read, and the 75 other callers of
-  the blocking form were listed but not sorted by thread. The game never calls in that
+  **[code Px6]** The lock it tries is `[actor + 0xc]`, and that is the scene's
+  lock: the `NpScene` constructor 0x101615c0 creates the lock holder (0x10178c80 at
+  0x10161ab4) and stores it at scene +0x10, and `NpScene::createActor` 0x10157be0 copies
+  `[scene + 0x10]` to actor +0xc (0x10158ac2, 0x10158ac5). **[code Px6]**
+- **Who holds the lock during a step [code Px6].** `simulate` 0x10159fb0 ends by calling the
+  kick-off 0x10157720 on the calling thread when scene flag 4 (byte +0x564) is clear, or by
+  only setting an event (0x1017c530) when it is set; then the SDK's own thread runs the
+  kick-off (`PhysicsThread` vftable 0x10298f68 +4, 0x1016dcf0). The game's flags 0x58 have
+  bit 4 clear, so the kick-off runs in the game's job. The kick-off takes the scene's lock
+  with the blocking form (0x1015774a), calls the low-level scene's vtable +0x34 and +0xb8
+  (0x100ca870, the loop over the substeps: 0x100c58e0 per substep), and releases the lock at
+  0x10157a4f. The SDK-wide lock before it is skipped when scene flag 0x40 is set, which 0x58
+  includes. So the whole step runs under the scene lock, on the thread that called
+  `simulate`. `fetchResults` 0x10164090 and its direct-call tree (191 functions) take neither
+  form of the scene lock.
+- **The other callers of the blocking form [measured: reference database, 77 call sites in
+  76 functions; 530 call sites of the trying form].** None takes `[NpScene + 0x10]`. By lock
+  object: the low-level `Scene`'s own lock at +0x1e0, 23 `Scene` vtable functions and
+  0x100c5390 (the lock is its argument); an `NpPhysicsSDK` lock at +0x64, 13 `NpPhysicsSDK`
+  vtable functions and 0x10148f40; fluid locks, 0x10029e30 and 0x1002b210 (`Scene` +0x304)
+  and 0x10027db0 (`Fluid` +0x290); a report-stream lock at object +0x34, 0x101731f0; locks at
+  object +0x18, 0x10178290 and the profiler's per-thread record 0x101787a0; a local object,
+  0x100a3250; and 30 functions of the `Nf*` fluid and hardware classes. The lock expression
+  was read at each site where it is an `lea` and at one site per group where it is a
+  register copy **[inferred for the rest of each group]**. Reached from the step by direct
+  calls (750 functions under 0x100ca870): 0x10029e30, 0x10148f40, 0x101731f0, 0x101787a0, and
+  no caller of the trying form. Calls through vtables, which is how scheduler tasks start,
+  are not in that count, so what the step's worker tasks lock is **[not established]**; none
+  of the 76 functions is rooted in a task class other than `NfDmaTaskFluidMesh`.
+- **When a `moveGlobalPose` from another thread is skipped.** From the kick-off's acquire to
+  its release, which is the whole step inside `NxScene::simulate`: the trying form fails
+  only while the held flag is set and the owner is another thread. A call from the
+  simulating thread passes. After `simulate` returns, and through `fetchResults`, the lock
+  is free and a target is stored for the next simulate. The game never calls in the whole
   interval (B.1).
 - The target is consumed by the next `simulate`, once: 0x10034c10 gives the body
   `v = Δx / (n·h)` and ω from the rotation (nothing below 1e-6 in |w − 1|), kept for all n
@@ -397,7 +550,7 @@ the mechanism.
 switch update: the target set in the script update of the last frame that had a physics step
 (n ≥ 1), measured from where the body then was, divided by n·h. The switch update's own
 animation frame adds nothing: a target it sets before the flag is cleared is freed
-unexecuted, and after the clear slot 28 takes its dynamic branch: `NpActor::setGlobalPose`
+unexecuted, and after the clear a slot 28 call (the script-side route skips dynamic bodies, B.1) takes its dynamic branch: `NpActor::setGlobalPose`
 0x10128990 → `Body` +0x14 0x100363f0 writes position and orientation, and 0x10035c30 forms
 the centre-of-mass pose from them; no velocity field is written, so the body keeps its
 velocity **[code Px6; 0x100329b0, which 0x10035c30 ends with, was not read]**. Two edge cases follow from the same code: above the physics rate a

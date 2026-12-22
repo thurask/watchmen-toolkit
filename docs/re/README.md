@@ -64,12 +64,16 @@ Part A reads `NxCharacter.dll` 2.8.1.6 with the game code that drives it (A.1 to
 points, the three sweep passes of `move`, the −3.0 m/s sink, step offset, slope test), then
 shows that this is the path of a capsule of physics type 4, which no shipped character has
 (A.4: the controller's actor stays kinematic; `DccTest`; 0 of 7,375 `physicsType` records).
+A.2 also holds the capsule sweep of the utility library and the touched-geometry cache.
 A.5 describes the capsule the game does use, a dynamic `RigidBody` driven by `DccUpdate`
-(shape, velocity clamps, teleport, rest height 0.975 to 1.0 m), and A.6 answers whether the
-DCC joint and the 5.0 / 50.0 masses can move a capsule (yes) and what could launch one.
+(shape, velocity clamps, the ground ray, the impulse formula, the slope-joint switch, teleport,
+rest height 0.975 to 1.0 m), and A.6 answers whether the DCC joint and the 5.0 / 50.0 masses
+can move a capsule (yes), what could launch one, and why a capsule in absolute mode is
+kinematic at every simulate.
 Part B gives the game's order of kinematic moves, the ragdoll switch and
-`simulate` in one update, what PhysXCore 2.8.1.6 does with a kinematic target and with the flag
-clear, which move's velocity a body keeps, and the twins of those functions in 2.8.1.58.
+`simulate` in one update (with the two routes to `RigidBody` slot 28), what PhysXCore 2.8.1.6
+does with a kinematic target and with the flag clear, which thread holds the scene lock during
+a step, which move's velocity a body keeps, and the twins of those functions in 2.8.1.58.
 Evidence: read from code with addresses in four programs; the open points are tagged in place.
 
 ### [sync.md](sync.md) — transition sync markers and start play position
