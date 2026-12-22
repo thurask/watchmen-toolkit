@@ -74,7 +74,7 @@ order is ever used [code + data].
   members +0x0c [code].
 - The hero classes are in `GameEssentials/CharacterAnimation.fragment` under the root
   `SceneScope(FragmentNode)` `GameEssentials`, activated once per session at scene start
-  (ENGINE_CONSTANTS.md, "The animation type is recomputed at load"); their finisher groups come from
+  (ENGINE_CONSTANTS.md §5, "The animation type (+0x15c) is recomputed at load"); their finisher groups come from
   the nested fragments named above. The Enemy04 class (with its victim states) is level-placed:
   Bordello's `SceneScope(LoadBlock)`, loaded per level (ENGINE_CONSTANTS.md, LEVEL_META.md) [data +
   code as cited there]. A hero-side patch is made once per session and lives until exit

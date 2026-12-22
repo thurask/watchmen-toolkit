@@ -133,6 +133,7 @@ def test_changelog_has_one_entry_per_release_and_the_docs_do_not_date_it_backwar
         "README.md",
         "docs/KAPOW_NAZ_FORMAT.md",
         "docs/ENGINE_CONSTANTS.md",
+        *("docs/engine/" + f for f in sorted(os.listdir(os.path.join(root, "docs", "engine")))),
         "docs/WATCHMEN_EXTRACTION_MASTER.md",
         "wlib/extract_driver.py",
     ):

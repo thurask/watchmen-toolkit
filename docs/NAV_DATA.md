@@ -139,7 +139,7 @@ Attribute order and duplicates are data. Per level only these differ: `MaxEntity
 
 The four overrides are listed in the JSON as `config_runtime_overrides`; the file values stay in
 `config_tree`. The `AIBrainNode` defaults and what an entity sends to Kynapse are in
-ENGINE_CONSTANTS.md ("AIBrainNode / Kynapse bridge").
+ENGINE_CONSTANTS.md ("AIBrainNode and the Kynapse bridge").
 
 ### AI sight (read from code; counts measured)
 

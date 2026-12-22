@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**`docs/ENGINE_CONSTANTS.md` is an index; its sixteen sections are files in `docs/engine/`.** The
+section numbers and headings are unchanged, so a reference by section or heading still resolves
+through the index. New there: the global objects (section 3), palette sizes, node order and the
+palette upload (section 8), the camera setters and `BoneAttacher` (section 12), the device
+(section 13). `KAPOW_NAZ_FORMAT.md` has the retail archive's size and hash and what the
+music descriptor's flag words rest on; `FRAGMENT_FORMAT.md` says where a writer may cut chunks.
+`docs/INDEX.md` lists every note in `docs/re/`. The two tests that read the docs also read
+`docs/engine/`. (2026-12-21)
+
 **New tool: `tools/blender_place_pair.py`.** Places one `pairs[]` entry of `anim_meta.json` in Blender: the master and partner GLBs are pruned to their clips and imported stock, each under an Empty keyed with its own GamePivot track (master `GP_m(t), q_m(t)`; partner `T(partner_start) R(partner_yaw) T(GP_p - GP_p(0)|xz) R(q_p)`), the clips play as NLA strips on the master's clock, timeline markers mark goto / anchored / release, `--phases` applies the partner's hold and blend, `--check` compares the scene with the formula. Test `tests/test_blender_place_pair.py` (27). Blender 5.3.0: within 1.9 mm on three PC Part 2 pairs. (2026-11-28)
 
 **The largest functions are split, with no change to output.** Each is compared against the

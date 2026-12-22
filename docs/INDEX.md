@@ -69,7 +69,10 @@ gradients, what the simulation and the renderer do with the parameters, the JSON
 generic property-bag walk beside it, and the `watchmen particlemeta` command with its
 `index.json` (`watchmen-particle-meta/1`).
 
-## 5. [ENGINE_CONSTANTS.md](ENGINE_CONSTANTS.md) — the engine
+## 5. [ENGINE_CONSTANTS.md](ENGINE_CONSTANTS.md) and [engine/](engine/) — the engine
+`ENGINE_CONSTANTS.md` is a short index of headings; the text is one file per section in `engine/`.
+Read the index, then the one section needed.
+
 What the Kapow engine does, read from the executables and the PhysX DLLs, measured on the
 shipped files and on captures, and what the toolkit does with it; each constant listed once
 with its value, where it lives and its evidence. By topic: §1 the decompilation sources and
@@ -179,6 +182,10 @@ bytecode), the script layer (`wp0_script_names.md`), the renderer (`wp1_renderer
 ragdolls and the PhysX layer (`wp2_physics.md`, with `wp2_ragdoll_rigs.json`), combat rules
 (`wp3_combat.md`), enemy AI (`wp4_ai.md`), the runtime core and level flow
 (`wp5_runtime.md`), audio (`wp6_audio.md`), effects / camera / HUD (`wp7_fx_camera_hud.md`),
+which finisher plays and where finishers can be changed (`finisher_selection.md`,
+`finisher_opportunity.md`), the outfit copy at spawn (`outfit_mix.md`), handedness on the six
+sets and the partner's height (`frame_and_pair_height.md`), the character capsule and the ragdoll
+switch (`controller_and_ragdoll_switch.md`),
 the audit that started them (`dominatrix_audit.md`) and the face system (`face.md`), with
 their JSON tables. `re/README.md` says what each establishes, at what evidence level, which
 statements were corrected afterwards — by the implementation and by the later reports — and

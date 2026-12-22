@@ -815,7 +815,7 @@ records: [u32 entity fragmentID][u32 property name hash][u32 type id][u32 nWords
 
   The record is the fragment reader's typed mode with the entity id in front; the type id is the
   hash of the type name; values use the fragment encodings (`list` = count then elements).
-  `PROGRESS.kpw` ("Checkpoint Save Data", 992 payload bytes) holds the ten properties of the
+  `PROGRESS.kpw` (written in place, `CREATE_ALWAYS`; "Checkpoint Save Data", 992 payload bytes) holds the ten properties of the
   `LevelProgressState` node (fragment id 0x9b677b3b in `GameState.fragment`):
   `m_blevelcompletelist` = `[[7,8,9],[7,8,9],[7,8,9],[]]` (completed scene ids per save type),
   `m_ilastcheckpoint` = `[999,999,999,0]`, four statistics counters,

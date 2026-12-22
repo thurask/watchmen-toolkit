@@ -1,8 +1,9 @@
 # Reverse-engineering notes
 
-Twenty-three notes read from the decompiled game executable `KapowMultiDEDRM.exe` (32-bit x86 PE,
-image base 0x400000), one (`physx_d6.md`) read from `PhysXCore.dll` (PhysX 2.8.1.1, image base
-0x10000000), and one (`frame_and_pair_height.md`) that also reads the PC Part 1, Xbox 360 Part 2
+Notes read from the decompiled game executable `KapowMultiDEDRM.exe` (32-bit x86 PE, image base
+0x400000). Three read other programs: `physx_d6.md` is from `PhysXCore.dll` (PhysX 2.8.1.1, image
+base 0x10000000), `controller_and_ragdoll_switch.md` also reads `NxCharacter.dll` 2.8.1.6 and
+`PhysXCore.dll` 2.8.1.6 and 2.8.1.58, and `frame_and_pair_height.md` the PC Part 1, Xbox 360 Part 2
 and PS3 executables. Each cites the function addresses it rests on and tags every finding as read from code
 (`[code]`), inferred, measured on the shipped data or on a capture, or not established. Addresses
 belong to this one build. The decompilation they are read from is produced by the scripts in

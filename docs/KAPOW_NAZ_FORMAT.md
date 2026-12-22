@@ -60,6 +60,11 @@ per-asset zlib inside the blocks (layer 3). That is the single most useful fact 
 a re-implementer: to get at a block you only need to locate its STORED bytes in the
 ZIP — no inflate at the container level.
 
+The retail Part 2 PC archive is 937,161,709 bytes, SHA-256
+`44d6403f4b221cf12e40077fdda7532f0f87ca85ef7a92fc1374e699870b24fa` (measured). The third-party
+converter `naztozip` (CTPAX-X Team) writes a standard zip with the same payload; its magics and
+names are rewritten, so its output is not the archive's bytes and is no base for a comparison.
+
 ### 1.1 What the engine does with an archive
 *(mount 0x4428fb, called from 0x442e81; lookup 0x43f9a1)*
 
@@ -164,7 +169,8 @@ The file ends with the 8-byte trailing blob, so `fragmentOffset == fileSize − 
 
 **In situ (bordello):** `tablesSize=243241`, `numEntries=2291`, directory spans
 `[400, 243641)`, header blobs start at `243641`. The first entry is
-`/Levels/Game_Levels_Part2/Bordello` (the scene fragment).
+`/Levels/Game_Levels_Part2/Bordello` (the scene fragment). `bordello.block_h_z` is 55,110,312
+bytes and `bordello.block_s_z` 84,871,201 (measured).
 
 `kapow_block.parse_block_header(h)` returns these fields;
 `fingerprint_decrypt()` is the cipher.
@@ -1332,7 +1338,17 @@ The **descriptor** is the block asset `<name>_track0.wav` of class `mediastream`
 
 The two flag words are bits 0 and 1 of the track's flag word (writer 0x44f969). Bit 0 reaches
 the voice only for one-channel tracks; that it means 3D and bit 1 looping is inferred. Music
-tracks store 0 and -1.
+tracks store 0 and -1: all 105 tracks of the PC Part 1 and Part 2 descriptors, every one stereo at
+48 kHz (measured).
+
+What that inference rests on (read from code): the reader 0x4528ed keeps the low bit of each word
+as bits 0 and 1 of the track record +0x2c (samples +0x20, channels +0x24, rate +0x28). The runtime
+track (constructor 0x452b6b) sets its own bit 0 from a caller flag, for one-channel tracks only, and
+bit 1 from the low bit of the header's second field (the -1; stream +0x10, reader 0x4501c1). On the
+runtime track bit 1 is looping and bit 0 is 3D: the log line at 0x452c56 prints " looping" and " 3d"
+from them. The inferred step is that the descriptor's words carry the same meaning. The asset's own
+`looping` / `is3d` / zero-latency switches are properties at `MediaStreamAsset` +0x94 / +0x95 /
++0x96, and `Set3d` 0x54f844 refuses 3D when any track has more than one channel.
 
 `str` = `[u32 length][bytes, NUL included]`. Cue points are what `MusicTrackCtrl.change_on_cue`
 waits for. Track names and track states are in the level's `MusicSetup` fragment

@@ -363,7 +363,7 @@ copies only the clip name); the source's own update forms `slot × source` at
 ## Layers
 
 Read from code (`SetupNewPage` 0x5b7788, `UpdatePagePlayPos` 0x5b61b9, mix
-0x596636; the engine side is in ENGINE_CONSTANTS.md, "Layer mix"). A state's
+0x596636; the engine side is in ENGINE_CONSTANTS.md, "Layers and the layer mix"). A state's
 blends are sorted into layers by `m_ilayerindex`; one blend of each layer is
 picked at random when the page is set up. A state clip row carries the layer of
 the blend directly under the state: `layer_index`, `additive`

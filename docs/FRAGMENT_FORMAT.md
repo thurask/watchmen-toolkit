@@ -20,6 +20,10 @@ type record = [FFFFFFFF][nodeId][wc][TypeName, NUL-padded to wc words]
 instance    = [FFFFFFFE][nodeId] ( [keyHash][value] )*
 ```
 
+- Writing a fragment: cut the chunks between elements. The property loop 0x545e1b hands the string
+  type (0x4ebb1d) a pointer into one chunk part, so a string value that crosses a chunk boundary
+  is cut short in the engine (read from code, and seen in the game with a fragment cut at a fixed
+  0x2800).
 - `0xFFFFFFFF` and `0xFFFFFFFE` are record markers (type record / instance), not parent ids.
   The u32 in front of a type name is the name's length in 32-bit words, not a depth.
 - A property in a fragment is `[keyHash][value]`: there is no second hash word and no type

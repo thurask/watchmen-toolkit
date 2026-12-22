@@ -399,6 +399,8 @@ def test_the_nav_override_evidence_names_the_follow_agent():
 def test_no_text_speaks_of_the_time_until_this_version():
     root = os.path.join(HERE, "..")
     files = [os.path.join("docs", f) for f in sorted(os.listdir(os.path.join(root, "docs")))]
+    engine = sorted(os.listdir(os.path.join(root, "docs", "engine")))
+    files += [os.path.join("docs", "engine", f) for f in engine]
     files += [os.path.join("wlib", f) for f in sorted(os.listdir(os.path.join(root, "wlib")))]
     seen = 0
     for rel in files + ["README.md", "watchmen.py"]:
@@ -408,4 +410,4 @@ def test_no_text_speaks_of_the_time_until_this_version():
             text = " ".join(fh.read().split()).lower()
         seen += 1
         assert not re.search(r"until (toolkit )?1\.4\.0", text), rel
-    assert seen > 60
+    assert len(engine) == 16 and seen > 76
