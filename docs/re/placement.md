@@ -120,16 +120,18 @@ In state 0x30 `attempt_move` is 0x67f727. It asks the owner's AnimationCtrl `is_
 The slave's `absolute_update` is instead sent by the **master's** capsule: `DccUpdate` 0x680654
 (lines 118–152 of its decompile) checks own current state `Master of` ≠ 0, partner alive, partner
 capsule data[1] == 3 (set by `StateAbsoluteAnimation`), partner capsule +0xb8 ≠ 0, and passes the
-partner's capsule to `DccJoint` 0x6a3d71. `DccJoint` sends `absolute_update(dt = frame dt 0xe14304,
+partner's capsule to `DccJoint` 0x6a3d71 (every property read of that chain has `ecx` = the own character root,
+`[ebx]`, 0x6806ed–0x680828; the partner is `AnimationCtrl` data +4 and its capsule
+`[[partner +0x10] +0x28]`). `DccJoint` sends `absolute_update(dt = frame dt 0xe14304,
 apply = 0)` to that capsule (0x6a4274–0x6a4280), reads its predicted next position/orientation
 (capsule +0x7c / +0x88), sweeps from the master's position to it, pulls the target back out of
 level geometry if blocked, adds the same correction to the **master's** pending displacement
 (+0x180…), and drives an `EmbeddedJointNode` ("DCC joint", debug name "DualAnimationJoint") to the
 result. With no eligible partner it calls `DccJoint(0)` which releases the joint.
 
-So before the event the slave has no joint to the master; after it the slave is physically jointed
-to the master at its absolute target, and walls move both. The detailed joint parameters (the
-0x5179xx setters, values 0/2) were not decoded — **not established**.
+So before the event the slave has no joint to the master; after it the master's capsule carries a
+joint to the slave at the slave's absolute target, and walls move both. The joint's descriptor
+and what it can do are in §1.6.
 
 ### 1.5 Does the slave follow the master's GamePivot motion?
 
@@ -147,18 +149,79 @@ That is the evident purpose of Δ (**inferred**).
 
 Rotation is not cancelled. `anchor_orient = r * Q_M(t)` and the offset is rotated by M(t), so if the
 master's visual node turns with its GamePivot during the clip, the anchor swings round the master.
-Whether the non-absolute master's node orientation follows the GamePivot rotation mid-clip was
-**not established** (the non-absolute root-motion path was not traced). Data check: in 33 of 234
+It does (**read**): `UpdateAnimPoseAndCloth` 0x6b015d sets the node orientation each frame to
+(0, sin(−h/2), 0, cos(−h/2)) with h = the root's heading (+0x58), and `StateActive` integrates
+the heading with the animation's angular velocity, minus the `GamePivot` twist rate
+(0x6b7b7f–0x6b7c15; `ANIMATION_META.md`, "The anchor swings with a turning master"). Data check: in 33 of 234
 primary pairs the master's GamePivot yaw changes by more than 2° inside the slave's
 [`ABSOLUTE_GOTO_TARGET_POS`, first `LEAVE_ABSOLUTE_MODE`] window (up to 180° for
 `RSH_COM_ATT_throw_EN1`, 87° for `NTO_COM_ATT_counter_EN1_E`); if the node did follow it, the
-anchor would drift by 0.16–1.45 m from the authored marker in those pairs. (The `anim_meta` export counts 39 such
+anchor drifts by 0.16–1.45 m from the authored marker in those pairs. (The `anim_meta` export counts 39 such
 pairs: it takes the largest turn from t = 0 anywhere inside the partner's anchored window, threshold 2° in both, over
 its 240 primary pairs rather than the 234 here; the case both name, `RSH_COM_ATT_throw_EN1`, drifts 1.447 m.) In the data the
 `interact` track is a child of GamePivot including rotation and is world-fixed
 (`GP(t) + R_GP(t)·interact(t)` is constant: e.g. `RSH_COM_ATT_finish_EN1_B` gives (0.000, 0.856) at
 t = 0 and (0.001, 0.855) at the end, with GP turned 180°). A consumer should therefore keep the
-fixed marker (§8); treat the rotating-master case as unverified against the running game.
+fixed marker (§8); the rotating-master case is read from code and not checked in the running game.
+
+### 1.6 The DCC joint's descriptor — **read**
+
+The joint object is `[[capsule +0x190] +0x138]`, a `Physics::D6Joint` (`ecx` at every setter call
+in `DccJoint` 0x6a3d71 and `command_dual_end` 0x67ac22). Each setter stores one field and
+rebuilds the PhysX joint (`vtable +0x30`); the rebuild 0x5146ec fills an `NxD6JointDesc`
+(offsets in `physx_d6.md` §1).
+
+| Setter | Object field | Descriptor field | "DCC joint" at creation (0x6a3e3e–0x6a3f10) | Partner absolute, each tick (0x6a4e80–0x6a4ebf) | Released (0x6a4f6b–0x6a4faa, 0x67ac3d–0x67ac76) |
+|---|---|---|---|---|---|
+| 0x516722 `SetCollisionEnabled` | +0x54 | `jointFlags` collision bit | 0 | | |
+| 0x5166a2 `SetIsBreakable` | +0x48 | `maxForce` / `maxTorque` = FLT_MAX when 0 | 0 | | |
+| 0x516731 `SetEnableJointMotors` | +0x3c | the drive block (skipped when 0: every `driveType` 0) | 0 | | |
+| 0x5166b1 | +0x3d | projection (mode 0 when 0) | 0 | | |
+| 0x517928 `SetMainJointType` | +0xb0 | 0 = take the six motions below; 1 and 2 are presets | 0 | | |
+| 0x517970 / 0x517982 / 0x517994 (X / Y / Z motion) | +0xc0 / +0xc4 / +0xc8 | `xMotion` / `yMotion` / `zMotion` (+0x74 / +0x78 / +0x7c) | 0, 0, 0 | 0, 0, 0 | 2, 2, 2 |
+| 0x51793a (swing 1 motion) | +0xb8 | `swing1Motion` (+0x80) | 0 | 0 | 2 |
+| 0x51794c `SetSwing2MotionType` | +0xbc | `swing2Motion` (+0x84) | 2 | | |
+| 0x51795e `SetTwistMotionType` | +0xb4 | `twistMotion` (+0x88) | 2 | | |
+| 0x515ead / 0x515ebf (parent-space position / orientation) | +0x58 / quaternion after it | local frame of one actor | | set | |
+| 0x515f70 / 0x515f82 (child-space position / orientation) | +0x78 / quaternion after it | local frame of the other actor | | set: the partner's target in the master's frame | |
+
+Motion values are the SDK's: 0 locked, 1 limited, 2 free. The rebuild maps a field of 0 to
+locked, leaves the descriptor default 2 for a field equal to it, and writes 1 with the limit
+block for anything else (0x5146ec, the six blocks after the getters 0x51469e … 0x514657; the
+getters return the field only while +0xb0 is 0) **[decompile level for the compare]**. No limit,
+spring, damping or drive value is written for this joint: no axis is limited and the motors are
+off. The second joint, "DCC joint slope" (0x6a3f84–0x6a4077), is the same list with breakable
+on and `SetMaxForce` 0x5166f1 (15.0), X and Z locked, the other four free. On binding,
+`RigidBody::SetMass` gives the partner capsule's body 5.0 and the own body 50.0 (0x6a3d71,
+constants 0x9e97fc / 0x9e602c).
+
+**What that makes the joint do** (from `physx_d6.md` §2.1–2.3) **[inferred]**: with X, Y, Z
+locked the solver gets the three bilateral linear rows (`rhs = −(n·d)/dt`, d = the separation
+of the two anchors), and with swing 1 locked and swing 2 and twist free one locked angular
+row; force limits are FLT_MAX. As rows that is "the slave's anchor is pinned to the point the
+master's side names, free to turn about two axes".
+
+**The two actors are dynamic bodies, so the rows do move the capsules.** The whole DCC code
+runs only for a capsule whose `physicsType` is not 4: `DccTest` 0x676da0 is
+`[capsule + 0x14c] != 4`, and `DccAttemptMove`, `DccTeleportMode`, `DccSetWorldposAndOrient`
+and `DccUpdate` return at once when it is false **[code]**. The characters' capsule is
+`physicsType` 1 (RIGIDBODY), `movementType` 2 (DYNAMIC) with a `RigidBody` actor in the three
+root templates, and none of the 7,375 `physicsType` records of the PC Part 2 export is 4
+**[measured]**; nothing in the executable sets a capsule to 4
+(`controller_and_ragdoll_switch.md` A.4). So the first body of each capsule's physics object,
+the one `SetMass` is called on, is a `RigidBody` of mass 50.0 or 5.0, kept dynamic by
+`DccUpdate` (`DccTeleportMode(0)` every frame), and the joint is a D6 between two dynamic
+actors: the partner, ten times lighter, takes about 10/11 of a linear correction
+**[inferred from the row formula, angular terms left out]**. That is how the slave gets to
+its target: it has no absolute update of its own (§1.4), and the joint's child-space anchor
+is rewritten to its target each tick. The wall correction added to the master's `_vdccmove`
+(§1.4) moves the master the same way every character moves, as an impulse on its dynamic
+capsule (`controller_and_ragdoll_switch.md` A.5).
+
+An `NxController`, whose actor is created kinematic and stays so, exists only for a capsule
+of physics type 4, which no shipped character has; a joint between two such actors would be
+accepted by PhysX and move nothing (`controller_and_ragdoll_switch.md` A.4). Not checked in
+the running game: `physicsType` of a live capsule (node +0x14c).
 
 ## 2. The master's own start
 
@@ -222,8 +285,10 @@ if residual < maxFix and time-to-impact window ok (≤ 0.3 s, 0.6 s prone, or fo
 `DO_AUTO_ALIGN` (event 0x50, decompile line 3233 of 0x6a525e) sends `force_auto_align` 0x76d0c085
 with the event's two values; the handler 0x694ed7 stores `data+0x270 = value0` (the distance to
 use as `want`) and `data+0x26c = now + value1` (until when), and zeroes the gain. No angle is
-involved; facing is handled by heading/target-lock code that was not traced
-(`LOOK_AT_TARGET`, `SET_HEADINGS_FROM_ALIGNEMENT` — **not established**).
+involved. `SET_HEADINGS_FROM_ALIGNEMENT` (62, case 0x6a7dd5) sends
+`CharacterRoot.command_set_move_and_face_heading_to_actual_heading` 0xa040b7a5 (handler
+0x68ead1) with no argument; `LOOK_AT_TARGET` (45, case 0x6a86ae) is a camera event and writes no
+character field (`events.md` §4) **[read: the pushes at the two cases]**.
 
 No "snap to victim" exists for the master: **not found** in any of the functions traced here.
 
@@ -280,7 +345,10 @@ Three ways out, all ending in `leave_slave_mode`:
 
 1. Slave's `LEAVE_ABSOLUTE_MODE` event (id 0x13; 0x6a525e decompile line 1819): sends
    `goto_phys_normal_mode` 0x2b604830 to itself, then, if it has a partner, `leave_slave_mode`
-   and `break_joint` 0xc40d9345 (→ `CleanUp_eDccJoint` 0x676db9) to the other side's capsule.
+   0x3919f5f7 to its own character root (`ecx` = `[ebx+0x3c]` at 0x6ac93f) and `break_joint`
+   0xc40d9345 (→ `CleanUp_eDccJoint` 0x676db9) to the partner's capsule (`ecx` =
+   `[[partner +0x10] +0x28]` at 0x6ac97f; the partner is `AnimationCtrl` data +4, read through
+   property 1 of the own root).
    Data: 161 slave states carry it, first occurrence at playpos 0.26–0.82; 5 throw victims have none.
 2. Slave's own watchdog in `StateActive` (decompile lines 2858–2915, resume points 0x4c–0x4f):
    each tick, with `n = return_slave_node` (AnimationCtrl +0x60): leave if partner pointer is
@@ -301,12 +369,17 @@ branch of `StateAbsoluteAnimation` (0x6a1e68 default case) stores
 +0x90 = 0, and deletes the two pivot nodes.
 
 Position afterwards: **kept**. There is no snap to a navmesh or to the ground in this path; the
-capsule resumes normal controller physics from where the absolute animation left it, and the
+capsule resumes normal physics from where the absolute animation left it, and the
 visual/capsule offset recorded at exit is handed to the visual node (its decay was not traced —
 **inferred** to be blended out). Orientation: while absolute, `StateActive` copies the capsule's
 `get_world_orient` 0x590a049a into `set_world_orientation` 0xb60f5882 each tick (0x6b9515), which
 converts it to a heading, so the heading at exit is the last absolute yaw.
-`KILL_ANIMATION_PARTNER` (0x14) and `DIE` handling were **not traced**.
+`KILL_ANIMATION_PARTNER` (20, case 0x6ac5f6) and `DIE` (85, case 0x6ac4e1) write no transform:
+`DIE` takes a unique attack id (0x662b1a) and sends `command_give_damage` 0x6ef816a1 to the own
+root (0x6ac5dc); `KILL_ANIMATION_PARTNER` is the 100000-damage hit on the partner with the
+partner link cleared, and for character type 1 first sends `command_add_electrify_power`
+0xbcb46b53 (0x6ac668) (`events.md` §5, `ENGINE_CONSTANTS.md`) **[read: the pushes at the two
+cases; the damage values from those notes]**.
 
 ## 6. `loopOffset` — **read**
 
@@ -346,8 +419,9 @@ Do pairs loop? **No** (data): every master state and every absolute slave state 
   reported to the animation value 9; otherwise the 3-D distance between capsule and the target.
 - **Capsule vs visual node:** the master frame M and the slave's entry pose are read from the
   CharacterVisual node; the result of `absolute_update` is applied to the capsule node
-  (`ForceSetWorldPosOrient`). Whether the two nodes share an origin was **not established**
-  (the exit code storing their difference shows they can differ during an absolute animation).
+  (`ForceSetWorldPosOrient`). The two nodes share an origin apart from `m_nheightoffset` (0.0
+  in every shipped definition), a fading offset and a velocity term: `frame_and_pair_height.md`
+  B.1.
 - **Slave state choice:** `CharacterRoot.command_goto_slave_mode` 0x693b2e walks the slave-state
   group whose id = the master's `Master of`, asking each `get_valid_state` 0x499d201a, after
   0x676172 has published the partner's model type and weapon type. Ignored if the receiver is dead
@@ -400,16 +474,20 @@ engine lets physics/ragdoll take over.
 
 ## 9. Not established
 
-- Whether a non-absolute master's visual node turns with its GamePivot rotation during the clip
-  (decides whether the anchor swings in the 33 pairs of §1.5).
-- Value of the quaternion tolerance at 0xd91bf8.
-- The DCC joint's parameters and exactly how much it constrains the slave vs. the master.
-- Visual-node vs capsule-node origin offset; decay of the offset stored at exit.
-- `KILL_ANIMATION_PARTNER`, `DIE`, `LOOK_AT_TARGET`, `SET_HEADINGS_FROM_ALIGNEMENT` handlers.
+- A writer of the quaternion tolerance at 0xd91bf8. The program's reference database holds 11
+  references to it, all reads (`fld`), in 0x481511, 0x42ab39, 0x42ac78, 0x42adc7, 0x453f24,
+  0x453e17, 0x4cc42f, `QuaternionType` slot 22 (0x4fc358), `UpdatePagePlayPos` (0x5b64f1),
+  `command_update_world_data` (0x6b21a9) and `AnimationCtrl.PostUpdate` (0x5cb4c1); none writes,
+  and no reference lands on the three bytes either side (measured). The address is in the
+  zero-filled tail of `.data`, so the value is 0.0 and the compare is exact unless something
+  writes through a computed pointer (`ENGINE_CONSTANTS.md`); not read in a debugger.
+- In the running game: that a live character's capsule has `physicsType` 1 (node +0x14c),
+  which §1.6 rests on (measured in the files, read in the code). And whether a non-slave's
+  absolute update, which makes its capsule kinematic for the move, runs before or after that
+  capsule's `DccUpdate` in the frame, which decides whether the kinematic target is executed
+  (`controller_and_ragdoll_switch.md` A.6).
 - How combat code decides a pair may start (range/angle gates in PlayerCtrl / AI); only the
   obstacle test in §2.1 and the generic auto-align were read.
-- Receiver objects of a few dispatches were taken from the decompile without checking `ecx` in
-  disassembly (the `leave_slave_mode` / `break_joint` sends in §5, the `DccUpdate` partner chain).
 - Runtime track index = file track order (needed for "track 0 = GamePivot").
 
 ## 10. How this was checked

@@ -89,6 +89,10 @@ Rows emitted for the game's configuration, in buffer order:
    whenever the swing-2 component of q is ≥ 1e-4 (0.0115°), and not at all when it is below** — a pure swing-1 deviation is
    unrestrained. In real motion the z component is practically never below the threshold, which is why the captures show the
    two swing axes alike.
+   PhysXCore 2.8.1.58 (the build a current PhysX System Software installs) runs the same block at 0x101d208e–0x101d22b6:
+   the same fields, constant, comparison and row, with `fy`, `fz` formed by two divisions instead of a reciprocal and two
+   multiplications, and the blended soft parameters as `(S1·S2)/sum` instead of `(S2/sum)·S1` — last-bit differences only
+   (`ghidra_kapow_out\physx_2.8.1.58\FINDINGS.md`, "The cone-limit block").
 3. **three locked linear rows** (one block): if |d|² > 1.19e-7 (0x1028058c) the axes are d̂ and two perpendiculars
    (0x10227010), else the frame-0 axes; `rhs = −(n·d)/dt`, d = anchor separation.
 

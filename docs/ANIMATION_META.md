@@ -130,7 +130,10 @@ measured).
   `AnimationData.GetAnimationValueInternalMin/Max` 0x5aa588 / 0x5aa5c2; degrees
   for CHARACTER_PELVIS_ROTATION (measured −180..180).
 - **The export is true-handed** (`coordinate_frame: "right-handed-true"`, the
-  default). The engine is left-handed; the GLBs and the numbers of this table
+  default). The engine is left-handed (read from its view and projection code on
+  PC Parts 1 and 2, Xbox 360 Part 2 and PS3 Parts 1 and 2; the raw geometry of
+  the six sets is the same: [`re/frame_and_pair_height.md`](re/frame_and_pair_height.md));
+  the GLBs and the numbers of this table
   that are in their frame have x = −engine x. With a character facing +Z its
   *left* hand is at +X, the bone names `L` / `R` are truthful, and nothing has
   to be mirrored. Single characters and pairs are treated alike, so relative
@@ -438,11 +441,20 @@ The engine's start offset is 3-D (`interact_m(0).y` is −0.042 on
 
 Height: `partner_start` is that horizontal pair, so subtract only x and z of
 `GamePivot_p(0)`. Each character then keeps the height of its own `GamePivot`
-track, about 1.0 m above the ground. (The engine puts the partner's first key
-at the master node's height + `interact_m(0).y`, which is the same thing where
-both clips start at the same height; a clip's first key is at 1.0 m on nearly
-all clips — 189 of the 190 of `Dominatrix_2.glb`, the other at 0.981.)
-Subtracting the whole first key would drop the partner by a metre.
+track, about 1.0 m above the ground; subtracting the whole first key would drop
+the partner by a metre. The engine's own rule is three-dimensional (read from
+code): the master node is the middle of the master's capsule, 1.0 m above its
+floor and not snapped to anything; the partner's node is put at that height +
+`interact_m(0).y` (0.04 with the default offset) and nothing corrects it until
+release; the height a `GamePivot` track is keyed at is never read, only its
+change. Against "keep your own height" the engine's partner is higher by
+`interact_m(0).y + GamePivot_m(0).y − GamePivot_p(0).y`: 0 on 401 of the 413
+Part 2 PC pairs, and −0.042, +0.040 or +0.019 m on 12 (6 primary; masters
+`RSH_COM_ATT_finish_EN2_B`, `RSH_COM_ATT_finish_EN1_A`,
+`EN1_COM_ATT_counter_NTO_B`, and the partner clip `EN4_COM_DMG_counter_RSH_1H`,
+keyed at 0.981). No pair clip's `GamePivot` changes height. The table does not
+carry this term. Addresses and the list of rows:
+[`re/frame_and_pair_height.md`](re/frame_and_pair_height.md).
 
 `placement.partner_start_xz` is the start, `partner_offset_xz` the same relative
 to the master's own start, and `partner_yaw_deg` the turn to apply to the

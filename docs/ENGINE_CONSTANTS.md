@@ -1298,6 +1298,23 @@ products are "child * parent" (Hamilton), vector rotation is conj(q)·v·q.
   part ends at 0xd90000), and no instruction stores to it directly; no instruction hands out an
   address within 0x10 below it either (immediate scan of 0xd91a00–0xd91e00: the nearest is 0xd91be8,
   the 8-byte QueryPerformanceFrequency result of 0x425885, then 0xd91c1c); not read in a debugger).
+  The Ghidra reference database agrees: 11 references, all reads, none a write, none to the three
+  bytes either side (measured; the readers are listed in `re/placement.md` §9).
+- **Height** (`re/frame_and_pair_height.md` B). The master node of the rule is the
+  CharacterVisual node; in normal physics `UpdateAnimPoseAndCloth` 0x6b015d puts it at the
+  capsule node's position + the visual offset (CharacterVisual +0x80) × (1 − timer +0x90 /
+  blend-in time +0x8c) + velocity × the physics time not yet simulated + up ×
+  CharacterDef.`m_nheightoffset` (+0x68, read at 0x6b070e; 0.0 in all 14 PC Part 2
+  definitions) × a ramp. In absolute mode (capsule data +4 == 3, 0x6b0220) it is the capsule's
+  absolute target (+0x7c) + the fading offset. The capsule node is the middle of the capsule
+  (0.8 × 2.0 for every character), so the master node is 1.0 m above its floor and follows the
+  ground through the controller. `command_absolute_update` 0x67f7b0 hands the 3-D target to
+  the capsule (handler pushed at 0x67ffa7) with no ground test and no height term. Against
+  "each keeps the height of its own GamePivot track" the engine's partner is higher by
+  I0.y + GP_m(0).y − GP_p(0).y: measured on the 413 PC Part 2 pairs, 0 on 401, −0.042 on 4
+  (`RSH_COM_ATT_finish_EN2_B`), +0.040 on 5 (default offset: `RSH_COM_ATT_finish_EN1_A`,
+  `EN1_COM_ATT_counter_NTO_B`), +0.019 on 3 (partner `EN4_COM_DMG_counter_RSH_1H` keyed at
+  0.981); 6 of the 12 are primary; no pair clip's GamePivot changes height.
 
 ### DCC joint [code; constants from exe bytes]
 
@@ -1317,12 +1334,36 @@ width × 0.5)`; `delta = new − old`, its component into the hit normal removed
 | Partner absolute, each tick | joint disabled; child-space position = partner target in the master's frame; orientations set; swing1/X/Y/Z = 0; enabled |
 | Partner not absolute | swing1/X/Y/Z = 2 |
 
+Setter → object field → `NxD6JointDesc` field, with the call addresses, is in `re/placement.md`
+§1.6. No limit, spring, damping or drive value is written for either joint. As solver rows
+(`re/physx_d6.md`) the bound joint is three locked linear rows and one locked angular row with
+force limits FLT_MAX. Both capsules are dynamic `RigidBody` actors (next table), so the rows
+move them, the 5.0 partner about ten times as far as the 50.0 master (inferred from the row
+formula). An `NxController`, whose actor `NxCharacter.dll` creates kinematic (body flags 0x980,
+0x10001f60) and nothing clears, belongs to a capsule of physics type 4 only, and no shipped
+capsule has that type (`re/controller_and_ragdoll_switch.md` A.4).
+
+**The capsule body and the `DccUpdate` clamps** [code; constants from exe bytes; data measured].
+
+| What | Value |
+|---|---|
+| "MovementPhysics" capsule in the three root templates | `physicsType` 1 (RIGIDBODY), `movementType` 2 (DYNAMIC), width 0.8, height 2.0, actor `RigidBody` mass 100 (set to 50.0 by `command_activate_collision` 0x67cc00) |
+| `physicsType` records of the PC Part 2 export | 7,375: 5,468 × 1, 892 × 2, 1,015 × 0, none 4 |
+| `DccTest` 0x676da0 | capsule node +0x14c != 4; false ends every `Dcc` method at once |
+| PhysX shape of a capsule node (0x4f469e) | radius = width × 0.5, height = height − width, no skin added; boxes and spheres + 0.025 |
+| Body flags at creation (`RigidBody` slot 18 0x506b75) | 0x900 dynamic, 0x980 kinematic |
+| Linear velocity clamp, once per `DccUpdate` with a physics step (0x680948–0x680981 and after) | y: below −8.0 (f64 0xa5e9a8) → −8.0 (0xa5e9a0); above 2.0 (f64 0xc3cc78) → 2.0 (0x9e663c). x, z: ± 7.0 (0xa5e9d0 / 0xa5e9c8, 0xa55530 / 0x9ea74c); while `_tcharge` ± 11.0 (0xa5e9c0 / 0xa5e9b8, 0xa5e9b0 / 0x9ebf0c). Not applied while `_tgrapplinghook` |
+| `DccTeleportMode` 0x680544 | on: body `MOVEMENTTYPE` (0x61f13948) → 1; off: → 2. `DccUpdate` calls it with off every frame; `DccSetWorldposAndOrient` 0x6b2a29 with on |
+| `tKillSpeed` of `DccSetWorldposAndOrient` | 1 from `command_teleport` 0x6b0b7f, 0 from the absolute update 0x6a5070; 1 disables and enables the node around the move |
+| `NxController` defaults (type 4 only) | slope limit 45.0° → cos = 0.7071, step limit 0.5 (constructor 0x4f60f1); `SetSlopeLimit` 0x4fe288 has no caller; step limit `m_ninitsteplimit` from `command_activate_collision` |
+
 **When the joint binds and what releases it** (read from code unless tagged).
 
 - Every capsule state (`StateOnGround` 31, `StateCharge` 40, `StateGrapplingHook` 44,
   `StateAbsoluteAnimation` 48, `StateRagdoll` 63, `StateInitFreeFall` 69; the class has no
-  others) calls `DccUpdate` 0x680654 each frame. It returns early when `DccTest` 0x676da0 fails
-  (capsule `physicsType` +0x14c == 4, CHARACTER_CONTROLLER; enum string 0xa29f14).
+  others) calls `DccUpdate` 0x680654 each frame. It returns early when `DccTest` 0x676da0 is
+  false, which is when the capsule's `physicsType` (+0x14c) is 4, CHARACTER_CONTROLLER (enum
+  string 0xa29f14); the characters' capsule is type 1, so it runs for them.
 - `DccUpdate` calls `DccJoint(partner capsule)` when all hold: the character's current
   animation state has `m_imasterof` != 0; its `m_eanimationpartner` is set, is not a
   placeholder (`m_tisplaceholder` +0x198) and is not itself; the partner capsule's
@@ -1361,12 +1402,13 @@ width × 0.5)`; `delta = new − old`, its component into the hit normal removed
   0x48f65c) when the root's `m_nhealth` (+0x64) <= 0, before its first `DccUpdate`. What that does
   in PhysX (read from code):
   - The capsule (`CollisionNode` slot 26 0x49cb58 → 0x519f9b) disables every body of its physics
-    object (`node+0x154`, list +0x3c, the list `DccJoint` sets the mass on). For the
-    `Physics::CharacterController` that is slot 26 0x4f3b08: the controller manager's virtual +0xc
-    (`releaseController`, by header order; +0x8 is the `createController` call of 0x4fdfb3) frees the
-    `NxController` and its actor, and +0x9c is cleared. A disabled capsule has no PhysX actor.
-    Re-enabling (slot 25 0x4f3af9) creates a new controller at the node's position through slot 18
-    0x4fdfb3; `DccTeleportMode` uses this disable/enable pair to drop the speed (`tKillSpeed`).
+    object (`node+0x154`, list +0x3c, the list `DccJoint` sets the mass on). For the capsule's
+    `RigidBody` that is slot 26 0x4f4977 → slot 21 0x4f465d: the scene's virtual +0x20 releases
+    the `NxActor` and +0xc8 is cleared. A disabled capsule has no PhysX actor. Re-enabling (slot
+    25 0x4f4005) creates a new actor at the node's pose through slot 18 0x506b75;
+    `DccSetWorldposAndOrient` uses this disable/enable pair to drop the speed (`tKillSpeed`).
+    (A `Physics::CharacterController`, physics type 4, does the same with its `NxController`:
+    slots 26 0x4f3b08, 25 0x4f3af9, 18 0x4fdfb3.)
   - The "DCC joint" `EmbeddedJointNode` is created with `CreateNode(type, capsule)` (0x47bc97 → Node
     slot 14 0x4945fd sets the logical parent), so the enable push-down 0x48f613 → 0x48e51d reaches
     it. Its slot 26 0x4aab56 (while the physics system runs) → 0x4a8dd5 sets the D6Joint's +0x55 to 0
@@ -3042,8 +3084,8 @@ highlight: lower roughness together with lower specular strength.
   state+0xB8 (`FUN_0042aa66`); `FUN_00571d5d` sets `D3DCULL_NONE` when the texture sheet's
   two-sided byte (sheet+0xA4) is set, otherwise the value on the state stack. Model draws in
   the capture use `D3DCULL_CW` or `D3DCULL_NONE`; `D3DCULL_CCW` occurs only for light volumes.
-  So the front face is the side the stored normal is on (inferred from the cull state and the
-  measured winding, not from a traced projection matrix).
+  So the front face is the side the stored normal is on (cull state and measured winding; the
+  projection is read too, see "Handedness: view, projection, cull" below).
 - **Sky pass and opacity**: the deferred frame draws render list 7 in the pass `Sky boxes`
   (0x56f9fb: effect slot 0x5c, the list at +0xd0) through RESkyBox vfunc 4 (0x58bc85), one
   call of 0x589dd9 per item. 0x589dd9 sets pixel-shader constant 0 to (0, 0, 0, sheet+0x98)
@@ -3169,6 +3211,48 @@ replaced by (1, 1 − v.w, 1 − v.w) of a texcoord.
   `green_up=False` gives +s), written only for a material with a normal map; the embedded
   normal texture has green inverted. A GLB without NORMAL is shaded flat by glTF consumers;
   no model GLB of the six-set export lacks NORMAL (§15).
+
+### Handedness: view, projection, cull (`re/frame_and_pair_height.md`) [code + measured]
+
+- **Projection** `FUN_0042bb74(fovDeg, near, far, aspect, out)`: t = tan(fov/2 in radians);
+  out[0] = 1/(t·aspect), out[5] = 1/t, out[10] = far/(far − near), out[11] = 1.0 (0x42bc0b),
+  out[14] = −near·far/(far − near) (0x42bc1e), the rest 0: row vectors, clip w = +view z, depth
+  0..1, the left-handed Direct3D form. Twins: PC Part 1 0x42a9c3 (identical instructions), Xbox
+  360 Part 2 `FUN_82a654e0`, PS3 Parts 1 and 2 0xc5468 (same values; lanes from the permute
+  masks at 0x1482460 in Part 2).
+- **View** = rigid inverse of the camera node's world matrix, no axis sign changed:
+  `FUN_00560cba` (node +0x58 at 0x560d1e → `FUN_004210e7` → `FUN_00420f81`; projection at
+  0x560da2; view·projection after it). Twins: PC Part 1 `FUN_0055f4a4` / 0x41d319 (node +0x54),
+  Xbox 360 `FUN_8232d728` / `FUN_82a80120` (node +0x60, projection inline), PS3 Part 2 inside
+  `FUN_004223e0` (0x4228a8, 0x42293c) / `FUN_000a1d48`.
+- **Node matrix**: `FUN_00422a16` writes m01 = 2(xy − zw), m10 = 2(xy + zw), m02 = 2(xz + yw),
+  m20 = 2(xz − yw), m12 = 2(yz − xw), m21 = 2(yz + xw); with row vectors that is conj(q)·v·q,
+  determinant +1. PC Part 1 0x41f60a has the same elements. Not located on the consoles.
+- **Cull field** (bits 4–7 of state +0xb8) per platform. PC: the Direct3D value, default 2 =
+  D3DCULL_CW (constructor `FUN_00429236`), passed to `SetRenderState(0x16, …)` at 0x459163;
+  two-sided 1; the "Reflection" pass sets 3 (0x56cdad). PC Part 1: constructor 0x42609d, flush
+  0x45441d, identical. PS3: 0 "counter-clock-wise", 1 "clock-wise" (default, constructor
+  `FUN_000adf90`), 2 "none" (names at 0x14821d8 / 0x14821f0 / 0x1482200); applied as culling
+  off for 2, else cull face 0x404 + field (`FUN_001533f0`, flush `FUN_00158fc8`); front face
+  0x901 set once (0x16d47c in `FUN_0016d230`). Xbox 360: default 2 (`FUN_82a72bb0`), the
+  mirrored pass sets 1 (`FUN_828c3a68`), a full-screen helper 0 (0x82a32408); the flush
+  `FUN_82a32ae8` passes the field unchanged to `FUN_82596548` (0x82a3349c), which writes it
+  into the low 3 bits of device +0x2948 (the rasteriser mode word; bit meanings inferred:
+  cull front, cull back, front-face sense). Mirrored pass against default on the three
+  platforms: PC 2 → 3 (PC Part 1 0x5626cd), Xbox 360 2 → 1, PS3 1 → 0 (`FUN_00437f08`).
+- **PS3 viewport** `FUN_00153578` (call at 0x153754): scale (w·0.5, −h·0.5, 1.0), offset
+  (x + w·0.5, y + h·0.5, 0), depth 0..1; the height is negated at 0x1536a4. PS3 Part 1 has the
+  same functions at the same addresses, word for word apart from branch targets and TOC
+  displacements (projection 81 words, inverse 46, constructor 117, cull 45, viewport 197,
+  flush 283).
+- **Files** (measured, raw model data of the current export): `rorschach.model` 5,281
+  vertices, 6,868 triangles, 6,866 against the normal; two signs 2 of 2 and 12 of 12; index
+  lists equal on all six sets; positions equal (0 on PC Part 1 and on the signs, at most
+  0.00049 m on the console character, half floats).
+- Verdict: the true-handed marking is confirmed from code on pc_p2, pc_p1, x360_p2, ps3_p2
+  and ps3_p1 (up to the graphics library's raster origin and winding
+  sense, inferred); not established from code on x360_p1 (no unpacked image), whose files are
+  the same as the other five sets'.
 
 ### PC `ATI2` normal maps store Y first [data + bytecode + render test]
 

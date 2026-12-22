@@ -18,9 +18,11 @@ sites) and the scratch folder `work/wp2/`.
    character rigs extracted, all files tile to 4 bytes before EOF.
 3. The two volume lists per node are **ragdoll/"default collision" shapes (list 0, PhysX scene 0)** and
    **cloth-collision shapes (list 1, PhysX scene 1)**.
-4. The gameplay capsule **is** an `NxController` (class `Physics::CharacterController`, the "actor" of the
-   `CharacterPhysics(CollisionCapsuleNode)` node), moved by `NxController::move`; gravity on the ground is a
-   constant −3 m/s sink term, and no integrating free-fall state exists (C).
+4. The gameplay capsule is a **dynamic `RigidBody`** (`physicsType` 1, `movementType` 2; the "actor" of the
+   `CharacterPhysics(CollisionCapsuleNode)` node), driven by `DccUpdate` with impulses under the scene's
+   gravity. The `NxController` path (`Physics::CharacterController`, `NxController::move`, a constant
+   −3 m/s sink) is in the code for a capsule of physics type 4, which no shipped capsule is (C;
+   `controller_and_ragdoll_switch.md` A.4, A.5).
 5. Side findings: (a) `.pb` pivot books and the model AB blob use one record format
    `[objId][propHash][typeId][nWords][data]`; (b) the D6 swing keys 0xe3ba246d `swing1LimitType`,
    0x6f1c1d46 `swing1MotionLimitValue`, 0x96f40d0c `swing2LimitType`, 0x1c2a4efb `swing2MotionLimitValue`,
@@ -298,8 +300,10 @@ decrease 2500/s, collider force scale 1.2, height mask 0.6 in the shipped fragme
    `wakeUp(0.4)` (f32 0xa23680) the body is awake (body +0x70), so `setFlags` 0x10033600 puts it on the active
    list (0x10033010), not on the scene's sleep list (+0x360, filled by 0x10033040), the only list whose
    velocities the readback 0x100bf550 zeroes **[code]**. The bodies therefore start dynamic with the velocity of
-   the last kinematic move PhysX executed **[code]**; which game update's move that is (a target set in the
-   switch update is freed unexecuted) **[not established]**. Knock-downs are located in the D3D9 captures
+   the last kinematic move PhysX executed **[code]**: the one of the last simulate before the switch update,
+   i.e. the target set in the previous stepped frame (a target set in the switch update is freed
+   unexecuted; `controller_and_ragdoll_switch.md` B) **[inferred from the game's update order and the
+   PhysX reads there]**. Knock-downs are located in the D3D9 captures
    (`docs/RAGDOLL_RIG.md`); the start speeds there are non-zero and correlate with the last animated frame
    in 7 of 12 switches **[data]**.
 4. Per frame in that state: accumulated ragdoll damage > 1 → `CharacterRoot.command_give_ragdoll_damage_increment`
@@ -381,8 +385,12 @@ not repeated.
 
 **Object** **[code + data]**: `CharacterPhysics(CollisionCapsuleNode)` node "MovementPhysics" in
 `CharacterRootTemplate_{Enemy,Rorschach,NiteOwl}.fragment`: width 0.8, height 2.0 (identical for all three),
-`m_ninitsteplimit` 0.3, `_nsharpness` 1.0; its actor (mass 100, movement type 2) is a
-`Physics::CharacterController` (cast 0x5aad76 in `command_attempt_move`). Creation, vtable slot 18 0x4fdfb3:
+`m_ninitsteplimit` 0.3, `_nsharpness` 1.0, `physicsType` 1, `movementType` 2; its actor (mass 100,
+movement type 2) is a `RigidBody`. The capsule is therefore a dynamic rigid body, moved by the DCC code
+(`DccTest` 0x676da0 = `physicsType != 4`; `controller_and_ragdoll_switch.md` A.4, A.5), and what follows
+in this paragraph and under **Move** is the path of a capsule of physics type 4, a
+`Physics::CharacterController` (cast 0x5aad76), which no shipped capsule is (none of the export's 7,375
+`physicsType` records is 4). Creation of that controller, vtable slot 18 0x4fdfb3:
 `NxCapsuleControllerDesc` radius = width/2 + 0.025 = **0.425**, height = height − width = **1.2** (must be
 > 0), `slopeLimit` = cos(slope-limit° × 0.0174533) (controller+0xa0, setter 0x4fe288), `skinWidth` 0.025,
 `stepOffset` = controller+0xa4 (setter 0x4fe2cb), callback `ControllerCallback`, `interactionFlag` 2, position
@@ -404,8 +412,10 @@ controller 4, cloth 3), bits2 = 0, bits3 = caller}`; `NxController::move(disp, a
 
 - `StateOnGround` 0x67d2a5: state 0; `m_icharactercollisiongroupmask` = 2⁰+2¹+2²+2⁵ = 0x27 (WORLD,
   ACTIVE/INACTIVE_CHAR_PHYSICS, DYNAMIC_WORLD); collision group 1; per frame `DccUpdate` 0x680654.
-- `command_attempt_move` 0x67d52c (args: velocity, dt): `DccAttemptMove` first (if the DCC joint handles the
-  move, no controller move); else `_ngravityvel = −(PhysicsWorld.physicsIntegrationRateInHz × 0.05)`
+- `command_attempt_move` 0x67d52c (args: velocity, dt): `DccAttemptMove` 0x680471 first, which for a capsule
+  that is not type 4 adds `velocity × dt` to `_vdccmove`, `dt` to `_ndcctime` and returns true: that is every
+  shipped character, whose capsule `DccUpdate` then drives by impulses on its dynamic body
+  (`controller_and_ragdoll_switch.md` A.5), under the scene's gravity. Only when it returns false: `_ngravityvel = −(PhysicsWorld.physicsIntegrationRateInHz × 0.05)`
   (0xa00168; **−3.0 m/s at 60 Hz**) is added to the Y velocity and
   `Move((v + (0, g, 0))·dt, minDist = PhysicsSimulation.m_nminimummovement (0.005), sharpness, mask bits0 =
   m_icollisionmask, activeGroups = m_icharactercollisiongroupmask)`. Gravity is this constant sink speed, not
@@ -587,10 +597,8 @@ The toolkit's implementation and conventions: `docs/RAGDOLL_RIG.md`.
 |---|---|
 | Impact → ragdoll decision for a living character (thresholds 6000 / 2000 / 500, height mask) and ragdoll damage, impact sounds | read `CharacterVisual.ModelCollisionContactAdded` 0x69d00a (large), `DetermineDamageReaction` 0x6a18d1, `CharacterRoot.command_give_ragdoll_damage_increment` 0x6914f2 |
 | Exact blend of the mapped bones while ragdolled (`0x596525`) | read 0x596525 with the mapper 0x58edf9 / 0x58eea3 / 0x58f942 |
-| Which game update's kinematic move is the last one PhysX executes before the switch (the body keeps that move's velocity, B.3) | the game-side order of `RigidBody` slot 28, slot 12 and `simulate` around the switch, or a live run |
 | Get-up position checks, expand volume | `VerifyCharacterLocation` 0x6a01d4, `solveStaticObject` 0x6a10cb, `staticDynamicOverlap` 0x6a0a60, `dynamic_getup_logic` 0x728e00, `CharacterExpandVolume` 0x66d0ec |
 | How `PELVIS_ROTATION` is formed from the pelvis axes (which axis = "face up") | read lines 1088–1310 of 0x6bc3e2 (vector algebra); needed only to reproduce clip choice offline |
-| Controller slope limit value; step limit after init | find the writers of `CharacterController::SetSlopeLimit` 0x4fe288 / `SetStepLimit` 0x4fe2cb in the script (`m_ninitsteplimit` user) |
 | Assembly of the move velocity from `GamePivot` motion, push-back, rotation clamps | finish `CharacterRoot.StateActive` 0x6b367a (also wp3's item) |
 | `command_set_safe_ragdoll_collision_groups` | read 0x7df74a |
 | NxShape vtable names; the 180 unclassified call sites | improve receiver tracking in `vcalls.py` |

@@ -1,8 +1,9 @@
 # Reverse-engineering notes
 
 Twenty-three notes read from the decompiled game executable `KapowMultiDEDRM.exe` (32-bit x86 PE,
-image base 0x400000), plus one (`physx_d6.md`) read from `PhysXCore.dll` (PhysX 2.8.1.1, image base
-0x10000000). Each cites the function addresses it rests on and tags every finding as read from code
+image base 0x400000), one (`physx_d6.md`) read from `PhysXCore.dll` (PhysX 2.8.1.1, image base
+0x10000000), and one (`frame_and_pair_height.md`) that also reads the PC Part 1, Xbox 360 Part 2
+and PS3 executables. Each cites the function addresses it rests on and tags every finding as read from code
 (`[code]`), inferred, measured on the shipped data or on a capture, or not established. Addresses
 belong to this one build. The decompilation they are read from is produced by the scripts in
 [`../../tools/ghidra/`](../../tools/ghidra/README.md).
@@ -40,6 +41,35 @@ so the master is never snapped; how a pair ends; the loop offset; the auto-align
 rule for tool writers, split into "read from code" and "inferred". Evidence: read from
 decompilation and disassembly, plus tallies measured on the Part 2 PC fragments and clips; the
 open points are listed in its last sections. Constants: `placement_constants.json`.
+
+### [frame_and_pair_height.md](frame_and_pair_height.md) — handedness on the six sets, the partner's height
+
+Part A lists the code that fixes handedness on PC Part 2 (the left-handed projection
+`FUN_0042bb74`, the view as a rigid inverse of the camera node, the cull default and its flush,
+the quaternion matrix) and its counterpart in the PC Part 1, Xbox 360 Part 2 and PS3 executables,
+with the PS3 layer's compensations (cull enum, front face, the negative viewport y scale), a
+winding check on the raw model files of all six sets, and a verdict per set. Part B reads which
+node and height the partner of a pair is placed at (the middle of the master's capsule) and what
+corrects it afterwards (nothing), and gives the difference from "keep your own height" for all
+413 pairs of PC Part 2: 0 on 401, 1.9 to 4.2 cm on 12. Evidence: read from code with addresses,
+measured on the export; the open points (no Xbox 360 Part 1 image, the consoles'
+quaternion-matrix code with the four routes that failed, the console hardware's raster and cull
+conventions) are listed at its end. The mirrored pass's view is read on PC Part 2: the rigid
+inverse of a reflected camera frame, determinant −1.
+
+### [controller_and_ragdoll_switch.md](controller_and_ragdoll_switch.md) — the character controller, the capsule the game uses, the last kinematic move before a ragdoll
+
+Part A reads `NxCharacter.dll` 2.8.1.6 with the game code that drives it (A.1 to A.3: entry
+points, the three sweep passes of `move`, the −3.0 m/s sink, step offset, slope test), then
+shows that this is the path of a capsule of physics type 4, which no shipped character has
+(A.4: the controller's actor stays kinematic; `DccTest`; 0 of 7,375 `physicsType` records).
+A.5 describes the capsule the game does use, a dynamic `RigidBody` driven by `DccUpdate`
+(shape, velocity clamps, teleport, rest height 0.975 to 1.0 m), and A.6 answers whether the
+DCC joint and the 5.0 / 50.0 masses can move a capsule (yes) and what could launch one.
+Part B gives the game's order of kinematic moves, the ragdoll switch and
+`simulate` in one update, what PhysXCore 2.8.1.6 does with a kinematic target and with the flag
+clear, which move's velocity a body keeps, and the twins of those functions in 2.8.1.58.
+Evidence: read from code with addresses in four programs; the open points are tagged in place.
 
 ### [sync.md](sync.md) — transition sync markers and start play position
 
