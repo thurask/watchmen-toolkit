@@ -171,9 +171,10 @@ lists are cleared, the static shapes in the box are collected (0x10007ef0), the 
 are kept (+0x88 to +0x94), the dynamic shapes are appended and the other controllers added
 (0x100042d0). While the bounds stay inside the box nothing is collected, unless the flag +0xde
 is set: then the lists are cut back to the static counts and only the dynamic part is
-collected again. Every write of +0xde found in the DLL stores 0 (0x10004236, 0x100047e7,
-0x10004a58), so what sets it is **[not established]**; the sweep state is part of a larger
-object, and a write at another displacement was not searched for. The iteration count of the
+collected again. The flag is set at the start of every move: the sweep state is the
+controller's +0x28, and `Controller::move` writes 1 to controller +0x106 at 0x10005773. So the
+dynamic shapes are collected again on every move and the static ones only when the box is
+left. The iteration count of the
 up and side passes (a register argument) was not read.
 
 ### A.3 What this would mean for a controller capsule's height
@@ -330,14 +331,29 @@ A DCC capsule is a dynamic rigid body. **[code game]** unless tagged.
      - `J = P − A` goes to `RigidBody::ApplyImpulse` (0x4f4544: NxActor +0x120 `addForce`
        with mode 1 and wake-up, only for a body of movement type 2) **only when ground was
        found**. Without ground there is no impulse: gravity and contacts alone move the body.
-     So on ground the body leaves with velocity `V` in the common case, and with
-     `V + 0.9 · (v − P_old / m)` in the dynamic-collision case **[inferred: `addForce` mode 1
-     is the SDK's impulse, Δv = J / m; `Body` +0x2c was not read]**. `m_tdynamiccollision`
-     is false by default; `RagdollFeedBack` 0x6823dc (a swept hit on another character's
-     `Character` node) and `DynamicObjectFeedBack` 0x6825ff (a dynamic model body heavier
-     than 5.0) set it with `m_ncharacterphysicsimpactforce` = 2.0, and `command_attempt_move`
-     clears it when that force, falling by 50.0 per second, reaches 0 **[read from the
-     lifted script source, not at instruction level]**.
+     `Body::addForce` 0x100339b0 with mode 1 adds `J × inverse mass` (body +0x214) to the
+     linear velocity at once **[code Px6]**, so on ground the body leaves with velocity `V`
+     in the common case and with `V + 0.9 · (v − P_old / m)` in the dynamic-collision case.
+     `m_tdynamiccollision` (member +0xac, false by default) **[code game]**:
+     - set, with `m_ncharacterphysicsimpactforce` = 2.0, by `DynamicObjectFeedBack` 0x6825ff
+       (0x6828b6, 0x6828bc): a capsule cast (0.4 / 0.4, filter 0x20, group
+       `_iobjectfeedbackcollisiongroup`) from 0.2 m above the capsule's bottom along
+       `_vcharacterfaceheading`, for each hit node of type "Model" with movement type 2 whose
+       body mass is over 5.0 **[decompile level for the cast's arguments]**;
+     - that method has one caller, the `StateOnGround` `command_attempt_move` 0x67d52c
+       (0x67d6e7), and only when the character definition's `m_icharactertype` is 0 or 1
+       (0x67d688, 0x67d6c2): Rorschach and Nite Owl;
+     - the same handler writes 0 to the flag first on every call (0x67d5bf) and clears it
+       again when the impact force, lowered by 50.0 × frame time, reaches 0 (0x67d6fc–
+       0x67d746). The `attempt_move` of the other capsule states does neither;
+     - `RagdollFeedBack` 0x6823dc would set it for a hit on another character's `Character`
+       node (0x6825b6), but nothing calls it: its only reference is the class registration,
+       and no lifted script names it **[measured]**. The property hash 0x17aaada5 occurs only
+       in the registration **[measured]**.
+     So the dynamic-collision case exists only for the two heroes: for one `DccUpdate` after
+     each `StateOnGround` move in which the cast finds a dynamic model heavier than 5.0 ahead,
+     and for as long as the capsule stays out of `StateOnGround` if it leaves that state with
+     the flag set. An enemy's capsule always takes `A = m · v`.
   8. "DCC joint slope" (0x681ad5–0x681d76, ground found only): `|V| ≥ 0.1` switches it off.
      Otherwise, with `u` the body's speed: while on, `u > 0.8` (f64 0x9ea130) switches it off
      and clears its child node; `u < 0.7` (f32 0x9e60d4) switches it on with the own capsule
@@ -416,9 +432,12 @@ What in the code that was read could launch a character:
   last term is scaled by old mass / new mass: on the update after a partner is bound (50.0 →
   5.0, `DccJoint`) it is `− 9 · V_old`, so a partner that wanted 2 m/s the update before
   gets about 18 m/s against that direction, and a wanted `V_old.y` of −1 m/s (walking down a
-  slope) gives + 9 m/s upward. It needs, in that one update: `m_tdynamiccollision` set
-  (contact with a ragdoll or a dynamic body over 5.0 within the last 0.04 s), ground under
-  the ray, and `|m · V| ≥ 0.1`. The clamp bounds the result at the next update, one physics
+  slope) gives + 9 m/s upward. It needs, in that one update: `m_tdynamiccollision` set, ground under the ray, and
+  `|m · V| ≥ 0.1`. The flag can only be set on Rorschach's or Nite Owl's capsule (A.5 step
+  7), so this reaches a hero bound as the partner of an enemy's pair, and only when the
+  hero's last `StateOnGround` move before the pair had a dynamic model heavier than 5.0 in
+  front of it: the flag then stays set through the absolute state. It cannot happen to an
+  enemy partner. The clamp bounds the result at the next update, one physics
   frame later. The other direction (5.0 → 50.0 at `CleanUp_eDccJoint`) scales the term by
   0.1 and is harmless.
 - **Kinematic to dynamic is not a launch route [code, B.2].** For a capsule in absolute mode
@@ -530,9 +549,13 @@ the mechanism.
   was read at each site where it is an `lea` and at one site per group where it is a
   register copy **[inferred for the rest of each group]**. Reached from the step by direct
   calls (750 functions under 0x100ca870): 0x10029e30, 0x10148f40, 0x101731f0, 0x101787a0, and
-  no caller of the trying form. Calls through vtables, which is how scheduler tasks start,
-  are not in that count, so what the step's worker tasks lock is **[not established]**; none
-  of the 76 functions is rooted in a task class other than `NfDmaTaskFluidMesh`.
+  no caller of the trying form. Calls through vtables are not in that count. The task classes
+  (`NxTask`, `LowLevelThreadingTask`, `BatchedQueryTask`, `PxsTask`, `PxfTask`, `PxsTaskList`,
+  the two schedulers) reach neither form from their own virtual functions by direct calls;
+  only `NfDmaTaskFluidMesh` does (0x1021d4d0, a fluid lock). All 530 call sites of the trying
+  form lie in 0x10100000–0x1016ffff, the API layer, and none in the low-level solver code
+  **[measured]**. The work a task runs through a stored function pointer was not followed, so
+  a lock taken there by another route is not excluded **[not established]**.
 - **When a `moveGlobalPose` from another thread is skipped.** From the kick-off's acquire to
   its release, which is the whole step inside `NxScene::simulate`: the trying form fails
   only while the held flag is set and the owner is another thread. A call from the
