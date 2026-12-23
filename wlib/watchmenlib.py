@@ -17,6 +17,8 @@ Quick start:
 import os
 import sys
 
+import numpy as np
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.append(_HERE)  # append, never insert: must not shadow stdlib
@@ -49,7 +51,7 @@ import variant_glb as _vg  # character-variant GLB builder  # noqa: E402
 #     binds = wl.ensure_binds('game.naz', 'OUT/binds')   # {'female': path, ...}
 
 
-from wutil import default_naz, read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from wutil import default_naz, load_npz, read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def bind_from_skeleton_header(header_bytes_or_path, template_npz=None, out_npz="bind_file.npz"):
@@ -93,16 +95,60 @@ _SKEL_ASSETS = {  # skeleton source per bind (block asset name endswith)
 }
 
 
+def _read_bind(path):
+    """The arrays of bind npz `path`, or None when it does not read as one."""
+    try:
+        with load_npz(path) as z:
+            return {k: z[k] for k in ("Rb", "tb", "tloc", "par", "names")}
+    except Exception:  # torn, foreign or not there
+        return None
+
+
+def _build_bind(header_path, dst):
+    """build_bind_file.build into `dst`, atomically; a bind there that holds the same
+    skeleton is left alone (its rest pose to 1e-6: the last bits are the platform's)."""
+    import contextlib
+    import io
+
+    import build_bind_file
+
+    tmp = dst + ".tmp.npz"
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        build_bind_file.build(header_path, None, tmp)
+    new, old = _read_bind(tmp), _read_bind(dst)
+    if old is not None and all(
+        (
+            np.allclose(old[k], new[k], rtol=0, atol=1e-6)
+            if new[k].dtype.kind == "f" and old[k].dtype.kind == "f"
+            else np.array_equal(old[k], new[k])
+        )
+        if old[k].shape == new[k].shape
+        else False
+        for k in new
+    ):
+        os.remove(tmp)
+        return
+    if os.path.exists(dst):
+        print("note: %s was not built from this source: replaced" % dst)
+    os.replace(tmp, dst)
+    print(said.getvalue().replace(tmp, dst), end="")
+
+
 def ensure_binds(naz=None, outdir=None, required=None, extract_dir=None):
     """FILE-ONLY bind bootstrap: build engine-exact binds straight from the naz
     (or a loose Part 1 directory) for whatever skeletons are present, and return
-    ``{key: npz_path}`` for the binds that then exist on disk.
+    ``{key: npz_path}`` for the skeletons the source has.  A bind that is on disk is
+    built again to compare it: one that equals the source's is kept as it is, any other
+    (damaged, or built from another game part) is replaced with a note, and the bind of
+    a skeleton the source lacks stays on disk but is not returned.
 
     ``extract_dir``: a watchmen.py-extract output dir. When given, binds are
     built from the skeleton .model headers already sitting in
     ``<extract_dir>/extracted`` -- the same header bytes the naz block would
     yield -- so a completed extract needs NO naz to make binds. The naz is only
-    read for skeletons whose .model isn't on disk (last resort).
+    read for skeletons whose .model isn't on disk (last resort); with neither
+    a model nor an archive to read, a readable bind on disk is returned as it is.
 
     Part 1 ships only 5 of the 7 skeletons (no Female_Skeleton / Large_Gimp_
     Skeleton -- those are the Part 2 bordello cast), so skeletons that aren't in
@@ -111,7 +157,6 @@ def ensure_binds(naz=None, outdir=None, required=None, extract_dir=None):
     truly needs 'female')."""
     if naz is None:
         naz = default_naz()  # 01_game.naz, else game.naz
-    import build_bind_file as _bbf
     import tempfile
     import sys as _sys
     import glob as _glob
@@ -123,12 +168,12 @@ def ensure_binds(naz=None, outdir=None, required=None, extract_dir=None):
         )
     os.makedirs(outdir, exist_ok=True)
     want = {k: os.path.join(outdir, "bind_%s_file_v1.npz" % k) for k in _SKEL_ASSETS}
-    have = {k: v for k, v in want.items() if os.path.exists(v)}
-    missing = {k: v for k, v in want.items() if k not in have}
+    have = {}
+    missing = dict(want)
+    _mindex = {}  # skeleton models of the extract
     # Prefer the skeleton .model headers already extracted to disk (no naz needed).
     if missing and extract_dir:
         exroot = os.path.join(extract_dir, "extracted")
-        _mindex = {}
         _hits = _glob.glob(os.path.join(exroot, "**", "*.model"), recursive=True)
         # sorted (case-folded, '/'-separated): with two models of one name the pick
         # must not depend on the order the file system lists them in
@@ -138,7 +183,7 @@ def ensure_binds(naz=None, outdir=None, required=None, extract_dir=None):
             asset = os.path.basename(_SKEL_ASSETS[k])  # strip any leading '/'
             src = _mindex.get(asset)
             if src:
-                _bbf.build(src, None, missing[k])
+                _build_bind(src, missing[k])
                 have[k] = missing.pop(k)
     no_archive = bool(missing and extract_dir and not os.path.exists(str(naz)))
     if missing and not no_archive:
@@ -152,9 +197,19 @@ def ensure_binds(naz=None, outdir=None, required=None, extract_dir=None):
                         fd, pth = tempfile.mkstemp(suffix=".header")
                         os.write(fd, h)
                         os.close(fd)
-                        _bbf.build(pth, None, missing[k])
+                        _build_bind(pth, missing[k])
                         os.unlink(pth)
                         have[k] = missing.pop(k)
+    if no_archive and not _mindex:  # nothing to compare with
+        for k in [k for k, p in missing.items() if _read_bind(p) is not None]:
+            have[k] = missing.pop(k)
+    foreign = sorted(k for k, p in missing.items() if os.path.exists(p))
+    if foreign:
+        print(
+            "note: %s: bind(s) of skeletons the source does not have, not used: %s"
+            % (outdir, ", ".join(foreign)),
+            file=_sys.stderr,
+        )
     if missing:
         print(
             "note: %d skeleton(s) not present in %s (expected for Part 1): %s"
