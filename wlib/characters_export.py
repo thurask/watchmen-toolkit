@@ -14,6 +14,7 @@ import struct
 import sys
 import glob
 import numpy as np
+import clip_index
 from wutil import default_naz, load_npz, order_name, platform_name
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -841,8 +842,27 @@ def newest_bake_time(cdir):
 
 def clip_files(key, extract_out):
     """{clip name: .animation path} of skeleton `key`: the clips the extract has now
-    (without the FACE poses).  A folder that cannot be listed raises, so that an
-    unreadable clip is not taken for a removed one."""
+    (without the FACE poses).  Of two files with one name the first is taken, in the
+    order of CLIP_PREFIX, then of the paths (duplicate_clips names them)."""
+    return {
+        clip_index.clip_name(files[0]): files[0]
+        for files in _clip_candidates(key, extract_out).values()
+    }
+
+
+def duplicate_clips(keys, extract_out):
+    """{clip name in lower case: [paths, the one taken first]} of the names that more than
+    one file has within one of the skeletons `keys`."""
+    out = {}
+    for key in sorted(keys):
+        out.update(clip_index.body_duplicates(_clip_candidates(key, extract_out)))
+    return out
+
+
+def _clip_candidates(key, extract_out):
+    """{clip name in lower case: [paths]} of skeleton `key`, the one clip_files takes first.
+    A folder that cannot be listed raises, so that an unreadable clip is not taken for a
+    removed one."""
     prefs = CLIP_PREFIX[key]
     if _is_part1(extract_out):
         prefs = CLIP_PREFIX_P1.get(key, prefs)
@@ -862,7 +882,9 @@ def clip_files(key, extract_out):
                 continue
             for f in sorted(fn):
                 if f.endswith(".animation"):
-                    clips[f.removesuffix(".animation").strip()] = os.path.join(dp, f)
+                    clips.setdefault(clip_index.clip_name(f).lower(), []).append(
+                        os.path.join(dp, f)
+                    )
     return clips
 
 
@@ -1425,10 +1447,14 @@ def _run_setup(
             "poses DIFFER between Part 1 and Part 2 -- delete <extract_out>/binds and run "
             "again (binds are rebuilt from the extract's own skeleton models)." % (_k, _why)
         )
+    keys = {k for vs in chars.values() for k, _ in vs.values()}
+    for _nm, _files in sorted(duplicate_clips(keys, extract_out).items()):
+        print(
+            "  WARNING: clip %s is stored %d times, the first is taken: %s"
+            % (_nm, len(_files), ", ".join(os.path.relpath(f, extract_out) for f in _files))
+        )
     # every bind first: the animation table's contact check bakes with them
-    for _k, _why in ensure_all_binds(
-        {k for vs in chars.values() for k, _ in vs.values()}, extract_out, naz
-    ).items():
+    for _k, _why in ensure_all_binds(keys, extract_out, naz).items():
         print("  bind %s: not built before the animation table (%s)" % (_k, _why))
     meta = animation_meta(extract_out, outdir)
     world = load_world_props(extract_out)  # this extract's PhysicsWorld

@@ -39,7 +39,7 @@ import gltf_build  # noqa: E402
 
 # Clip timing: every clip is written at its header-exact rate (bake_v4.fps_for).  The engine
 # plays a page at ctrl.speed x slot speedFactor x weight / duration (SetAllSlotBlends
-# 0x5b5175, GetGameSpecificSpeedFactor 0x5ab837; docs/ENGINE_CONSTANTS.md "Rate"): no
+# 0x5b5175, GetGameSpecificSpeedFactor 0x5ab837; docs/ENGINE_CONSTANTS.md section 4, "Playback rate"): no
 # velocity term (read from code).  No walk / run multiplier is applied; each clip's
 # slot speed factors are in its extras (`speeds`).
 

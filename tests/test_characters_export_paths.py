@@ -196,6 +196,7 @@ def harness(tmp_path, monkeypatch, rig):
     p(ce, "characters_options", rec("characters_options", fn=lambda *a: {"n": len(a)}))
     p(ce, "bake_cache", rec("bake_cache", fn=bake_cache))
     p(ce, "clip_files", lambda key, e: dict.fromkeys(("clip_a", "clip_bad", "clip_c")))
+    p(ce, "duplicate_clips", lambda keys, e: {})
     p(ce, "newest_bake_time", rec("newest_bake_time", 0.0))
     p(ce, "glb_is_current", rec("glb_is_current", fn=lambda out, *a: "Kept_A" in out))
     p(ce, "jiggle_memo_is_current", lambda memo, bake, clip, fps: os.path.exists(memo))

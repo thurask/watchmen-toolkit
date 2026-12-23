@@ -17,8 +17,8 @@ CONJ = True  # engine-exact palette gauge (conjugated FK); see docs/ENGINE_CONST
 
 # Revision of the pose rule; stored in every cached bake (characters_export.bake_cache), so a
 # cache written by another rule is baked again.  2 = the engine's rule for the constant
-# position of track types 1 / 3 and for roots (docs/ENGINE_CONSTANTS.md, "Clip tracks:
-# constant position of type 1 / 3"): the constant is added to the rest local position
+# position of track types 1 / 3 and for roots (docs/ENGINE_CONSTANTS.md
+# section 4, "Track types and constant positions"): the constant is added to the rest local position
 # (0x594d38-0x594d49), and the rest pose has every parent-less bone at 0 (0x593685).
 # 3 = the twist pass is applied and clip tracks are matched to bones by exact name
 # (0x594dde, 0x53c0dc).

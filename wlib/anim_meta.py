@@ -58,6 +58,7 @@ import struct
 import sys
 
 import anim_state_machine as asm
+import clip_index
 import engine_enums as ee
 import frame as _frame
 import kapow_json as _kj
@@ -793,12 +794,8 @@ TRANSITION_START_PRIORITY = asm.TRANSITION_START_PRIORITY
 
 # -------------------------------------------------------------------- clips
 def find_clips(extract_out):
-    """{clip name: path}; names are stripped (some files end in ' .animation')."""
-    root = os.path.join(extract_out, "extracted", "Animation")
-    out = {}
-    for f in sorted(glob.glob(os.path.join(root, "**", "*.animation"), recursive=True)):
-        out.setdefault(_clip_key(os.path.basename(f)).lower(), f)
-    return out
+    """{clip name in lower case: path}: the file each name means (clip_index)."""
+    return {k: files[0] for k, files in clip_index.clip_paths(extract_out).items()}
 
 
 def _yaw_deg(q):

@@ -841,14 +841,9 @@ def char_clip_bank(frag):
     ex = extract_out_of(frag)
     if ex is None:
         return {}
-    import glob
+    import clip_index
 
-    bank = {}
-    for f in sorted(
-        glob.glob(os.path.join(ex, "extracted", "Animation", "**", "*.animation"), recursive=True)
-    ):
-        bank.setdefault(os.path.basename(f)[: -len(".animation")].strip(), f)
-    return bank
+    return {clip_index.clip_name(f[0]): f[0] for f in clip_index.clip_paths(ex).values()}
 
 
 def stored_char_meta(ex):
