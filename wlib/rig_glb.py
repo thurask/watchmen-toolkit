@@ -21,6 +21,7 @@ BLENDWEIGHT = float16 x4 @ +48.  Clips are not decoded here: engine-exact clips 
 from bake_v4; this module has no clip decoder.
 """
 
+import dataclasses
 import io
 import numpy as np
 
@@ -333,6 +334,499 @@ def header_rig(tpl, nodes, rig=None):
     return {"mode": "hierarchy", "source": "the model header's node table"}, W, par
 
 
+@dataclasses.dataclass
+class _MaterialSource:
+    """What a texture name gives a material: its folder, the diffuse PNG, the first
+    sheet, the folders single layers come from, the sheet's blend when it is not the
+    plain alpha one (texture_sheet.sheet_blend)."""
+
+    folder: object
+    diffuse: object
+    sheet: dict
+    layer_dirs: dict
+    blend: object
+
+    @property
+    def two_sided(self):
+        return bool(self.sheet["twoSided"]) if "twoSided" in self.sheet else True
+
+    def rewritten(self):
+        """Is the diffuse layer rewritten for an additive / subtractive blend?"""
+        return bool(self.blend and self.blend.get("gltf") in ("ink", "glow"))
+
+    def layer(self, label):
+        """The first PNG of layer `label`, or None."""
+        g = sorted(self.layer_dirs.get(label, self.folder).glob("*_%s_*.png" % label))
+        return g[0] if g else None
+
+
+class _Materials:
+    """The materials of one build_rigged_glb file, each made once per texture (and, with
+    engine materials, per vertex alpha and normal map)."""
+
+    def __init__(self, doc, tex_index, engine_materials, tex_size, log):
+        import materials as _mt
+
+        self.doc = doc
+        self.tex_index = tex_index
+        self.engine = engine_materials
+        self.pbr = bool(engine_materials) and _mt.mode() == "engine"
+        self.tex_size = tex_size
+        self.log = log
+        self.index_of = {}  # key -> material index
+        self.base_mode = {}  # key -> (alphaMode, alphaCutoff) the texture has without vertex alpha
+
+    def get(self, texname, blend=False, with_normal=False):
+        """The index of the material of `texname` in the document."""
+        # the model's own texture path tells same-named textures apart
+        tpath = getattr(texname, "path", None)
+        key = (str(texname).lower(), tpath.replace("\\", "/").lower() if tpath else None)
+        if self.engine:
+            key = (key, bool(blend), bool(with_normal))
+        if key in self.index_of:
+            return self.index_of[key]
+        src = self._source(texname)
+        mi = None
+        if src.diffuse and src.diffuse.exists():
+            try:
+                mi = self._textured(texname, key, src, blend, with_normal)
+            except Exception as ex:
+                self.log and self.log("        (tex %s failed: %s)" % (texname, ex))
+        if mi is None:
+            mi = self._plain(texname, key, src, blend)
+        self.index_of[key] = mi
+        if self.pbr and blend:
+            # the same material serves the texture's submeshes without vertex alpha
+            # when their alpha mode would be the same
+            m = self.doc.j["materials"][mi]
+            base_mode = self.base_mode.get(key)
+            if base_mode is not None and base_mode == (m.get("alphaMode"), m.get("alphaCutoff")):
+                self.index_of.setdefault((key[0], False, key[2]), mi)
+        return mi
+
+    def _source(self, texname):
+        log = self.log if callable(self.log) else None
+        if hasattr(self.tex_index, "resolve"):  # obj_mtl.TextureIndex: by path, then name
+            td = self.tex_index.resolve(texname, log)
+        else:
+            td = self.tex_index.get(str(texname).lower()) if self.tex_index else None
+        sheet, over, sblend = {}, {}, None
+        if self.engine and td:
+            import texture_sheet
+
+            sheet = texture_sheet.first_sheet(td)  # in full, as the MTL writer reads it
+        # the sheet may take single layers from another texture, and may not be
+        # a plain alpha blend (texture_sheet.sheet_blend)
+        if self.engine and sheet:
+            import obj_mtl
+
+            over = obj_mtl.sheet_layer_dirs(self.tex_index, sheet, log)
+            sblend = texture_sheet.sheet_blend(sheet)
+        src = _MaterialSource(td, None, sheet, over, sblend)
+        # a type 0 / 10 sheet that is drawn blended only for its opacity is written
+        # by materials.alpha (BLEND + opacity factor) with its engine material; only
+        # an additive / subtractive one needs the rewritten layer (engine mode)
+        if sblend and sblend.get("cause") == "opacity" and not (self.pbr and src.rewritten()):
+            src.blend = None
+        if td:
+            try:
+                src.diffuse = src.layer("diffuse")
+            except Exception:
+                pass
+        return src
+
+    def _mark_vertex_alpha(self, mat, sheet):
+        if sheet and sheet.get("renderType") is not None:  # a sheet the rule was read from
+            mat.setdefault("extras", {}).setdefault("watchmen", {})["vertex_alpha"] = True
+
+    def _alpha_mode(self, sheet, tex_alpha, vertex_alpha, pixel_alpha):
+        """-> (alphaMode, alphaCutoff, alpha factor), each None when not written."""
+        if not self.engine:
+            return None, None, None
+        if self.pbr and sheet:
+            import materials as _mt
+
+            return _mt.alpha(sheet, tex_alpha, vertex_alpha, pixel_alpha)
+        legacy = not self.pbr
+        return material_alpha(sheet or None, tex_alpha, vertex_alpha, legacy=legacy) + (None,)
+
+    def _shared(self, key, sheet):
+        """The material the texture has without vertex alpha, marked as serving vertex
+        alpha too, or None when there is none yet."""
+        mi = self.index_of.get((key[0], False, key[2]))
+        if mi is not None:
+            self._mark_vertex_alpha(self.doc.j["materials"][mi], sheet)
+        return mi
+
+    def _add(self, mat):
+        self.doc.j["materials"].append(mat)
+        return len(self.doc.j["materials"]) - 1
+
+    def _add_texture(self, data, name):
+        """PNG bytes -> the index of their texture."""
+        j = self.doc.j
+        j["images"].append(
+            {"bufferView": self.doc.view(data), "mimeType": "image/png", "name": name}
+        )
+        j["textures"].append({"source": len(j["images"]) - 1, "sampler": 0})
+        return len(j["textures"]) - 1
+
+    def _shrink(self, img):
+        if self.tex_size:
+            img.thumbnail((self.tex_size, self.tex_size))
+        return img
+
+    def _diffuse(self, src):
+        """-> (the diffuse image, its RGBA form when it has an alpha channel, whether the
+        texture has alpha by the rule in force, whether its pixels have)."""
+        from PIL import Image
+        import texture_sheet
+
+        img, rgba, pix_alpha = Image.open(src.diffuse), None, False
+        if src.rewritten():
+            img = texture_sheet.blend_layer_image(img, src.blend)
+        if self.engine and img.mode in ("RGBA", "LA", "PA"):
+            rgba = img.convert("RGBA")
+            pix_alpha = rgba.getextrema()[3][0] < 255
+        tex_alpha = pix_alpha
+        if self.pbr and src.sheet and not src.rewritten():
+            # the engine's alpha test follows the texture header's alpha
+            # flag (0x429e77 -> 0x571d5d), not the pixels
+            import materials as _mt
+
+            folder = src.layer_dirs.get("diffuse", src.folder)
+            tex_alpha, _hdr = _mt.texture_has_alpha(
+                texture_sheet.read_sheet_json(folder), pix_alpha
+            )
+        return img, rgba, tex_alpha, pix_alpha
+
+    def _sheet_switches(self, mat, src, blend, alpha):
+        """The alpha mode (`alpha`: _alpha_mode) and the sheet's blend in material `mat`."""
+        mode, cutoff, factor = alpha
+        if blend and self.pbr:
+            self._mark_vertex_alpha(mat, src.sheet)
+        if mode:
+            mat["alphaMode"] = mode
+        if cutoff is not None:
+            mat["alphaCutoff"] = cutoff
+        if factor is not None:
+            mat["pbrMetallicRoughness"]["baseColorFactor"] = [1.0, 1.0, 1.0, factor]
+        if src.blend:
+            import texture_sheet
+
+            base = mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+            texture_sheet.blend_material(mat, src.blend, base, src.sheet.get("opacity"))
+
+    def _textured(self, texname, key, src, blend, with_normal):
+        """The material of a texture that has a diffuse PNG."""
+        sheet, sblend = src.sheet, src.blend
+        img, rgba, tex_alpha, pix_alpha = self._diffuse(src)
+        mode, cutoff, factor = self._alpha_mode(sheet, tex_alpha, blend, pix_alpha)
+        if self.pbr and blend:
+            # vertex alpha that does not change the alpha mode: one material
+            # for the texture, marked extras.watchmen.vertex_alpha
+            # blend_material makes these BLEND whatever the vertex alpha
+            forced = bool(sblend and sblend["type"] != "standard" and sblend.get("gltf"))
+            self.base_mode[key] = (
+                ("BLEND", None)
+                if forced
+                else self._alpha_mode(sheet, tex_alpha, False, pix_alpha)[:2]
+            )
+            if forced or self.base_mode[key] == (mode, cutoff):
+                mi = self._shared(key, sheet)
+                if mi is not None:
+                    return mi
+        # the alpha channel is kept where it is used (always in legacy mode)
+        keep_a = pix_alpha and (bool(mode) or bool(sblend) or not self.pbr)
+        img = self._shrink(rgba if keep_a else img.convert("RGB"))
+        mat = {
+            "name": str(texname),
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": self._add_texture(_png_bytes(img), str(texname))},
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.85,
+            },
+            "doubleSided": src.two_sided,
+        }
+        if self.engine:
+            self._sheet_switches(mat, src, blend, (mode, cutoff, factor))
+            if with_normal and sheet.get("enableNormalMapping", True):
+                self._normal_map(mat, texname, src)
+            if self.pbr and sheet and not sblend:
+                self._engine_layers(mat, texname, src, img)
+        return self._add(mat)
+
+    def _normal_map(self, mat, texname, src):
+        """`normalTexture` of a material whose sheet has a normal layer."""
+        from PIL import Image
+
+        path = src.layer("normal")
+        if path is None:
+            return
+        data = gltf_normal_png(_png_bytes(self._shrink(Image.open(path).convert("RGB"))))
+        if data is None:
+            return
+        mat["normalTexture"] = {"index": self._add_texture(data, str(texname) + "_normal")}
+        power = src.sheet.get("normalMapPower")
+        if power is not None and abs(float(power) - 1.0) > 1e-6:
+            mat["normalTexture"]["scale"] = round(float(power), 6)
+
+    def _engine_layers(self, mat, texname, src, diffuse):
+        """Roughness / specular / emission from the sheet (materials.py)."""
+        from PIL import Image
+        import materials as _mt
+
+        def layer(label):
+            path = src.layer(label)
+            if path is None:
+                return None
+            im = Image.open(path)
+            im.load()  # read now: the file is closed, not left to the collector
+            return self._shrink(im)
+
+        _mt.apply(
+            self.doc.j,
+            mat,
+            _mt.engine_material(
+                src.sheet, diffuse, layer("specMap"), layer("specSize"), layer("glow")
+            ),
+            lambda data, label: self._add_texture(data, "%s_%s" % (texname, label)),
+        )
+
+    def _plain(self, texname, key, src, blend):
+        """The grey material of a texture without a readable diffuse PNG."""
+        mat = {
+            "name": str(texname),
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [0.72, 0.72, 0.74, 1],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.85,
+            },
+            "doubleSided": src.two_sided,
+        }
+        if self.engine and blend:
+            if self.pbr:  # vertex alpha alone does not blend (material_alpha)
+                sheet = src.sheet or None
+                amode = material_alpha(sheet, False, True)[0]
+                self.base_mode[key] = (material_alpha(sheet, False, False)[0], None)
+                mi = None if amode else self._shared(key, src.sheet)
+                if mi is not None:
+                    return mi
+                self._mark_vertex_alpha(mat, src.sheet)
+                if amode:
+                    mat["alphaMode"] = "BLEND"
+            else:
+                mat["alphaMode"] = "BLEND"
+        return self._add(mat)
+
+
+def _png_bytes(img):
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
+@dataclasses.dataclass
+class _VertexData:
+    """The per-vertex arrays of build_rigged_glb, None for what is not written (a switch
+    that is off counts as no data), and how the triangles are written."""
+
+    positions: object
+    uv: object
+    skin_indices: object
+    skin_weights: object
+    normals: object
+    tangents: object
+    colors: object
+    has_color: object
+    has_alpha: object
+    orthogonalize_tangents: bool
+    fix_winding: bool
+    true_frame: bool
+
+    def colored(self, si):
+        """Does submesh `si` carry vertex colours?"""
+        return self.colors is not None and (
+            self.has_color is None or (si < len(self.has_color) and bool(self.has_color[si]))
+        )
+
+    def blended(self, si):
+        """Does the vertex alpha of submesh `si` vary?"""
+        ha = self.has_alpha
+        return bool(self.colored(si) and ha is not None and si < len(ha) and ha[si])
+
+
+def _primitive(doc, vd, mats, si, sub, T, mat_name):
+    """One submesh as a glTF primitive; its accessors and material go into `doc`."""
+    base, nverts, tstart, ntris, _stride = sub
+    vidx = slice(base, base + nverts)
+    Pp = vd.positions[vidx]
+
+    def attribute(a, ct, kind, *bounds):
+        return doc.accessor(doc.view(a.tobytes(), 34962), ct, nverts, kind, *bounds)
+
+    attrs = {
+        "POSITION": attribute(Pp, 5126, "VEC3", Pp.min(0).tolist(), Pp.max(0).tolist()),
+    }
+    Np = None if vd.normals is None else unit_normals(vd.normals[vidx])
+    if Np is not None and len(Np) != nverts:
+        Np = None
+    mat_index = None
+    if mats.engine:  # resolved first: TANGENT is only written for a normal map
+        mat_index = mats.get(mat_name, vd.blended(si), Np is not None)
+    if Np is not None:
+        attrs["NORMAL"] = attribute(Np, 5126, "VEC3")
+        # TANGENT only serves a normal map: only engine materials get one (a
+        # material resolved without engine_materials never has normalTexture)
+        if mat_index is not None and "normalTexture" in doc.j["materials"][mat_index]:
+            Tp = _tangents(vd, vidx, Np)
+            if Tp is not None and len(Tp) == nverts:
+                attrs["TANGENT"] = attribute(Tp, 5126, "VEC4")
+    if vd.uv is not None:
+        UVp = np.ascontiguousarray(np.asarray(vd.uv[vidx], np.float32))
+        attrs["TEXCOORD_0"] = attribute(UVp, 5126, "VEC2")
+    if vd.colored(si):
+        Cp = np.ascontiguousarray(np.asarray(vd.colors[vidx]))
+        if Cp.dtype == np.uint8 and Cp.shape == (nverts, 4):
+            Cf = np.ascontiguousarray(linear_vertex_colors(Cp))
+            attrs["COLOR_0"] = attribute(Cf, 5126, "VEC4")
+    if vd.skin_indices is not None:
+        import variant_glb as _vg
+
+        Wp = np.ascontiguousarray(vd.skin_weights[vidx]).astype(np.float32)
+        # JOINTS_0 of a zero-weight influence is 0 (glTF 3.7.3.3; skinning unchanged)
+        Ip = _vg.used_joints(vd.skin_indices[vidx], Wp)
+        attrs["JOINTS_0"] = attribute(Ip, 5121, "VEC4")
+        attrs["WEIGHTS_0"] = attribute(Wp, 5126, "VEC4")
+    tri = _triangles(vd, T[tstart : tstart + ntris] - base, Pp, Np)
+    ia = doc.accessor(
+        doc.view(np.ascontiguousarray(tri).tobytes(), 34963), 5125, tri.size, "SCALAR"
+    )
+    return {
+        "attributes": attrs,
+        "indices": ia,
+        "material": mats.get(mat_name) if mat_index is None else mat_index,
+        "mode": 4,
+    }
+
+
+def _tangents(vd, vidx, normals):
+    """TANGENT of the vertices `vidx`, or None when not present or not well-formed."""
+    if vd.tangents is None:
+        return None
+    out = well_formed_tangents(vd.tangents[vidx])
+    if out is not None and vd.orthogonalize_tangents:
+        out = well_formed_tangents(orthogonal_tangents(normals, out))
+    return out
+
+
+def _triangles(vd, tri, positions, normals):
+    """The triangles in the order they are written before finish_gltf."""
+    if vd.fix_winding and normals is not None:
+        flip = winding_reversed(positions, normals, tri)
+        # nothing decided against the normals: the file order is the front face
+        # in the true frame, so cancel the reversal finish_gltf applies
+    else:
+        flip = vd.true_frame
+    return np.asarray(tri).reshape(-1, 3)[:, [0, 2, 1]] if flip else tri
+
+
+def _joint_nodes(j, tpl, rig_W, rig_par, stem):
+    """The joint nodes of the rig -> their node indices.  Flat skeleton (`rig_W` None): bones
+    at rest = identity.  Hierarchy: the header's skeleton (header_rig), as TRS local to
+    the parent joint."""
+    n = tpl["bone_count"]
+    names = [tpl["bones"][b]["name"] for b in range(n)]
+    bn = list(range(len(j["nodes"]), len(j["nodes"]) + n))
+    if rig_W is None:
+        j["nodes"] += [{"name": nm} for nm in names]
+        return bn
+    import variant_glb as _vg
+
+    joint_names = _vg.joint_node_names(names, ("Armature", stem + "_mesh"))
+    L = _vg.local_from_world(rig_W, rig_par)
+    for b in range(n):
+        q = _vg.batch_m2q(np.ascontiguousarray(L[b, :3, :3])[None])[0]
+        j["nodes"].append(
+            {
+                "name": joint_names[b],
+                "rotation": [float(x) for x in q],
+                "translation": [float(x) for x in L[b, :3, 3]],
+                "extras": {"bone": str(names[b]), "parent": int(rig_par[b]), "index": b},
+            }
+        )
+    for b in range(n):
+        if rig_par[b] >= 0:
+            j["nodes"][bn[rig_par[b]]].setdefault("children", []).append(bn[b])
+    return bn
+
+
+def _rigged_scene(doc, bn, rig_W, rig_par, stem, have_skin):
+    """The mesh node, the skin and the armature over the joint nodes `bn`."""
+    j = doc.j
+    n = len(bn)
+    if rig_W is not None:
+        ibm = np.array([np.linalg.inv(m).T.reshape(16) for m in rig_W], np.float32)
+    else:
+        ibm = np.tile(np.eye(4, dtype=np.float32).reshape(16), (n, 1))
+    ibmacc = doc.accessor(doc.view(ibm.tobytes()), 5126, n, "MAT4")
+    mnode = len(j["nodes"])
+    mn = {"name": stem + "_mesh", "mesh": 0}
+    if have_skin:
+        mn["skin"] = 0
+    j["nodes"].append(mn)
+    arm = len(j["nodes"])
+    if rig_W is not None:
+        # the skinned mesh at the scene root; the joints alone under Armature
+        j["nodes"].append(
+            {"name": "Armature", "children": [bn[b] for b in range(n) if rig_par[b] < 0]}
+        )
+        j["scenes"][0]["nodes"] = [arm, mnode]
+    else:
+        j["nodes"].append({"name": "Armature", "children": bn + [mnode]})
+        j["scenes"][0]["nodes"] = [arm]
+    if have_skin:
+        j["skins"].append({"joints": bn, "inverseBindMatrices": ibmacc, "skeleton": arm})
+
+
+def _add_clip(doc, clip, bn):
+    """A LEGACY clip dict (build_rigged_glb `clips`) as an animation over the joints `bn`."""
+    j = doc.j
+    times = np.asarray(clip["times"], np.float32)
+    F = len(times)
+    ta = doc.accessor(
+        doc.view(times.tobytes()),
+        5126,
+        F,
+        "SCALAR",
+        [float(times.min())],
+        [float(times.max())],
+    )
+    sm = []
+    chn = []
+    for b in range(len(bn)):
+        chans = [
+            (np.asarray(clip["locT"][:, b], np.float32), "translation"),
+            (np.asarray(clip["locQ"][:, b], np.float32), "rotation"),
+        ]
+        if clip.get("locS") is not None:
+            chans.append((np.asarray(clip["locS"][:, b], np.float32), "scale"))
+        j["nodes"][bn[b]]["translation"] = [float(x) for x in clip["locT"][0, b]]
+        j["nodes"][bn[b]]["rotation"] = [float(x) for x in clip["locQ"][0, b]]
+        if clip.get("locS") is not None:
+            j["nodes"][bn[b]]["scale"] = [float(x) for x in clip["locS"][0, b]]
+        for arr, path in chans:
+            vo = doc.accessor(
+                doc.view(np.ascontiguousarray(arr).tobytes()),
+                5126,
+                F,
+                "VEC3" if path != "rotation" else "VEC4",
+            )
+            sm.append({"input": ta, "output": vo, "interpolation": "LINEAR"})
+            chn.append({"sampler": len(sm) - 1, "target": {"node": bn[b], "path": path}})
+    j["animations"].append({"name": clip["name"], "samplers": sm, "channels": chn})
+
+
 def build_rigged_glb(
     out_path,
     V,
@@ -416,18 +910,13 @@ def build_rigged_glb(
     write_normals / write_colors / write_tangents = False switch one off; with
     all three off (or no data passed) the file is byte-identical to what this
     function wrote before these attributes existed."""
-    from PIL import Image
     import frame as _frame
 
     # the arrays below are engine numbers; _frame.finish_gltf reflects the finished
     # document when the output frame is "true" (default)
-    true_frame = _frame.is_true()
-    n = tpl["bone_count"]
     rig_rec, rig_W, rig_par = None, None, None
-    if not static and n:
+    if not static and tpl["bone_count"]:
         rig_rec, rig_W, rig_par = header_rig(tpl, nodes, rig)
-    V = np.asarray(V, np.float64)
-    Vg = np.ascontiguousarray(V, np.float32)
     doc = gltf_build.GltfDoc(
         {"version": "2.0", "generator": "watchmen_extract"},
         (
@@ -445,412 +934,45 @@ def build_rigged_glb(
         {"wrapS": 10497, "wrapT": 10497},
     )
     j = doc.j
-    BIN = doc.bin
-    av = doc.view  # (data, target=None) -> bufferView index
-    ac = doc.accessor  # (bv, ct, count, type, mn=None, mx=None, normalized=False)
-
-    matmap = {}
-
-    def _sheet(td):
-        # the first sheet in full, as the MTL writer reads it
-        if not (engine_materials and td):
-            return {}
-        import texture_sheet
-
-        return texture_sheet.first_sheet(td)
-
-    import materials as _mt
-
-    engine_pbr = bool(engine_materials) and _mt.mode() == "engine"
-
-    _base_mode = {}  # material key -> (alphaMode, alphaCutoff) the texture has without vertex alpha
-
-    def _mark_va(mat, sheet):
-        if sheet and sheet.get("renderType") is not None:  # a sheet the rule was read from
-            mat.setdefault("extras", {}).setdefault("watchmen", {})["vertex_alpha"] = True
-
-    def get_mat(texname, blend=False, with_normal=False):
-        # the model's own texture path tells same-named textures apart
-        tpath = getattr(texname, "path", None)
-        key = (str(texname).lower(), tpath.replace("\\", "/").lower() if tpath else None)
-        if engine_materials:
-            key = (key, bool(blend), bool(with_normal))
-        if key in matmap:
-            return matmap[key]
-        mi = None
-        if hasattr(tex_index, "resolve"):  # obj_mtl.TextureIndex: by path, then name
-            td = tex_index.resolve(texname, log if callable(log) else None)
-        else:
-            td = tex_index.get(str(texname).lower()) if tex_index else None
-        dif = None
-        sheet = _sheet(td)
-        # the sheet may take single layers from another texture, and may not be
-        # a plain alpha blend (texture_sheet.sheet_blend)
-        over, sblend = {}, None
-        if engine_materials and sheet:
-            import obj_mtl
-            import texture_sheet
-
-            over = obj_mtl.sheet_layer_dirs(tex_index, sheet, log if callable(log) else None)
-            sblend = texture_sheet.sheet_blend(sheet)
-        # a type 0 / 10 sheet that is drawn blended only for its opacity is written
-        # by materials.alpha (BLEND + opacity factor) with its engine material; only
-        # an additive / subtractive one needs the rewritten layer (engine mode)
-        if sblend and sblend.get("cause") == "opacity":
-            if not (engine_pbr and sblend.get("gltf") in ("ink", "glow")):
-                sblend = None
-        if td:
-            try:
-                g = sorted(over.get("diffuse", td).glob("*_diffuse_*.png"))
-                dif = g[0] if g else None
-            except Exception:
-                dif = None
-        two_sided = bool(sheet["twoSided"]) if "twoSided" in sheet else True
-        if dif and dif.exists():
-            try:
-                src = Image.open(dif)
-                tex_alpha = False
-                if sblend and sblend.get("gltf") in ("ink", "glow"):
-                    src = texture_sheet.blend_layer_image(src, sblend)
-                if engine_materials and src.mode in ("RGBA", "LA", "PA"):
-                    rgba = src.convert("RGBA")
-                    tex_alpha = rgba.getextrema()[3][0] < 255
-                pix_alpha = tex_alpha
-                if engine_pbr and sheet and not (sblend and sblend.get("gltf") in ("ink", "glow")):
-                    # the engine's alpha test follows the texture header's alpha
-                    # flag (0x429e77 -> 0x571d5d), not the pixels
-                    tex_alpha, _hdr = _mt.texture_has_alpha(
-                        texture_sheet.read_sheet_json(over.get("diffuse", td)), pix_alpha
-                    )
-
-                def _amode(va):
-                    if not engine_materials:
-                        return None, None, None
-                    if engine_pbr and sheet:
-                        return _mt.alpha(sheet, tex_alpha, va, pix_alpha)
-                    return material_alpha(
-                        sheet if sheet else None, tex_alpha, va, legacy=not engine_pbr
-                    ) + (None,)
-
-                mode, cutoff, afac = _amode(blend)
-                if engine_pbr and blend:
-                    # vertex alpha that does not change the alpha mode: one material
-                    # for the texture, marked extras.watchmen.vertex_alpha
-                    # blend_material makes these BLEND whatever the vertex alpha
-                    forced = bool(sblend and sblend["type"] != "standard" and sblend.get("gltf"))
-                    _base_mode[key] = ("BLEND", None) if forced else _amode(False)[:2]
-                    if forced or _base_mode[key] == (mode, cutoff):
-                        shared = (key[0], False, key[2])
-                        if shared in matmap:
-                            _mark_va(j["materials"][matmap[shared]], sheet)
-                            matmap[key] = matmap[shared]
-                            return matmap[shared]
-                # the alpha channel is kept where it is used (always in legacy mode)
-                keep_a = pix_alpha and (bool(mode) or bool(sblend) or not engine_pbr)
-                img = rgba if keep_a else src.convert("RGB")
-                if tex_size:
-                    img.thumbnail((tex_size, tex_size))
-                buf = io.BytesIO()
-                img.save(buf, "PNG")
-                data = buf.getvalue()
-                bv = av(data)
-                j["images"].append(
-                    {"bufferView": bv, "mimeType": "image/png", "name": str(texname)}
-                )
-                j["textures"].append({"source": len(j["images"]) - 1, "sampler": 0})
-                mat = {
-                    "name": str(texname),
-                    "pbrMetallicRoughness": {
-                        "baseColorTexture": {"index": len(j["textures"]) - 1},
-                        "metallicFactor": 0.0,
-                        "roughnessFactor": 0.85,
-                    },
-                    "doubleSided": two_sided,
-                }
-                if engine_materials:
-                    if blend and engine_pbr:
-                        _mark_va(mat, sheet)
-                    if mode:
-                        mat["alphaMode"] = mode
-                    if cutoff is not None:
-                        mat["alphaCutoff"] = cutoff
-                    if afac is not None:
-                        mat["pbrMetallicRoughness"]["baseColorFactor"] = [1.0, 1.0, 1.0, afac]
-                    if sblend:
-                        texture_sheet.blend_material(
-                            mat, sblend, len(j["textures"]) - 1, sheet.get("opacity")
-                        )
-                    nrm = None
-                    if with_normal and sheet.get("enableNormalMapping", True):
-                        g = sorted(over.get("normal", td).glob("*_normal_*.png"))
-                        if g:
-                            nimg = Image.open(g[0]).convert("RGB")
-                            if tex_size:
-                                nimg.thumbnail((tex_size, tex_size))
-                            nb = io.BytesIO()
-                            nimg.save(nb, "PNG")
-                            nrm = gltf_normal_png(nb.getvalue())
-                    if nrm is not None:
-                        j["images"].append(
-                            {
-                                "bufferView": av(nrm),
-                                "mimeType": "image/png",
-                                "name": str(texname) + "_normal",
-                            }
-                        )
-                        j["textures"].append({"source": len(j["images"]) - 1, "sampler": 0})
-                        mat["normalTexture"] = {"index": len(j["textures"]) - 1}
-                        power = sheet.get("normalMapPower")
-                        if power is not None and abs(float(power) - 1.0) > 1e-6:
-                            mat["normalTexture"]["scale"] = round(float(power), 6)
-                    if engine_pbr and sheet and not sblend:
-                        # roughness / specular / emission from the sheet (materials.py)
-                        def _layer(label):
-                            g = sorted(over.get(label, td).glob("*_%s_*.png" % label))
-                            if not g:
-                                return None
-                            im = Image.open(g[0])
-                            im.load()  # read now: the file is closed, not left to the collector
-                            if tex_size:
-                                im.thumbnail((tex_size, tex_size))
-                            return im
-
-                        def _add(data, label):
-                            j["images"].append(
-                                {
-                                    "bufferView": av(data),
-                                    "mimeType": "image/png",
-                                    "name": "%s_%s" % (texname, label),
-                                }
-                            )
-                            j["textures"].append({"source": len(j["images"]) - 1, "sampler": 0})
-                            return len(j["textures"]) - 1
-
-                        _mt.apply(
-                            j,
-                            mat,
-                            _mt.engine_material(
-                                sheet, img, _layer("specMap"), _layer("specSize"), _layer("glow")
-                            ),
-                            _add,
-                        )
-                j["materials"].append(mat)
-                mi = len(j["materials"]) - 1
-            except Exception as ex:
-                log and log("        (tex %s failed: %s)" % (texname, ex))
-        if mi is None:
-            mat = {
-                "name": str(texname),
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": [0.72, 0.72, 0.74, 1],
-                    "metallicFactor": 0.0,
-                    "roughnessFactor": 0.85,
-                },
-                "doubleSided": two_sided,
-            }
-            if engine_materials and blend:
-                if engine_pbr:  # vertex alpha alone does not blend (material_alpha)
-                    shared = (key[0], False, key[2])
-                    amode = material_alpha(sheet if sheet else None, False, True)[0]
-                    _base_mode[key] = (
-                        material_alpha(sheet if sheet else None, False, False)[0],
-                        None,
-                    )
-                    if not amode and shared in matmap:
-                        _mark_va(j["materials"][matmap[shared]], sheet)
-                        matmap[key] = matmap[shared]
-                        return matmap[shared]
-                    _mark_va(mat, sheet)
-                    if amode:
-                        mat["alphaMode"] = "BLEND"
-                else:
-                    mat["alphaMode"] = "BLEND"
-            j["materials"].append(mat)
-            mi = len(j["materials"]) - 1
-        matmap[key] = mi
-        if engine_pbr and blend:
-            # the same material serves the texture's submeshes without vertex alpha
-            # when their alpha mode would be the same
-            m = j["materials"][mi]
-            base_mode = _base_mode.get(key)
-            if base_mode is not None and base_mode == (m.get("alphaMode"), m.get("alphaCutoff")):
-                matmap.setdefault((key[0], False, key[2]), mi)
-        return mi
-
-    # flat skeleton (rig "flat"): bones with rest = identity, children of Armature,
-    # IBM = identity.  Hierarchy: the header's skeleton (header_rig).
+    stem = out_path.stem
+    mats = _Materials(doc, tex_index, engine_materials, tex_size, log)
     # static=True (head/accessory models with their own non-body palette): emit mesh +
     # materials only, no skin/armature/anim, so it lands at its authored position.
-    bn = []
-    if not static:
-        hier = rig_W is not None
-        names = [tpl["bones"][b]["name"] for b in range(n)]
-        if hier:
-            import variant_glb as _vg
-
-            names = _vg.joint_node_names(names, ("Armature", out_path.stem + "_mesh"))
-            L = _vg.local_from_world(rig_W, rig_par)
-        for b in range(n):
-            bn.append(len(j["nodes"]))
-            nd = {"name": names[b]}
-            if hier:
-                q = _vg.batch_m2q(np.ascontiguousarray(L[b, :3, :3])[None])[0]
-                nd["rotation"] = [float(x) for x in q]
-                nd["translation"] = [float(x) for x in L[b, :3, 3]]
-                nd["extras"] = {
-                    "bone": str(tpl["bones"][b]["name"]),
-                    "parent": int(rig_par[b]),
-                    "index": b,
-                }
-            j["nodes"].append(nd)
-        if hier:
-            for b in range(n):
-                if rig_par[b] >= 0:
-                    j["nodes"][bn[rig_par[b]]].setdefault("children", []).append(bn[b])
-    Tn = np.asarray(T, np.uint32)
+    bn = [] if static else _joint_nodes(j, tpl, rig_W, rig_par, stem)
     have_skin = (SKIN_I is not None) and (not static)
+    vd = _VertexData(
+        positions=np.ascontiguousarray(np.asarray(V, np.float64), np.float32),
+        uv=U,
+        skin_indices=SKIN_I if have_skin else None,
+        skin_weights=SKIN_W,
+        normals=normals if write_normals else None,
+        tangents=tangents if write_tangents else None,
+        colors=colors if write_colors else None,
+        has_color=has_color,
+        has_alpha=has_alpha,
+        orthogonalize_tangents=orthogonalize_tangents,
+        fix_winding=fix_winding,
+        true_frame=_frame.is_true(),
+    )
+    Tn = np.asarray(T, np.uint32)
     prims = []
-    for si, (base, nverts, tstart, ntris, stride) in enumerate(subs):
-        vidx = slice(base, base + nverts)
-        Pp = Vg[vidx]
-        attrs = {
-            "POSITION": ac(
-                av(Pp.tobytes(), 34962),
-                5126,
-                nverts,
-                "VEC3",
-                Pp.min(0).tolist(),
-                Pp.max(0).tolist(),
-            )
-        }
-        Np = None
-        if write_normals and normals is not None:
-            Np = unit_normals(normals[base : base + nverts])
-        blend = bool(
-            write_colors
-            and colors is not None
-            and has_alpha is not None
-            and si < len(has_alpha)
-            and has_alpha[si]
-            and (has_color is None or (si < len(has_color) and bool(has_color[si])))
-        )
+    for si, sub in enumerate(subs):
         mat_name = materials[si] if si < len(materials) else "submesh_%d" % si
-        mat_index = None
-        if engine_materials:  # resolved first: TANGENT is only written for a normal map
-            mat_index = get_mat(mat_name, blend, Np is not None and len(Np) == nverts)
-        if Np is not None and len(Np) == nverts:
-            attrs["NORMAL"] = ac(av(Np.tobytes(), 34962), 5126, nverts, "VEC3")
-            Tp = None
-            # TANGENT only serves a normal map: only engine materials get one (a
-            # material resolved without engine_materials never has normalTexture)
-            want_t = mat_index is not None and "normalTexture" in j["materials"][mat_index]
-            if write_tangents and tangents is not None and want_t:
-                Tp = well_formed_tangents(tangents[base : base + nverts])
-                if Tp is not None and orthogonalize_tangents:
-                    Tp = well_formed_tangents(orthogonal_tangents(Np, Tp))
-            if Tp is not None and len(Tp) == nverts:
-                attrs["TANGENT"] = ac(av(Tp.tobytes(), 34962), 5126, nverts, "VEC4")
-        if U is not None:
-            UVp = np.ascontiguousarray(np.asarray(U[base : base + nverts], np.float32))
-            attrs["TEXCOORD_0"] = ac(av(UVp.tobytes(), 34962), 5126, nverts, "VEC2")
-        sub_color = has_color is None or (si < len(has_color) and bool(has_color[si]))
-        if write_colors and colors is not None and sub_color:
-            Cp = np.ascontiguousarray(np.asarray(colors[base : base + nverts]))
-            if Cp.dtype == np.uint8 and Cp.shape == (nverts, 4):
-                Cf = np.ascontiguousarray(linear_vertex_colors(Cp))
-                attrs["COLOR_0"] = ac(av(Cf.tobytes(), 34962), 5126, nverts, "VEC4")
-        if have_skin:
-            import variant_glb as _vg
-
-            Wp = np.ascontiguousarray(SKIN_W[vidx]).astype(np.float32)
-            # JOINTS_0 of a zero-weight influence is 0 (glTF 3.7.3.3; skinning unchanged)
-            Ip = _vg.used_joints(SKIN_I[vidx], Wp)
-            attrs["JOINTS_0"] = ac(av(Ip.tobytes(), 34962), 5121, nverts, "VEC4")
-            attrs["WEIGHTS_0"] = ac(av(Wp.tobytes(), 34962), 5126, nverts, "VEC4")
-        tri = Tn[tstart : tstart + ntris] - base
-        if fix_winding and "NORMAL" in attrs and winding_reversed(Pp, Np, tri):
-            tri = np.asarray(tri).reshape(-1, 3)[:, [0, 2, 1]]
-        elif true_frame and ("NORMAL" not in attrs or not fix_winding):
-            # nothing decided against the normals: the file order is the front face
-            # in the true frame, so cancel the reversal finish_gltf applies
-            tri = np.asarray(tri).reshape(-1, 3)[:, [0, 2, 1]]
-        ia = ac(av(np.ascontiguousarray(tri).tobytes(), 34963), 5125, tri.size, "SCALAR")
-        prims.append(
-            {
-                "attributes": attrs,
-                "indices": ia,
-                "material": get_mat(mat_name) if mat_index is None else mat_index,
-                "mode": 4,
-            }
-        )
-    j["meshes"].append({"name": out_path.stem, "primitives": prims})
+        prims.append(_primitive(doc, vd, mats, si, sub, Tn, mat_name))
+    j["meshes"].append({"name": stem, "primitives": prims})
     if static:
-        mnode = len(j["nodes"])
-        j["nodes"].append({"name": out_path.stem + "_mesh", "mesh": 0})
-        j["scenes"][0]["nodes"] = [mnode]
+        j["scenes"][0]["nodes"] = [len(j["nodes"])]
+        j["nodes"].append({"name": stem + "_mesh", "mesh": 0})
     else:
-        if rig_W is not None:
-            ibm = np.array([np.linalg.inv(m).T.reshape(16) for m in rig_W], np.float32)
-        else:
-            ibm = np.tile(np.eye(4, dtype=np.float32).reshape(16), (n, 1))
-        ibmacc = ac(av(ibm.tobytes()), 5126, n, "MAT4")
-        mnode = len(j["nodes"])
-        mn = {"name": out_path.stem + "_mesh", "mesh": 0}
-        if have_skin:
-            mn["skin"] = 0
-        j["nodes"].append(mn)
-        arm = len(j["nodes"])
-        if rig_W is not None:
-            # the skinned mesh at the scene root; the joints alone under Armature
-            j["nodes"].append(
-                {"name": "Armature", "children": [bn[b] for b in range(n) if rig_par[b] < 0]}
-            )
-            j["scenes"][0]["nodes"] = [arm, mnode]
-        else:
-            j["nodes"].append({"name": "Armature", "children": bn + [mnode]})
-            j["scenes"][0]["nodes"] = [arm]
-        if have_skin:
-            j["skins"].append({"joints": bn, "inverseBindMatrices": ibmacc, "skeleton": arm})
+        _rigged_scene(doc, bn, rig_W, rig_par, stem, have_skin)
         if rig_rec is not None:
             j["asset"].setdefault("extras", {}).setdefault("watchmen", {})["rig"] = rig_rec
         for clip in clips or []:
-            times = np.asarray(clip["times"], np.float32)
-            F = len(times)
-            ta = ac(
-                av(times.tobytes()),
-                5126,
-                F,
-                "SCALAR",
-                [float(times.min())],
-                [float(times.max())],
-            )
-            sm = []
-            chn = []
-            for b in range(n):
-                chans = [
-                    (np.asarray(clip["locT"][:, b], np.float32), "translation"),
-                    (np.asarray(clip["locQ"][:, b], np.float32), "rotation"),
-                ]
-                if clip.get("locS") is not None:
-                    chans.append((np.asarray(clip["locS"][:, b], np.float32), "scale"))
-                j["nodes"][bn[b]]["translation"] = [float(x) for x in clip["locT"][0, b]]
-                j["nodes"][bn[b]]["rotation"] = [float(x) for x in clip["locQ"][0, b]]
-                if clip.get("locS") is not None:
-                    j["nodes"][bn[b]]["scale"] = [float(x) for x in clip["locS"][0, b]]
-                for arr, path in chans:
-                    vo = ac(
-                        av(np.ascontiguousarray(arr).tobytes()),
-                        5126,
-                        F,
-                        "VEC3" if path != "rotation" else "VEC4",
-                    )
-                    sm.append({"input": ta, "output": vo, "interpolation": "LINEAR"})
-                    chn.append({"sampler": len(sm) - 1, "target": {"node": bn[b], "path": path}})
-            j["animations"].append({"name": clip["name"], "samplers": sm, "channels": chn})
+            _add_clip(doc, clip, bn)
     for _k in ("animations", "skins", "images", "textures", "materials", "samplers"):
         if not j.get(_k):
             j.pop(_k, None)
-    _frame.finish_gltf(j, BIN)
-    j["buffers"].append({"byteLength": len(BIN)})
-    out_path.write_bytes(glb_bytes(j, BIN))
+    _frame.finish_gltf(j, doc.bin)
+    j["buffers"].append({"byteLength": len(doc.bin)})
+    out_path.write_bytes(glb_bytes(j, doc.bin))
     return True

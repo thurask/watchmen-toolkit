@@ -245,7 +245,7 @@ def test_the_writers_read_the_first_sheet_through_one_function(tmp_path, monkeyp
     assert {"write_obj_mtl", "mtl_no_highlight"} <= set(calls)
     calls.clear()
     _model_glb(tmp_path / "glb", "/art/props/Lamp.bmp", {"renderType": 1, "blendType": 1})
-    assert "_sheet" in calls
+    assert "_source" in calls
 
 
 # --------------------------------------------------------- writer revision
