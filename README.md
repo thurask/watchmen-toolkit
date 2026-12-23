@@ -151,7 +151,8 @@ of one command (`watchmen extract --help`: the extractor's options, `--glb`,
 `--vgmstream-cli`, `--keep-xma`, ...). `all` runs `extract`, `binds` and
 `characters` in order and takes the options of `extract` and of
 `characters`. `extract` and `all` exit with the extractor's code (2 for an
-archive that is not there; `all` then stops). A command that reads an
+archive that is not there; `all` then stops, but goes on when only an output
+could not be written). A command that reads an
 extract output (`characters`, `faces`, `charlibs`, `animmeta`, `fxmeta`,
 `soundmeta`, `grademeta`) stops with exit code 2 when the folder has no
 `extracted/`. See "Command line" below for every exit code.
@@ -268,7 +269,11 @@ options. When an option is given twice the last one counts.
 - `--glb` (`extract`) — a GLB for every header-decoded model and the
   terrain surface; `--glb-texture-size N` shrinks the embedded textures to
   at most N × N (by default they are embedded at the size of their PNG).
-- `--vgmstream-cli PATH`, `--keep-xma` (`extract`) — console audio → WAV.
+- `--vgmstream-cli PATH`, `--keep-xma` (`extract`) — console audio → WAV. A
+  `.wav` is written only from a finished conversion (exit code 0, a WAV with
+  sample frames, within 5 minutes); after a failed one the log has a `!` line
+  and the sidecars name the `.xma` / `.mp3`. A `.wav` of an earlier run is then
+  left on disk, and a `WARNING:` line names it.
 - `--no-textures`, `--no-models`, `--no-files`, `--no-extract-all`
   (`extract`) — leave those parts out;
   `--no-textures --no-models --no-files --no-extract-all` limits the run to
@@ -367,19 +372,33 @@ options. When an option is given twice the last one counts.
 - **Exit codes.** 0 done; 1 an unknown command, or a failure the command
   reports itself (`ragdoll` on a model without joints, `scriptdb` on a file it
   does not consume exactly, `navmeta` / `particlemeta` when a file fails,
-  `extract` / `all` when a block cannot be read or parsed: the run goes on, the
-  log ends with a `! blocks` line naming them, and `all` then stops before the
-  binds); 2 bad arguments or options, a missing or unreadable input, a missing or
+  `text` when a block cannot be read: the texts of the other blocks are
+  written, `extract` / `all` in the two cases below); 2 bad arguments or options, a missing or unreadable input, a missing or
   unreadable data table, a Python older than 3.13; 3 `fragment` wrote its
   JSON but the parse did not reach the end of the file (`lossless` false;
   the `warn` key says where); 130 interrupted.
+- **`extract` returns 1** in two cases; the run goes on to its end in both, and
+  the log ends with a line that names what is missing.
+  `! blocks`: a block, one of its halves, or half of a standalone texture or
+  model could not be read or parsed. Nothing of that block is written to
+  `extracted/`, also when only its stream half failed. `all` then stops before
+  the binds.
+  `! outputs`: an error kept a model GLB (`--glb`), a `.model.json`, a whole
+  model or `_canonical_names.json` from being written. `all` then goes on to
+  binds and characters and returns 1 at the end. A model that gets no GLB by
+  design (`"glb"` in its `.model.json` says why) does not count.
+  Any other `!` or `WARNING:` line (a texture, a sound, an archive entry that is
+  no block) does not change the exit code.
 - **Errors.** An `OSError`, `ValueError`, `struct.error` or `ImportError`
   (a disk that is full, a file that is not what its name says, a truncated
   asset, a data table that is missing) ends the run with one `error: ...`
   line on stderr. Bytes that do not read raise a `ValueError` subclass named
   for the reader (`ArchiveError`, `BlockError`, `TextureHeaderError`,
   `ModelHeaderError`, `SoundHeaderError`, all `byte_reader.ReadError`); the
-  `error:` line carries the message, the traceback the class. When the error comes from reading an archive or a file, an
+  `error:` line carries the message, the traceback the class. An archive entry
+  that is cut short or runs into the central directory, and a block directory
+  that ends before its last declared record, are such errors: nothing is read
+  short without one. When the error comes from reading an archive or a file, an
   indented line under it names what was being read (the archive entry, the
   offset, the asset, the byte order or platform). With `WATCHMEN_DEBUG` set
   (`WATCHMEN_DEBUG=1`, or anything but `0`) the traceback is printed first,
@@ -1470,6 +1489,10 @@ What the test files pin:
   options record of a resumed export, the bake identity, the exit codes of
   `extract` / `all`, the error on a folder that is not an extract output
   and the GLB name in the `wrote` line.
+  `test_exit_status_and_strict_reads`: what `extract`, `all` and `text` return
+  after a failed read or write, a block directory cut at every byte, archive
+  entries cut short. `test_vgmstream_output`: which file a console sound is
+  said to be in, with a stand-in decoder that fails in seven ways.
 - The four `test_v150_modern_*` files: the length checks of paired lists,
   the notes an error carries (where it was reading), the values of the code
   written for Python 3.13, the version check of `watchmen.py` and the

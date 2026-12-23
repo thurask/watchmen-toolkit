@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+**Exit status, strict reads, console WAVs.** Output is unchanged on `pc_p2` and `x360_p1`
+(`extract --glb`, byte-identical to the 1.7.0 export), and every block of the six sources parses
+with the strict reader. Tests `test_exit_status_and_strict_reads.py`, `test_vgmstream_output.py`.
+(2026-12-23)
+
+- **`extract` returns 1** when half of a block or of a standalone texture / model cannot be read,
+  with and without `--no-files` (before, only with `--no-files`). A block whose stream half failed
+  is left out; it used to run as if it had no streams. It also returns 1 when an error keeps a
+  model GLB, a `.model.json`, a model or `_canonical_names.json` from being written
+  (`! outputs` line); `all` then still runs binds and characters and returns 1 at the end.
+- **`text` returns 1** when a block failed; the texts it could read are written.
+- **A block directory** that ends before its declared records, a name or stream array past it, or
+  more than 4,096 localized records raise `BlockError` with the record and its offset. They were
+  read as a shorter directory.
+- **An archive entry** that is cut short or runs into the central directory raises
+  `ArchiveError`; a stored one was returned short.
+- **A stream range past the block's stream file** is reported with offset, size and available
+  bytes; the note said "not in any stream set".
+- **The fragment scans** of `combat_meta`, `fx_meta` and `sound_meta` print a WARNING naming a file
+  they could not read.
+- **`--vgmstream-cli`:** the decoder writes to a temporary file, which becomes the `.wav` only when
+  it finished; one conversion may take 5 minutes. After a failure the sidecars name the `.xma` /
+  `.mp3` just written, where a partial or older `.wav` won before, and a decoder that does not start
+  no longer costs the sound.
+- **`tools/blender_place_pair.py`** removes only its own three markers, not every one that starts
+  with "pair ".
+- **`scriptdb --find`** without a value is a usage error, also before another `--find`.
+- **`extract_driver.main`** puts `WATCHMEN_RIG`, `_FRAME`, `_NAMES` and `_JSON_FLOATS` back when it
+  returns or raises.
+
 **`docs/ENGINE_CONSTANTS.md` is an index; its sixteen sections are files in `docs/engine/`.** The
 section numbers and headings are unchanged, so a reference by section or heading still resolves
 through the index. New there: the global objects (section 3), palette sizes, node order and the
