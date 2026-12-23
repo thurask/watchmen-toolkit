@@ -1990,16 +1990,9 @@ class CombatData:
         self._load()
 
     def _fragments(self):
-        out = []
-        for path, rel in sorted(self.db.files().values(), key=lambda x: x[1]):
-            try:
-                with open(path if os.path.exists(path) else path + ".json", "rb") as fh:
-                    b = fh.read()
-            except OSError:
-                continue
-            if any(t in b for t in _TOKENS):
-                out.append(rel)
-        return out
+        return [
+            rel for rel, b in self.db.fragment_bytes("combat_meta") if any(t in b for t in _TOKENS)
+        ]
 
     def _load(self):
         frags = self._fragments()

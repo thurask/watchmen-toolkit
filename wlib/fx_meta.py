@@ -1038,12 +1038,7 @@ class FxDB:
         if self._frags is None:
             self._frags = {t: [] for t in self._TOKENS}
             toks = [(t, t.encode()) for t in self._TOKENS]
-            for path, rel in sorted(self.db.files().values(), key=lambda x: x[1]):
-                try:
-                    with open(path if os.path.exists(path) else path + ".json", "rb") as fh:
-                        b = fh.read()
-                except OSError:
-                    continue
+            for rel, b in self.db.fragment_bytes("fx_meta"):
                 for t, tb in toks:
                     if tb in b:
                         self._frags[t].append(rel)

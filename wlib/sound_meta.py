@@ -44,6 +44,7 @@ if _HERE not in sys.path:
 
 import anim_state_machine as asm  # noqa: E402
 import engine_enums as ee  # noqa: E402
+import extract_log  # noqa: E402
 import kapow_props  # noqa: E402
 from wutil import order_name  # noqa: E402
 
@@ -333,18 +334,25 @@ class SoundDB:
         """Fragment a node of this DB was read from."""
         return self._home.get(id(node))
 
-    def sound_fragments(self):
-        """Fragments that hold sound data (a byte test on the class names)."""
-        out = []
+    def fragment_bytes(self, who):
+        """(rel, file bytes) of every fragment, by name, for the scans that look for
+        class names in them (`who`: the scanning module).  A file that cannot be
+        read is left out and named in a WARNING line."""
         for path, rel in sorted(self.files().values(), key=lambda x: x[1]):
             try:
                 with open(path if os.path.exists(path) else path + ".json", "rb") as fh:
                     b = fh.read()
-            except OSError:
+            except OSError as ex:
+                extract_log.warn(
+                    "  WARNING: %s: fragment %s not read, what it holds is missing (%s: %s)"
+                    % (who, rel, type(ex).__name__, ex)
+                )
                 continue
-            if any(t in b for t in _TOKENS):
-                out.append(rel)
-        return out
+            yield rel, b
+
+    def sound_fragments(self):
+        """Fragments that hold sound data (a byte test on the class names)."""
+        return [rel for rel, b in self.fragment_bytes("sound_meta") if any(t in b for t in _TOKENS)]
 
     def resolve(self, ref, home=None):
         """(fragment, node) an Entity value points at, or None.  home: the
