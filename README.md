@@ -373,8 +373,9 @@ options. When an option is given twice the last one counts.
   reports itself (`ragdoll` on a model without joints, `scriptdb` on a file it
   does not consume exactly, `navmeta` / `particlemeta` when a file fails,
   `text` when a block cannot be read: the texts of the other blocks are
-  written, `extract` / `all` in the two cases below); 2 bad arguments or options, a missing or unreadable input, a missing or
-  unreadable data table, a Python older than 3.13; 3 `fragment` wrote its
+  written, `faces` when a head was written without a clip that failed to bake,
+  `extract` / `all` in the two cases below); 2 bad arguments or options, a
+  missing or unreadable input, a missing or unreadable data table, a Python older than 3.13; 3 `fragment` wrote its
   JSON but the parse did not reach the end of the file (`lossless` false;
   the `warn` key says where); 130 interrupted.
 - **`extract` returns 1** in two cases; the run goes on to its end in both, and
@@ -809,13 +810,20 @@ deleted when you switch. A resumed export keeps a GLB only when
 `CHARS/_glb_options.json` records it as written with the options of this run
 (frame, jiggle model and constants, face rule and idle cycle, parts,
 materials, names, vertex attributes, ragdoll, the `WATCHMEN_*` switches and
-the animation table's revision) and it is not older than the newest raw bake
-of its skeleton; any other GLB is written again, the log says why, and how
-many were kept. `faces` keeps its GLBs by the same record
-(`FACES/_glb_options.json`). A cached raw bake records the bind and the clip
+the animation table's revision) and the clip names the extract has now, when it
+is a complete GLB file and when it is not older than the newest raw bake of its
+skeleton; any other GLB is written again, the log says why, and how many were
+kept. The record is removed before a GLB is replaced and written after it, and a
+GLB with a clip whose jiggle failed gets none, so the next run tries again. The
+bake of a clip the extract no longer has stays in the cache folder and is not
+read; a record without a clip list (toolkit 1.8.0 and earlier) counts as current
+unless the folder holds such a bake. `faces` keeps its GLBs by the same record
+(`FACES/_glb_options.json`), without a clip list. Edited game files (models,
+textures, fragments, face clips) are not tracked: export into a clean output
+folder to pick them up. A cached raw bake records the bind and the clip
 bytes it was baked from (`bind_sha`, `clip_sha`) and is baked again when
 either differs, or when it was cached without them. A jiggle memo records the
-rate it was solved at.
+rate it was solved at; one without a palette of the bake's shape is solved again.
 
 How the solver bakes a clip. A looping clip (the game's `loop` flag, from the
 animation metadata) is played until the jiggle repeats from lap to lap, or for
@@ -1489,6 +1497,9 @@ What the test files pin:
   options record of a resumed export, the bake identity, the exit codes of
   `extract` / `all`, the error on a folder that is not an extract output
   and the GLB name in the `wrote` line.
+  `test_resumed_export`: what a resumed `characters` / `faces` run writes
+  again after a stopped or partial write, a damaged file, a removed or renamed
+  clip and a failed jiggle.
   `test_exit_status_and_strict_reads`: what `extract`, `all` and `text` return
   after a failed read or write, a block directory cut at every byte, archive
   entries cut short. `test_vgmstream_output`: which file a console sound is

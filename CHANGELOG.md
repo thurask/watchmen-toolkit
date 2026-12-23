@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+**Resumed exports.** `characters` and `faces` write a GLB again in four cases where they kept it.
+A run into a new folder writes the same GLBs as before. Test `test_resumed_export.py`.
+(2026-12-23)
+
+- **The options record** of a GLB is removed before the file is replaced and written after a
+  complete write. A partial head, or a run stopped in between, could pass as current under the
+  record of the earlier file.
+- **`faces` returns 1** when a head was written without a clip that failed to bake; it returned 0.
+- **A damaged file** (empty, cut, not a GLB) under a matching record is written again: the header,
+  the declared size and the chunk headers must fit the file.
+- **A removed or renamed clip** leaves the character GLB. Only the bakes of the clips the extract
+  has are read, and the record names the clip list. No cache file is deleted. A record without a
+  clip list is accepted unless the cache folder holds the bake of a clip the extract lacks. A
+  clip folder that cannot be listed is an error.
+- **A failed jiggle** leaves the GLB unrecorded, so a rerun tries again. After a failure the bind
+  pose is solved as a test: if that fails too, no clip of the skeleton is jiggled, else only the
+  failing clip is left as baked. Before, the result depended on which clips had a memo.
+- **A jiggle memo** without a palette of the bake's shape is solved again; it ended the run.
+- The README says that edited game files are not tracked and need a clean output folder.
+
 **Exit status, strict reads, console WAVs.** Output is unchanged on `pc_p2` and `x360_p1`
 (`extract --glb`, byte-identical to the 1.7.0 export), and every block of the six sources parses
 with the strict reader. Tests `test_exit_status_and_strict_reads.py`, `test_vgmstream_output.py`.
