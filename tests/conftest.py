@@ -165,6 +165,25 @@ class Glb:
         return out
 
 
+def minimal_glb(frame=None):
+    """The bytes of a complete GLB with nothing in it but a JSON and a BIN chunk; `frame`
+    is its coordinate_frame marker (None: no marker, a mirrored file)."""
+    doc = {"asset": {"version": "2.0"}}
+    if frame is not None:
+        doc["asset"]["extras"] = {"coordinate_frame": frame}
+    js = json.dumps(doc).encode()
+    js += b" " * (-len(js) % 4)
+    body = struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", 4, b"BIN\0") + bytes(4)
+    return struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body
+
+
+def run_frame_glb():
+    """minimal_glb in the coordinate frame of this run."""
+    import frame
+
+    return minimal_glb(frame.TRUE if frame.mode() == "true" else None)
+
+
 def parse_glb(path):
     return Glb(Path(path).read_bytes())
 
@@ -599,7 +618,7 @@ def faces_env(tmp_path, monkeypatch):
 
     def write_glb(parts, anims, path, bind, textures=None, asset_extras=None):
         written.append(path)
-        Path(path).write_bytes(b"glb")
+        Path(path).write_bytes(run_frame_glb())
 
     monkeypatch.setattr(vg, "write_glb", write_glb)
     return dict(ex=ex, out=out, clips=clips, baked=baked, written=written)

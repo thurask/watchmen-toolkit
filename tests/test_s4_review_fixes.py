@@ -33,7 +33,7 @@ import variant_glb as vg
 import test_p1_formats as tf
 import test_p1_level as tl
 import test_p6_anim as tp
-from conftest import model_named, write_bytes
+from conftest import model_named, run_frame_glb, write_bytes
 
 bind = tp.bind  # the fixtures of those modules, used below
 movie_extract = tf.movie_extract
@@ -115,7 +115,7 @@ def test_a_glb_older_than_a_bake_of_its_skeleton_is_rewritten(tmp_path, capsys):
         os.utime(cdir / nm, (1000 + 100 * i, 1000 + 100 * i))
     assert ce.newest_bake_time(str(cdir)) == 1100  # a torn write does not count
     glb = tmp_path / "A.glb"
-    glb.write_bytes(b"not a glb")  # no frame mark: the frame test lets it pass
+    glb.write_bytes(run_frame_glb())
     os.utime(glb, (1100, 1100))
     assert ce.glb_is_current(str(glb)) and ce.glb_is_current(str(glb), 1100)
     assert not ce.glb_is_current(str(glb), 1100.5)

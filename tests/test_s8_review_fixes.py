@@ -35,7 +35,7 @@ import characters_export as ce
 import jiggle_d6
 import variant_glb as vg
 
-from conftest import build_clip_header
+from conftest import build_clip_header, run_frame_glb
 from test_p6_anim import I4, _clip
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -250,7 +250,7 @@ def test_characters_options_name_every_switch(monkeypatch):
 def test_a_glb_written_with_other_options_is_rewritten(tmp_path, capsys):
     out = tmp_path / "Char" / "V.glb"
     out.parent.mkdir()
-    out.write_bytes(b"not a glb")  # no frame mark: the frame test lets it pass
+    out.write_bytes(run_frame_glb())
     a, b = {"parts": "game", "glb_revision": 1}, {"parts": "all", "glb_revision": 1}
     assert ce.glb_is_current(str(out))  # no options named: not tested
     assert not ce.glb_is_current(str(out), None, a, str(tmp_path))  # no record
@@ -282,12 +282,14 @@ def test_faces_keep_a_head_only_with_the_same_options_and_write_atomically(tmp_p
 
     def write_glb(parts, anims, path, bind, textures=None):
         written.append(path)
-        Path(path).write_bytes(b"glb")
+        Path(path).write_bytes(run_frame_glb())
 
     monkeypatch.setattr(vg, "write_glb", write_glb)
     monkeypatch.delenv("WATCHMEN_MATERIALS", raising=False)
     assert face_export.export(str(ex), str(out)) == 0
-    assert written == [str(out / "Head1.glb")] and (out / "Head1.glb").read_bytes() == b"glb"
+    assert (
+        written == [str(out / "Head1.glb")] and (out / "Head1.glb").read_bytes() == run_frame_glb()
+    )
     assert not (out / "Head1.glb.tmp").exists()
     assert face_export.export(str(ex), str(out)) == 0 and len(written) == 1  # kept
     monkeypatch.setenv("WATCHMEN_MATERIALS", "legacy")
@@ -320,7 +322,7 @@ def test_a_face_glb_with_a_failed_bake_is_not_recorded_as_current(tmp_path, monk
 
     def write_glb(parts, anims, path, bind, textures=None, asset_extras=None):
         written.append(([a[0] for a in anims], asset_extras))
-        Path(path).write_bytes(b"glb")
+        Path(path).write_bytes(run_frame_glb())
 
     monkeypatch.setattr(vg, "write_glb", write_glb)
     assert face_export.export(str(ex), str(out)) == 0

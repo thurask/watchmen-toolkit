@@ -1113,8 +1113,8 @@ def record_glb_options(out, root, options):
 
 
 def glb_is_current(out, bakes=None, options=None, root=None):
-    """Does a resumed export skip `out`?  Yes when the file exists, is in the
-    coordinate frame of this run (frame.mode()), is not older than `bakes`, the time
+    """Does a resumed export skip `out`?  Yes when the file exists, is a
+    complete GLB (frame.glb_is_complete), is in the coordinate frame of this run (frame.mode()), is not older than `bakes`, the time
     of the newest raw bake of its skeleton (newest_bake_time; None = not tested), and,
     when `options` is given, was recorded in `root`/_glb_options.json as written with
     exactly these options (writer_options; a GLB without a record is written again).  A
@@ -1125,10 +1125,13 @@ def glb_is_current(out, bakes=None, options=None, root=None):
 
     if not os.path.exists(out):
         return False
+    if not frame.glb_is_complete(out):
+        print("  %s is not a complete GLB: rewriting" % out)
+        return False
     if bakes is not None and os.path.getmtime(out) < bakes:
         print("  %s is older than a bake of its skeleton: rewriting" % out)
         return False
-    if frame.glb_frame(out) not in (None, frame.mode()):
+    if frame.glb_frame(out) != frame.mode():
         print("  %s is in the other coordinate frame: rewriting" % out)
         return False
     if options is not None:

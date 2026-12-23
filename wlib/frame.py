@@ -364,6 +364,31 @@ def stamp_json(doc, value=None, after="format"):
     return doc
 
 
+def glb_is_complete(path):
+    """Is `path` a whole GLB?  The 12-byte header (magic, version 2, declared length) and the
+    chunk headers only, no chunk data: the declared length is the file's size, the first
+    chunk is JSON, and the chunks fill the file exactly.  False for a file that cannot
+    be read."""
+    try:
+        with open(path, "rb") as fh:
+            size = os.fstat(fh.fileno()).st_size
+            head = fh.read(12)
+            if len(head) < 12 or head[:4] != b"glTF":
+                return False
+            if struct.unpack_from("<II", head, 4) != (2, size):
+                return False
+            pos = 12
+            while pos < size:
+                fh.seek(pos)
+                chunk = fh.read(8)
+                if len(chunk) < 8 or (pos == 12 and chunk[4:] != b"JSON"):
+                    return False
+                pos += 8 + struct.unpack_from("<I", chunk)[0]
+            return pos == size and size > 12
+    except OSError:
+        return False
+
+
 def glb_frame(path):
     """ "true" / "mirrored" for a GLB on disk (None when it is not a GLB): looks
     for the marker in the JSON chunk."""

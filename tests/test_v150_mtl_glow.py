@@ -31,7 +31,7 @@ import obj_mtl
 import texture_sheet
 import test_materials_no_highlight as tnh
 import test_texture_sheets as ts
-from conftest import parse_glb
+from conftest import parse_glb, run_frame_glb
 
 Image = pytest.importorskip("PIL.Image")
 
@@ -251,8 +251,8 @@ def test_the_writers_read_the_first_sheet_through_one_function(tmp_path, monkeyp
 # --------------------------------------------------------- writer revision
 def test_a_glb_of_the_earlier_revision_is_written_again(tmp_path):
     assert ce.GLB_REVISION == 3 and ce.writer_options()["glb_revision"] == 3
-    out = tmp_path / "Dominatrix_1.stub"  # not a GLB (glb_frame: None): the record decides
-    out.write_bytes(b"stub")
+    out = tmp_path / "Dominatrix_1.glb"  # complete and in this frame: the record decides
+    out.write_bytes(run_frame_glb())
     old = ce.writer_options() | {"glb_revision": 2}
     ce.record_glb_options(str(out), str(tmp_path), old)
     assert not ce.glb_is_current(str(out), options=ce.writer_options(), root=str(tmp_path))
