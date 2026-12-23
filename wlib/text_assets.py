@@ -1205,105 +1205,101 @@ def _aligned(by_lang, by_key=False):
     return "key", [cells[k] for k in order]
 
 
-def build(extract_out, log=None):
-    """The text table of an extract (see docs/TEXT_ASSETS.md)."""
-    import sound_meta
+def _asset_record(by_lang, use, localized):
+    """The record of one text asset: its kind, its rows aligned over the languages, the
+    slots that use it (`use`) and, for a subtitle table, the default duration."""
+    dur = next((s["default_duration_s"] for s in use if "default_duration_s" in s), None)
+    first = next(iter(by_lang.values()))
+    keys = [parse_subtitle_key(k) for k, _v in first if k]
+    if dur is None:
+        kind = "text"
+    elif keys and all(k[0] == "" for k in keys):
+        kind = "timed_subtitles"
+    else:
+        kind = "sound_subtitles"
+    align, rows = _aligned(by_lang, kind == "sound_subtitles")
+    if kind == "timed_subtitles":
+        for r in rows:
+            k = parse_subtitle_key(r["key"]) or ("", None, None)
+            r["from_s"], r["to_s"] = k[1], k[2]
+    add_row_params(rows)
+    rec = {
+        "kind": kind,
+        "localized": localized,
+        "slots": use,
+        "rows_by_language": {c: len(v) for c, v in by_lang.items()},
+        "strings_by_language": {c: sum(1 for k, t in v if k or t) for c, v in by_lang.items()},
+        "aligned_by": align,
+        "rows": rows,
+    }
+    if dur is not None:
+        rec["default_duration_s"] = dur
+    return rec
 
-    log = log or (lambda *a: None)
-    index, tables = load_text(extract_out)
-    db = sound_meta.SoundDB(extract_out, log)
-    slots = _slots(db)
-    assets, sub_assets = {}, []
-    for name in sorted(tables):
-        by_lang = tables[name]
-        use = slots.get(name.lower(), [])
-        dur = next((s["default_duration_s"] for s in use if "default_duration_s" in s), None)
-        first = next(iter(by_lang.values()))
-        keys = [parse_subtitle_key(k) for k, _v in first if k]
-        if dur is None:
-            kind = "text"
-        elif keys and all(k[0] == "" for k in keys):
-            kind = "timed_subtitles"
-        else:
-            kind = "sound_subtitles"
-        align, rows = _aligned(by_lang, kind == "sound_subtitles")
-        if kind == "timed_subtitles":
-            for r in rows:
-                k = parse_subtitle_key(r["key"]) or ("", None, None)
-                r["from_s"], r["to_s"] = k[1], k[2]
-        add_row_params(rows)
-        rec = {
-            "kind": kind,
-            "localized": index["assets"][name]["localized"],
-            "slots": use,
-            "rows_by_language": {c: len(v) for c, v in by_lang.items()},
-            "strings_by_language": {c: sum(1 for k, t in v if k or t) for c, v in by_lang.items()},
-            "aligned_by": align,
-            "rows": rows,
-        }
-        if dur is not None:
-            rec["default_duration_s"] = dur
-        assets[name] = rec
-        if kind == "sound_subtitles":
-            sub_assets.append(name)
 
-    # sound -> subtitle lines
-    sounds, speech = {}, {}
-    if len(sub_assets) > 1:
-        log(
-            "  WARNING: text: %d sound subtitle tables; only %s is matched to sounds, not %s"
-            % (len(sub_assets), sub_assets[0], ", ".join(sub_assets[1:]))
-        )
-    if sub_assets:
-        name = sub_assets[0]
-        dur = assets[name]["default_duration_s"]
-        tabs = {c: subtitle_table(rows, dur) for c, rows in tables[name].items()}
-        frags = db.sound_fragments()
-        users, leaf_nodes = {}, {}
+class _SubtitleLines:
+    """A subtitle table (`by_lang`: its rows per language) matched to the sounds of
+    the extract: the lines of a wave, and the definitions and referrers of its
+    SoundDefs."""
+
+    def __init__(self, db, frags, by_lang, default_duration):
+        import sound_meta
+
+        self.db = db
+        self.by_lang = by_lang
+        self.tabs = {c: subtitle_table(rows, default_duration) for c, rows in by_lang.items()}
+        self.users, self.leaf_nodes = {}, {}  # wave, lower case -> definitions / leaf nodes
         for rel in frags:
             for n in db.nodes(rel).values():
                 if n.cls == "SoundDef" and (n.parent is None or n.parent.cls != "SoundDef"):
                     d = db.definition(rel, n)
                     for leaf in sound_meta.leaves(d["play"]):
-                        users.setdefault(leaf["wave"].lower(), []).append(d)
-                        leaf_nodes.setdefault(leaf["wave"].lower(), []).append((rel, leaf["node"]))
-        referrers = sound_def_referrers(db)
+                        self.users.setdefault(leaf["wave"].lower(), []).append(d)
+                        self.leaf_nodes.setdefault(leaf["wave"].lower(), []).append(
+                            (rel, leaf["node"])
+                        )
+        self.referrers = sound_def_referrers(db)
 
-        def reached_by(wave_low):
-            """Referrers of the SoundDefs a play of this wave can come from: the leaf's
-            own node and every SoundDef above it."""
-            got = set()
-            for rel, nid in leaf_nodes.get(wave_low, ()):
-                n = db.nodes(rel).get(nid)
-                while n is not None and n.cls == "SoundDef":
-                    got |= referrers.get((rel, n.id), set())
-                    n = n.parent
-            return got
+    def reached_by(self, wave_low):
+        """Referrers of the SoundDefs a play of this wave can come from: the leaf's
+        own node and every SoundDef above it."""
+        got = set()
+        for rel, nid in self.leaf_nodes.get(wave_low, ()):
+            n = self.db.nodes(rel).get(nid)
+            while n is not None and n.cls == "SoundDef":
+                got |= self.referrers.get((rel, n.id), set())
+                n = n.parent
+        return got
 
-        def lines_of(wave, duration):
-            key = subtitle_key(wave)
-            fk = _fold(key)
-            n = max([len(t.get(fk, ())) for t in tabs.values()] or [0])
-            out = []
-            for i in range(n):
-                line = {"n": i, "text": {}}
-                for c in LANGUAGE_CODES:
-                    lst = tabs.get(c, {}).get(fk, ())
-                    if i < len(lst):
-                        a, b, row = lst[i]
-                        line.setdefault("from_s", a)
-                        line.setdefault("to_s", b)
-                        line["text"][c] = tables[name][c][row][1]
-                if duration is not None and "from_s" in line:
-                    line["shown"] = line["from_s"] < duration
-                missing = [c for c in LANGUAGE_CODES if c in tabs and c not in line["text"]]
-                if missing:  # a language without this row shows nothing for it
-                    line["languages_missing"] = missing
-                    if line.get("shown"):
-                        line["shown_in"] = [c for c in LANGUAGE_CODES if c in line["text"]]
-                out.append(line)
-            return key, out
+    def lines_of(self, wave, duration):
+        """-> (the key of the wave, its lines in every language)."""
+        key = subtitle_key(wave)
+        fk = _fold(key)
+        n = max([len(t.get(fk, ())) for t in self.tabs.values()] or [0])
+        out = []
+        for i in range(n):
+            line = {"n": i, "text": {}}
+            for c in LANGUAGE_CODES:
+                lst = self.tabs.get(c, {}).get(fk, ())
+                if i < len(lst):
+                    a, b, row = lst[i]
+                    line.setdefault("from_s", a)
+                    line.setdefault("to_s", b)
+                    line["text"][c] = self.by_lang[c][row][1]
+            if duration is not None and "from_s" in line:
+                line["shown"] = line["from_s"] < duration
+            missing = [c for c in LANGUAGE_CODES if c in self.tabs and c not in line["text"]]
+            if missing:  # a language without this row shows nothing for it
+                line["languages_missing"] = missing
+                if line.get("shown"):
+                    line["shown_in"] = [c for c in LANGUAGE_CODES if c in line["text"]]
+            out.append(line)
+        return key, out
 
+    def sounds(self):
+        """{sound asset: its definitions, routes and subtitle lines}, the subtitled ones."""
+        db = self.db
+        out = {}
         db.wave("/sounds/x.wav")  # fills the wave index
         for (raw, k), path in sorted(db._wavs.items()):
             if not raw:
@@ -1312,16 +1308,16 @@ def build(extract_out, log=None):
             if w.get("codec") == "stream":
                 continue
             asset = "/" + os.path.relpath(path, db.root).replace(os.sep, "/")
-            key, lines = lines_of(asset, w.get("duration_s"))
+            key, lines = self.lines_of(asset, w.get("duration_s"))
             if not lines:
                 continue
-            ds = users.get("/" + k, [])
-            refs = reached_by("/" + k)
+            ds = self.users.get("/" + k, [])
+            refs = self.reached_by("/" + k)
             routes, unref = routes_of(refs)
             delays = [d["start_delay_s"] for d in ds if d.get("start_delay_s")]
             lo = [x[0] for x in delays if x[0] is not None]
             hi = [x[1] for x in delays if x[1] is not None]
-            sounds[asset] = {
+            out[asset] = {
                 "key": key,
                 "duration_s": w.get("duration_s"),
                 "definitions": [d["ref"] for d in ds],
@@ -1332,61 +1328,70 @@ def build(extract_out, log=None):
                 "lines": lines,
             }
             if unref:
-                sounds[asset]["unreferenced"] = True
-        groups = sound_meta._speak_groups(db, frags)
-        chars = sound_meta._characters(db, frags, groups)[0]
+                out[asset]["unreferenced"] = True
+        return out
+
+    def speech(self, frags):
+        """{speak group: its speaks, voices and the subtitle of each wave}."""
+        import sound_meta
+
+        out = {}
+        groups = sound_meta._speak_groups(self.db, frags)
+        chars = sound_meta._characters(self.db, frags, groups)[0]
         for gk, g in groups.items():
-            sp = {}
-            for sid, s in g["speaks"].items():
-                voices = []
-                for v in s["voices"]:
-                    ls = []
-                    for wv in v.get("waves", ()):
-                        key, lines = lines_of(wv["wave"], wv["duration_s"])
-                        ls.append(
-                            {
-                                "wave": wv["wave"],
-                                "duration_s": wv["duration_s"],
-                                "key": key,
-                                "text": lines[0]["text"] if lines else None,
-                                "lines": len(lines),
-                            }
-                        )
-                    voices.append(
-                        {
-                            "index": v["index"],
-                            "name": v["name"],
-                            "definition": v.get("definition"),
-                            "lines": ls,
-                        }
-                    )
-                sp[sid] = {
-                    "speak": s["speak"],
-                    "category": s["category"],
-                    "plays": s["plays"],
-                    "voices": voices,
-                }
-            speech[gk] = {
+            out[gk] = {
                 "name": g["name"],
                 "characters": sorted(k for k, c in chars.items() if c.get("speak_group") == gk),
-                "speaks": sp,
+                "speaks": {
+                    sid: {
+                        "speak": s["speak"],
+                        "category": s["category"],
+                        "plays": s["plays"],
+                        "voices": [self._voice(v) for v in s["voices"]],
+                    }
+                    for sid, s in g["speaks"].items()
+                },
             }
-    movies = _movies(db, tables, assets)
-    nlines = sum(
-        1
+        return out
+
+    def _voice(self, v):
+        """One voice of a speak: its waves with their subtitle key and first line."""
+        ls = []
+        for wv in v.get("waves", ()):
+            key, lines = self.lines_of(wv["wave"], wv["duration_s"])
+            ls.append(
+                {
+                    "wave": wv["wave"],
+                    "duration_s": wv["duration_s"],
+                    "key": key,
+                    "text": lines[0]["text"] if lines else None,
+                    "lines": len(lines),
+                }
+            )
+        return {
+            "index": v["index"],
+            "name": v["name"],
+            "definition": v.get("definition"),
+            "lines": ls,
+        }
+
+
+def _speech_lines(speech):
+    """Every wave record of the `speech` block."""
+    return [
+        x
         for g in speech.values()
         for s in g["speaks"].values()
         for v in s["voices"]
         for x in v["lines"]
-    )
-    ntext = sum(
-        1
-        for g in speech.values()
-        for s in g["speaks"].values()
-        for v in s["voices"]
-        for x in v["lines"]
-        if x["text"]
-    )
+    ]
+
+
+def _log_counts(log, assets, sounds, speech, movies):
+    """The summary line, and a WARNING for the sounds without a duration."""
+    spoken = _speech_lines(speech)
+    nlines = len(spoken)
+    ntext = sum(1 for x in spoken if x["text"])
     log(
         "  text_meta: %d assets, %d subtitled sounds, %d of %d speech waves have a subtitle, "
         "%d movie players (%d with a subtitle table)"
@@ -1400,14 +1405,7 @@ def build(extract_out, log=None):
         )
     )
     nodur = sum(1 for x in sounds.values() if x["duration_s"] is None)
-    nodur_sp = sum(
-        1
-        for g in speech.values()
-        for sp in g["speaks"].values()
-        for v in sp["voices"]
-        for x in v["lines"]
-        if x["duration_s"] is None
-    )
+    nodur_sp = sum(1 for x in spoken if x["duration_s"] is None)
     if nodur or nodur_sp:
         # never silent: a line without its sound's length has no `shown` key
         log(
@@ -1415,7 +1413,11 @@ def build(extract_out, log=None):
             "(their sound header was not read; duration_s is null and `shown` is not set)"
             % (nodur, len(sounds), nodur_sp, nlines)
         )
-    languages = [
+
+
+def _languages(index):
+    """The languages of the text index, each with the engine's own code of its slot."""
+    return [
         (
             rec | {"engine_code": ENGINE_CODES[rec["slot"]]}
             if isinstance(rec.get("slot"), int) and 0 <= rec["slot"] < len(ENGINE_CODES)
@@ -1423,66 +1425,102 @@ def build(extract_out, log=None):
         )
         for rec in index["languages"]
     ]
+
+
+def _subtitles_block(assets, sub_assets, sounds):
+    """The `subtitles` block: the table matched to sounds, its rules and the sounds."""
+    return {
+        "table": sub_assets[0] if sub_assets else None,
+        "default_duration_s": (assets[sub_assets[0]]["default_duration_s"] if sub_assets else None),
+        "rules": SUBTITLE_RULES,
+        "incomplete_lines": sum(
+            1 for x in sounds.values() for ln in x["lines"] if ln.get("languages_missing")
+        ),
+        "routes": {
+            r: sum(1 for x in sounds.values() if r in x["routes"])
+            for r in ("speak_group", "trigger_action", "other", "none")
+        },
+        "sounds": sounds,
+    }
+
+
+#: `conventions` of the table
+_META_CONVENTIONS = {
+    "text": "{language code: string} -- en, fr, it, de, es (da only when the Danish "
+    "slot differs from English)",
+    "rows": "aligned_by index: row i of every language (a TextSlot shows row "
+    "`index`); aligned_by key: the n-th row of that key in each language",
+    "subtitle": "a sound's rows are found by `key` = its wave's file name cut at "
+    "the first '_uk', then at the first '_pc' (the cuts are case-sensitive); the "
+    "lookup lower-cases A-Z and hashes.  Line n runs from_s..to_s after the sound "
+    "starts and is shown only while the sound still plays (`shown` false: the "
+    "sound is over before the line starts); `languages_missing` on a line = the "
+    "languages whose table has no such row (nothing is shown in them; `shown_in` then "
+    "lists the others); `subtitles.rules` says when a line is requested at all and "
+    "which sound owns it; `routes` / `unreferenced` say whether any reference "
+    "property of the extract reaches the sound (evidence.routes)",
+    "timed_subtitles": "cutscene tables: from_s / to_s are movie time",
+    "languages": "`code` names the text/ folder (ISO 639-1); `engine_code` is the "
+    "engine's own code for the slot (uk fr it de es dk), the one it writes into "
+    "localized asset paths; `selection` says how each platform picks the slot",
+    "movies": MOVIE_RULE,
+}
+
+_NOT_ESTABLISHED = [
+    "TextBox layout on the Xbox 360 and PS3 builds (read on PC Part 2 only); the menu "
+    "controllers are not read",
+    "whether the Part 1 rule (the subtitle of the SoundDef that entered Active; Xbox "
+    "360 Part 1 0x82b21808, PS3 Part 1 0xb67090) changes an exported mission_speak "
+    "on Part 1 (not measured); SoundDef.Active on PC Part 1 (no executable)",
+    "whether the subtitle option hides cutscene subtitles (no test of it was found on "
+    "the movie path, script or 0x49c557; not confirmed by a run)",
+    "a subtitle request sent by a run-time name string (none is visible in the lifted scripts)",
+]
+
+
+def build(extract_out, log=None):
+    """The text table of an extract (see docs/TEXT_ASSETS.md)."""
+    import canonical_names
+    import sound_meta
+
+    log = log or (lambda *a: None)
+    index, tables = load_text(extract_out)
+    db = sound_meta.SoundDB(extract_out, log)
+    slots = _slots(db)
+    assets = {}
+    for name in sorted(tables):
+        localized = index["assets"][name]["localized"]
+        assets[name] = _asset_record(tables[name], slots.get(name.lower(), []), localized)
+    sub_assets = [n for n, rec in assets.items() if rec["kind"] == "sound_subtitles"]
+    sounds, speech = {}, {}
+    if len(sub_assets) > 1:
+        log(
+            "  WARNING: text: %d sound subtitle tables; only %s is matched to sounds, not %s"
+            % (len(sub_assets), sub_assets[0], ", ".join(sub_assets[1:]))
+        )
+    if sub_assets:
+        name = sub_assets[0]
+        frags = db.sound_fragments()
+        table = _SubtitleLines(db, frags, tables[name], assets[name]["default_duration_s"])
+        sounds = table.sounds()
+        speech = table.speech(frags)
+    movies = _movies(db, tables, assets)
+    _log_counts(log, assets, sounds, speech, movies)
     meta = {
         "format": META_FORMAT,
-        "conventions": {
-            "text": "{language code: string} -- en, fr, it, de, es (da only when the Danish "
-            "slot differs from English)",
-            "rows": "aligned_by index: row i of every language (a TextSlot shows row "
-            "`index`); aligned_by key: the n-th row of that key in each language",
-            "subtitle": "a sound's rows are found by `key` = its wave's file name cut at "
-            "the first '_uk', then at the first '_pc' (the cuts are case-sensitive); the "
-            "lookup lower-cases A-Z and hashes.  Line n runs from_s..to_s after the sound "
-            "starts and is shown only while the sound still plays (`shown` false: the "
-            "sound is over before the line starts); `languages_missing` on a line = the "
-            "languages whose table has no such row (nothing is shown in them; `shown_in` then "
-            "lists the others); `subtitles.rules` says when a line is requested at all and "
-            "which sound owns it; `routes` / `unreferenced` say whether any reference "
-            "property of the extract reaches the sound (evidence.routes)",
-            "timed_subtitles": "cutscene tables: from_s / to_s are movie time",
-            "languages": "`code` names the text/ folder (ISO 639-1); `engine_code` is the "
-            "engine's own code for the slot (uk fr it de es dk), the one it writes into "
-            "localized asset paths; `selection` says how each platform picks the slot",
-            "movies": MOVIE_RULE,
-        },
+        "conventions": _META_CONVENTIONS,
         "evidence": _EV,
-        "languages": languages,
+        "languages": _languages(index),
         "selection": SELECTION,
         "layout_rules": LAYOUT_RULES,
         "parameters": PARAMETERS,
         "senders": SENDERS,
         "assets": assets,
-        "subtitles": {
-            "table": sub_assets[0] if sub_assets else None,
-            "default_duration_s": (
-                assets[sub_assets[0]]["default_duration_s"] if sub_assets else None
-            ),
-            "rules": SUBTITLE_RULES,
-            "incomplete_lines": sum(
-                1 for x in sounds.values() for ln in x["lines"] if ln.get("languages_missing")
-            ),
-            "routes": {
-                r: sum(1 for x in sounds.values() if r in x["routes"])
-                for r in ("speak_group", "trigger_action", "other", "none")
-            },
-            "sounds": sounds,
-        },
+        "subtitles": _subtitles_block(assets, sub_assets, sounds),
         "movies": movies,
         "speech": speech,
-        "not_established": [
-            "TextBox layout on the Xbox 360 and PS3 builds (read on PC Part 2 only); the menu "
-            "controllers are not read",
-            "whether the Part 1 rule (the subtitle of the SoundDef that entered Active; Xbox "
-            "360 Part 1 0x82b21808, PS3 Part 1 0xb67090) changes an exported mission_speak "
-            "on Part 1 (not measured); SoundDef.Active on PC Part 1 (no executable)",
-            "whether the subtitle option hides cutscene subtitles (no test of it was found on "
-            "the movie path, script or 0x49c557; not confirmed by a run)",
-            "a subtitle request sent by a run-time name string (none is visible in the "
-            "lifted scripts)",
-        ],
+        "not_established": _NOT_ESTABLISHED,
     }
-    import canonical_names
-
     # strings that name a file of the export (the movie files, the text tables, the
     # fragments): spelled as that file is written, the stored string under "stored"
     return canonical_names.respell_export(meta, extract_out)
