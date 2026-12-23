@@ -1359,13 +1359,45 @@ def _level_of(path):
     return os.path.splitext(parts[-1])[0]
 
 
+def _path_key(path):
+    return [x.lower() for x in path.replace("\\", "/").split("/") if x]
+
+
+def _nearest_hpd(want, hpds, keys, definition):
+    """The one of `hpds` that shares the most trailing components with the database Path
+    `want` (`keys`: {file: _path_key}).  A file under another level's Gameplay folder is
+    no candidate.  None without one, or when two are equally near: a WARNING names them."""
+    w = _path_key(want)
+    level = w[-3] if len(w) >= 3 and w[-2] == "gameplay" else None
+    best, score = [], 0
+    for h in hpds:
+        k = keys[h]
+        if level and len(k) >= 3 and k[-2] == "gameplay" and k[-3] != level:
+            continue
+        n = 0
+        while n < min(len(w), len(k)) and w[-1 - n] == k[-1 - n]:
+            n += 1
+        if n and n >= score:
+            best = [h] if n > score else best + [h]
+            score = n
+    if len(best) > 1:
+        print(
+            "  WARNING: nav: %s: %s fits %d files equally, none taken: %s"
+            % (os.path.basename(definition), want, len(best), ", ".join(best))
+        )
+        return None
+    return best[0] if best else None
+
+
 def find_inputs(path):
     """A file, a directory tree or a list of trees -> [{"level", "hpd", "aipathdata"}]
     sorted by level.
 
     In a tree (an `extract` output, or a game data directory) every `.aipathdata`
-    is paired with the `.hpd` its database Path names (compared case-insensitively
-    by the trailing path components); an `.hpd` no definition names stands alone.
+    is paired with the `.hpd` its database Path names: first every definition whose
+    whole Path ends a file's path (without regard to letter case), then, for a
+    flattened tree, the file that shares the most trailing components (_nearest_hpd).
+    An `.hpd` no definition names stands alone.
     """
     if isinstance(path, (list, tuple)):  # several trees searched as one
         trees = [str(p) for p in path]
@@ -1393,30 +1425,30 @@ def find_inputs(path):
                     defs.append(os.path.join(root, f))
     used = set()
     out = []
-
-    def key(p):
-        return [x.lower() for x in p.replace("\\", "/").split("/") if x]
-
+    keys = {h: _path_key(h) for h in hpds}
+    wants = {}
     for d in defs:
-        want = None
+        wants[d] = None
         try:
             with open(d, "rb") as fh:
-                want = database_path(parse_aipathdata(fh.read()))
+                wants[d] = database_path(parse_aipathdata(fh.read()))
         except (NavError, OSError):
             pass
-        best, score = None, 0
-        if want:
-            w = key(want)
-            for h in hpds:
-                k = key(h)
-                n = 0
-                while n < min(len(w), len(k)) and w[-1 - n] == k[-1 - n]:
-                    n += 1
-                if n > score and h not in used:
-                    best, score = h, n
-        if best:
-            used.add(best)
-        out.append({"level": _level_of(want or d), "hpd": best, "aipathdata": d})
+    found = {}
+    for d in defs:  # the exact ones of every definition before any near one
+        w = _path_key(wants[d] or "")
+        hit = next((h for h in hpds if w and h not in used and keys[h][-len(w) :] == w), None)
+        if hit:
+            found[d] = hit
+            used.add(hit)
+    for d in defs:
+        if d not in found and wants[d]:
+            hit = _nearest_hpd(wants[d], [h for h in hpds if h not in used], keys, d)
+            if hit:
+                found[d] = hit
+                used.add(hit)
+    for d in defs:
+        out.append({"level": _level_of(wants[d] or d), "hpd": found.get(d), "aipathdata": d})
     for h in hpds:
         if h not in used:
             out.append({"level": _level_of(h), "hpd": h, "aipathdata": None})
