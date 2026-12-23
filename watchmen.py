@@ -313,7 +313,8 @@ Exit codes
   on a model without joints, `scriptdb` on a file it does not consume exactly,
   `navmeta` / `particlemeta` when a file fails, `extract` / `all` when a block cannot
   be read or parsed or a model GLB, .model.json or the name map cannot be written,
-  `text` when a block cannot be read); 2 bad arguments or options, a missing /
+  `text` when a block cannot be read, `faces` when a head was written without one of
+  its clips); 2 bad arguments or options, a missing /
   unreadable input or data table, a Python older than 3.13;
   3 `fragment` wrote a JSON that is not lossless; 130 interrupted.
   Set WATCHMEN_DEBUG=1 to see the traceback of an error before its one-line message.
@@ -1017,7 +1018,7 @@ def main(argv):
     elif cmd == "faces":
         import face_export
 
-        face_export.export(args[0], args[1])
+        return face_export.export(args[0], args[1])  # 1: a head without one of its clips
 
     elif cmd == "animmeta":
         import anim_meta

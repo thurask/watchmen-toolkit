@@ -1096,11 +1096,24 @@ def _rel(out, root):
 
 
 def record_glb_options(out, root, options):
-    """Record that GLB `out` (under folder `root`) was written with `options` (atomic)."""
-    import json
-
+    """Record that GLB `out` (under folder `root`) was written with `options` (atomic).
+    Only after a complete write; drop_glb_options comes before it."""
     files = read_glb_options(root)
     files[_rel(out, root)] = options
+    _write_glb_options(root, files)
+
+
+def drop_glb_options(out, root):
+    """Remove the record of GLB `out` (atomic), before the file is replaced: whatever
+    stops the write, no record of an earlier file stands for the new one."""
+    files = read_glb_options(root)
+    if files.pop(_rel(out, root), None) is not None:
+        _write_glb_options(root, files)
+
+
+def _write_glb_options(root, files):
+    import json
+
     path = os.path.join(root, OPTIONS_FILE)
     with open(path + ".tmp", "w", encoding="utf-8", newline="\n") as fh:
         json.dump(
@@ -1821,6 +1834,7 @@ def _export_variant(run, cname, vname, key, models, bind, anims, out):
         [int(p) for p in bv["par"]] if "par" in bv else None,
         [n for n, _ in atts] + [n for n, _ in alt_parts] + [n for n, _, _s in outfit_parts],
     )
+    drop_glb_options(out, run.outdir)
     rag = ragdoll_helpers(
         run.extract_out,
         key,

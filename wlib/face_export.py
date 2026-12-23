@@ -83,9 +83,11 @@ def export(extract_out, outdir, budget=None):
     """One <outdir>/<head>.glb per face-rigged head of the extract.  Resumable: a GLB is
     kept when characters_export.glb_is_current finds it recorded (<outdir>/
     _glb_options.json) as written with this run's options (writer_options); files are
-    written atomically.  The folders are made once a head is found.  A GLB with a clip
-    that failed to bake is written without it, names it under asset extras
-    `watchmen.not_baked`, and is not recorded, so the next run writes it again."""
+    written atomically, and the record of a GLB is removed before the file is replaced.
+    The folders are made once a head is found.  A GLB with a clip that failed to bake is
+    written without it, names it under asset extras `watchmen.not_baked`, and is not
+    recorded, so the next run writes it again.  Returns 1 when a GLB lacks a clip or the
+    budget ran out, else 0."""
     import bake_v4
     import char_lib
     import variant_glb as vg
@@ -102,6 +104,7 @@ def export(extract_out, outdir, budget=None):
     import time
 
     t0 = time.time()
+    rc = 0
     for mbase in find_heads(extract_out):
         head = os.path.basename(mbase)
         out = os.path.join(outdir, head + ".glb")
@@ -143,12 +146,14 @@ def export(extract_out, outdir, budget=None):
         # write_glb writes <out>.tmp and renames it: a killed run leaves no
         # partial GLB behind, and the log names the final file
         extra = {"asset_extras": {"not_baked": failed}} if failed else {}
+        ce.drop_glb_options(out, outdir)
         vg.write_glb(parts, anims, out, bind, textures=tex, **extra)
         if failed:
             print(
                 "  WARNING: %s: %d face clip(s) not baked (%s); the GLB is not recorded as"
                 " current, a rerun writes it again" % (head, len(failed), ", ".join(failed))
             )
+            rc = 1
             continue
         ce.record_glb_options(out, outdir, opts)
-    return 0
+    return rc

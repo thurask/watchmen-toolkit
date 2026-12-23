@@ -325,11 +325,11 @@ def test_a_face_glb_with_a_failed_bake_is_not_recorded_as_current(tmp_path, monk
         Path(path).write_bytes(run_frame_glb())
 
     monkeypatch.setattr(vg, "write_glb", write_glb)
-    assert face_export.export(str(ex), str(out)) == 0
+    assert face_export.export(str(ex), str(out)) == 1
     assert written == [(["EN1/Good"], {"not_baked": ["EN1/Bad"]})]
     assert "Head1.glb" not in ce.read_glb_options(str(out))
     assert "WARNING: Head1: 1 face clip(s) not baked (EN1/Bad)" in capsys.readouterr().out
-    assert face_export.export(str(ex), str(out)) == 0 and len(written) == 2  # tried again
+    assert face_export.export(str(ex), str(out)) == 1 and len(written) == 2  # tried again
 
 
 def test_write_glb_renames_its_temp_file_and_logs_the_final_path(tmp_path, rig, capsys):
