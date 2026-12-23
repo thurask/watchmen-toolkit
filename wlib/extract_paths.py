@@ -37,25 +37,21 @@ class OutputNames:
     * a copy that brings the stream an earlier one lacked completes it ("fill");
     * a copy with DIFFERENT bytes gets its own name, `<stem>~<block>.<ext>`
       (`~<block>~2` ... if that is taken too), and a log line ("variant") -- the
-      earlier file stays as it is.
+      earlier file stays as it is; so does the first copy of a name whose output
+      path another asset already has (`x~b.bmp` after a variant of `x.bmp`, `a_b.bmp`
+      after `a:b.bmp`).
     Blocks are processed in sorted order, so the result does not depend on the
     archive's entry order.
 
     `run` (a canonical_names.Run) gives every name its canonical spelling before
-    it is placed and records the stored one; without it names stay as stored.
-
-    `same_bytes` is True after place() returned "repeat" for a copy whose header
-    AND stream state equal the copy already written (both with the same stream, or
-    both without one); a repeat that lacks the stream the earlier copy had is
-    "repeat" with same_bytes False."""
+    it is placed and records the stored one; without it names stay as stored."""
 
     def __init__(self, log=None, run=None):
         self._log = log if callable(log) else (lambda *a: None)
         self._run = run
         self._by = {}  # lower-case name -> [variant dict]
-        self._taken = set()  # lower-case output names
+        self._taken = {}  # output_key of every name given out -> (name as stored, block)
         self.repeats = 0
-        self.same_bytes = False
         self.case_twins = []  # (spelling skipped, spelling written)
         self.variants = []  # (name as stored, name written, block)
 
@@ -87,7 +83,6 @@ class OutputNames:
         key = name.replace("\\", "/").lower()
         hd, sd = self._digest(header, stream)
         known = self._by.setdefault(key, [])
-        self.same_bytes = False
         for v in known:
             if v["hd"] != hd or (sd is not None and v["sd"] is not None and v["sd"] != sd):
                 continue
@@ -101,27 +96,31 @@ class OutputNames:
                 v["sd"] = sd
                 return v["name"], "fill"
             self.repeats += 1
-            self.same_bytes = v["sd"] == sd
             return v["name"], "repeat"
         out, k = name, 1
-        if known:
+        holder = self._taken.get(output_key(name))
+        if known or holder:
             out = self.variant_name(name, block)
-            while out.lower() in self._taken:
+            while output_key(out) in self._taken:
                 k += 1
                 out = self.variant_name(name, block, k)
             self.variants.append((name, out, block))
-            self._log(
-                "      WARNING: %s is stored with different content in %s than in %s: written as %s"
-                % (name, block, known[0]["block"], out)
-            )
-        self._taken.add(out.lower())
+            if known:
+                why = "is stored with different content in %s than in %s" % (
+                    block,
+                    known[0]["block"],
+                )
+            else:
+                why = "in %s has the output path of %s in %s" % ((block,) + holder)
+            self._log("      WARNING: %s %s: written as %s" % (name, why, out))
+        self._taken[output_key(out)] = (stored, block)
         known.append(dict(hd=hd, sd=sd, name=out, stored=stored, twins=set(), block=block))
         if self._run is not None:
             if name != stored:
                 self._run.renamed_as(out, stored)
             if not known[:-1]:
                 self._run.wrote(out)  # references in another letter case follow this spelling
-        return out, ("variant" if known[:-1] else "new")
+        return out, ("variant" if known[:-1] or holder else "new")
 
 
 def standalone_output_name(names, stem, header, stream):
@@ -156,10 +155,21 @@ def _no_trailing_dots(part):
     return part if core == part else core + "_" * (len(part) - len(core))
 
 
+def _output_parts(name):
+    """The components of `name` as they are written (safe), before the canonical spelling."""
+    parts = [p for p in name.replace("\\", "/").split("/") if p not in ("", ".", "..")]
+    return [_not_a_device(_no_trailing_dots(p.replace(":", "_"))) for p in parts]
+
+
+def output_key(name):
+    """The output path of `name` without regard to letter case: equal for two names that
+    would be written to one file."""
+    return "/".join(_output_parts(name)).lower()
+
+
 def _safe_path(base, name):
     """safe() without the Windows extended-length form."""
-    parts = [p for p in name.replace("\\", "/").split("/") if p not in ("", ".", "..")]
-    parts = [_not_a_device(_no_trailing_dots(p.replace(":", "_"))) for p in parts]
+    parts = _output_parts(name)
     # --names canonical (default): the table's spelling, and one spelling per folder
     parts = names_module().output_parts(base, parts)
     out = base.joinpath(*parts) if parts else base / "_unnamed"

@@ -660,6 +660,10 @@ def extract_block(h_data, s_data, language=0, report=None, stream_files=None):
                     )
                     if report is not None:
                         report("%s: no stream (%s)" % (e.name, e.stream_note))
+            elif e.has_stream and s_data is None:
+                e.stream_note = (
+                    "its record names a stream, the archive has no stream half of the block"
+                )
             if stream is None and not e.has_stream:
                 for sfile, pairs in set_entries.get((e.type_hash, e.name.lower()), ()):
                     off, sz = pairs[language] if pairs[language][1] > 0 else pairs[0]

@@ -363,8 +363,9 @@ class RunReport:
     raw_only: dict = dataclasses.field(default_factory=dict)
     # stream-set file -> assets whose stream came from it
     from_sets: dict = dataclasses.field(default_factory=dict)
-    # requested outputs an error kept from being written: model GLBs, .model.json
-    # files, a model that raised, the canonical-name map
+    # requested outputs an error kept from being written, by name: a texture, sound,
+    # music stream or model that raised, model GLBs, .model.json files, an archive
+    # entry that does not read, text/, nav/, skeletons/, the canonical-name map
     failed_outputs: list = dataclasses.field(default_factory=list)
     n_assets: int = 0
     tex_repeats: int = 0
@@ -400,6 +401,7 @@ class ExtractRun:
         # are dumped; header and stream wait in a spool file under the output folder
         self.model_jobs = None
         self.setups = []  # MusicSetup records of the music fragments (music pass)
+        self._file_keys = {}  # files/ output path (output_key) -> entry name, lower case
 
     def plan(self):
         """Pass 1, archive order: files/, the standalone audio streams, and the
@@ -447,10 +449,13 @@ class ExtractRun:
                     data = naz_archive.naz_read(opts.naz, e)
                 except Exception as ex:
                     log("  ! %s: %s" % (e.name, ex))
-                    self._plan_half(e, failed=True)
+                    if not self._plan_half(e, failed=True):
+                        self.report.failed_outputs.append(e.name)
                     continue
             if data is not None and opts.files:
-                p = extract_paths.safe(opts.out / "files", name_run.name(e.name))
+                p = extract_paths.safe(
+                    opts.out / "files", self._file_name(e.name, name_run.name(e.name))
+                )
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(data)
                 stats["files"] += 1
@@ -472,12 +477,27 @@ class ExtractRun:
                         console_audio.append((e.name, e))
                 except Exception as ex:
                     log("      ! audio %s: %s" % (e.name, ex))
+                    self.report.failed_outputs.append(e.name)
                 continue
         data = None  # pass 1 keeps no entry's bytes
         self.platform = run_platform
         self.name_run, self.names, self.text_writer = name_run, names, text_writer
         self.block_plan.seal()
         self.model_jobs = ModelSpool(opts.out)
+
+    def _file_name(self, stored, name):
+        """The name entry `stored` is written under in files/: `name`, with `~2`, `~3` ...
+        when another entry already has that path (`a:b` and `a_b`)."""
+        out, k = name, 1
+        while True:
+            holder = self._file_keys.setdefault(extract_paths.output_key(out), stored.lower())
+            if holder == stored.lower():
+                break
+            k += 1
+            out = "%s~%d" % (name, k)
+        if k > 1:
+            self.log("  WARNING: files/%s is another entry's path: written as %s" % (stored, out))
+        return out
 
     def _plan_half(self, e, failed=False):
         """Plan archive entry `e` when it is one half of a block (`.block_h_z` /
@@ -565,11 +585,13 @@ class ExtractRun:
             log("  ! %s: %s" % (stem, ex))
             plan.fail(stem)
             return None
+        text_read = True
         if self.text_writer is not None:  # text assets, all six language slots
             try:
                 self.text_writer.add_block(h_data, stem)
             except Exception as ex:
                 log("  ! text assets: %s" % ex)
+                text_read = False
         _args = (h_data, s_data, opts.language) if opts.language else (h_data, s_data)
         try:
             # check pass: the whole block parses and inflates.  The assets are kept
@@ -591,6 +613,8 @@ class ExtractRun:
             log("  ! parse failed: %s" % ex)
             plan.fail(stem)
             return None
+        if not text_read:  # (a block that does not parse is named as such)
+            self.report.failed_outputs.append("text of " + stem)
         # the assets one at a time (the same parse; its reports were logged above)
         if _kept is not None:
             return iter(_kept)
@@ -616,9 +640,9 @@ class ExtractRun:
         if opts.audio and low.endswith(".fragment") and b"MusicStreamSlot" in header:
             self.audio.music_frags.append((name, header, e.order))
         # dump EVERY asset raw (header + optional stream) to extracted/ for offline
-        # analysis; a later copy with the same header and stream wrote the same files
-        # under the same name already (raw, JSON, the files beside it), so it is skipped
-        if opts.extract_all and not (placed == "repeat" and self.names.same_bytes):
+        # analysis; a "repeat" is skipped: the same header is there already, with its
+        # JSON and the files beside it, and a repeat can lack the stream they were made from
+        if opts.extract_all and placed != "repeat":
             self._dump_raw(name, low, placed, cls, header, stream, e)
         # SFX / voice 'sound' assets keep their PCM INLINE in the header
         # (stream is None) -> handle these before the stream-None skip below.
@@ -683,7 +707,7 @@ class ExtractRun:
         ):
             # a kind no step of the toolkit reads: kept raw, and counted
             _k = cls if cls and cls != "unknown" else "." + low.rsplit(".", 1)[-1]
-            rep.raw_only[_k] = rep.raw_only.get(_k, 0) + (placed != "repeat")
+            rep.raw_only[_k] = rep.raw_only.get(_k, 0) + (placed != "fill")
 
     def _asset_json(self, name, low, placed, header, stream, e, _ep):
         """<asset>.json beside the raw dump (fonts, scenes and terrain also write
@@ -691,9 +715,9 @@ class ExtractRun:
         line for an asset not decoded completely."""
         log = self.log
         _kind = "." + low.rsplit(".", 1)[-1]
-        # counted once per output name (a later copy without the stream the
-        # first one had is written again but is the same asset)
-        _one = 1 if placed != "repeat" else 0
+        # counted once per output name (a later copy that brings the stream the
+        # first one lacked is written again but is the same asset)
+        _one = 1 if placed != "fill" else 0
         _cnt = self.report.misc.setdefault(_kind, [0, 0])
         _cnt[0] += _one
         try:
@@ -752,6 +776,8 @@ class ExtractRun:
         except Exception as ex:
             _cnt[1] += _one
             log("      WARNING: %s %s: not decoded: %s" % (_kind[1:], name, ex))
+            if isinstance(ex, OSError):  # not the asset: its JSON or a file beside it
+                self.report.failed_outputs.append(name + ".json")
 
     def _sound(self, name, header, e):
         """A 'sound' asset (its PCM inline in the header) to .wav, with its cue record."""
@@ -797,6 +823,7 @@ class ExtractRun:
                     log("      WARNING: sfx %s: sound header not decoded; no audio written" % name)
         except Exception as ex:
             log("      ! sfx %s: %s" % (name, ex))
+            self.report.failed_outputs.append(name)
 
     def _note_stream(self, name, cls, stream, placed, e):
         """A texture / model without stream data gets no PNG / OBJ: say so, once
@@ -848,6 +875,7 @@ class ExtractRun:
                     rep.stats["aud"] += 1
             except Exception as ex:
                 log("      ! audio %s: %s" % (name, ex))
+                rep.failed_outputs.append(name)
 
     def _carve(self, name, header, stream):
         """A texture to PNGs + sheet.json under textures/."""
@@ -862,6 +890,7 @@ class ExtractRun:
                 )
         except Exception as ex:
             self.log("      ! texture %s: %s" % (name, ex))
+            self.report.failed_outputs.append(name)
 
     def stream_set_report(self):
         """The stream-only block files the stream sets read or no set names, and
@@ -916,6 +945,7 @@ class ExtractRun:
                     aq.console_audio.append((name, ent))
             except Exception as ex:
                 log("      ! audio %s: %s" % (name, ex))
+                self.report.failed_outputs.append(name)
             raw = None
 
     def _desc_of(self, name):
@@ -1057,6 +1087,7 @@ class ExtractRun:
                     log("      ! unrecognized mediastream %s" % name)
             except Exception as ex:
                 log("      ! console audio %s: %s" % (name, ex))
+                self.report.failed_outputs.append(name)
             raw = None
 
     def skeletons(self):
@@ -1090,6 +1121,7 @@ class ExtractRun:
                     log("  note: " + _note)
             except Exception as _ex:
                 log("  ! skeleton pass: %s" % _ex)
+                self.report.failed_outputs.append("skeletons/")
 
     def models(self, tex_index):
         """Every queued model, decoded with the texture index `tex_index` (all
@@ -1164,6 +1196,7 @@ class ExtractRun:
                 text_writer.write()
             except Exception as ex:
                 log("  ! text assets: %s" % ex)
+                self.report.failed_outputs.append("text/")
 
     def nav(self):
         """nav/: the navigation data of the levels this run (or an earlier one) wrote."""
@@ -1192,7 +1225,11 @@ class ExtractRun:
                         trees = _nav.extract_trees(opts.out)
                 res = _nav.export(trees, str(opts.out / "nav"))
                 if res:
-                    bad = sum(1 for r in res if "error" in r)
+                    errors = [r for r in res if "error" in r]
+                    bad = len(errors)
+                    for r in errors:
+                        log("  ! nav %s: %s" % (r["level"], r["error"]))
+                        self.report.failed_outputs.append("nav/" + r["level"])
                     log(
                         "NAV: %d level(s) -> %s%s"
                         % (len(res) - bad, opts.out / "nav", ", %d failed" % bad if bad else "")
@@ -1205,6 +1242,7 @@ class ExtractRun:
                         )
             except Exception as ex:
                 log("  ! navigation data: %s" % ex)
+                self.report.failed_outputs.append("nav/")
 
     def summary(self):
         """The closing summary, and `_canonical_names.json`.  Returns 1 when a block
@@ -1303,8 +1341,8 @@ class ExtractRun:
             )
         if names.variants:
             log(
-                "  names       : %d stored with different content in different blocks; each kept"
-                " under its own name: %s"
+                "  names       : %d stored with different content in different blocks, or with the"
+                " output path of another asset; each kept under its own name: %s"
                 % (len(names.variants), ", ".join(v[1] for v in names.variants))
             )
         try:

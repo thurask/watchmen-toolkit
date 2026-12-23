@@ -82,19 +82,14 @@ def test_output_names_a_later_stream_completes_a_copy_that_had_none():
     assert n.variants == []
 
 
-def test_output_names_same_bytes_marks_a_repeat_with_the_same_stream_state():
-    """Only a repeat whose header and stream state equal the copy written can be
-    skipped whole; one that lacks the earlier copy's stream is still a repeat."""
+def test_output_names_a_copy_without_the_stream_is_a_repeat():
     n = extract_paths.OutputNames()
     n.place("/a/Fire.bmp", "/l/a.block", b"H", b"S")
-    assert n.same_bytes is False  # new
-    assert n.place("/a/Fire.bmp", "/l/b.block", b"H", b"S")[1] == "repeat" and n.same_bytes
+    assert n.place("/a/Fire.bmp", "/l/b.block", b"H", b"S")[1] == "repeat"
     assert n.place("/a/Fire.bmp", "/l/c.block", b"H", None)[1] == "repeat"
-    assert n.same_bytes is False  # the stream the first copy had is missing here
     n.place("/a/Frag.fragment", "/l/a.block", b"F", None)
-    assert n.place("/a/Frag.fragment", "/l/b.block", b"F", None)[1] == "repeat" and n.same_bytes
-    n.place("/a/Frag.fragment", "/l/c.block", b"G", None)
-    assert n.same_bytes is False  # variant
+    assert n.place("/a/Frag.fragment", "/l/b.block", b"F", None)[1] == "repeat"
+    assert n.place("/a/Frag.fragment", "/l/c.block", b"G", None)[1] == "variant"
 
 
 def test_output_names_different_bytes_get_their_own_documented_name():
