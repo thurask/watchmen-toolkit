@@ -1314,25 +1314,40 @@ def build(extract_out, binds=None, log=None, frame=None):
         return _build(extract_out, binds, log, frame)
 
 
-def _build(extract_out, binds, log, frame):
-    log = log or (lambda *a: None)
-    classes = load_classes(extract_out)
-    clipfiles = find_clips(extract_out)
-    facts = {}
+#: the keys of clip_facts a `clips` entry copies
+_CLIP_FACT_KEYS = (
+    "duration_s",
+    "key_count",
+    "key_rate_hz",
+    "frame_rate_scale",
+    "game_pivot",
+    "interact",
+)
 
-    def fact(name):
+
+class _ClipFacts:
+    """clip_facts of the clip a name means, read once; None for a clip that is not there or
+    does not read (logged)."""
+
+    def __init__(self, clipfiles, log):
+        self.clipfiles = clipfiles
+        self.log = log
+        self._facts = {}
+
+    def __call__(self, name):
         k = _clip_key(name).lower()
-        if k not in facts:
-            f = clipfiles.get(k)
+        if k not in self._facts:
+            f = self.clipfiles.get(k)
             try:
-                facts[k] = clip_facts(f) if f else None
+                self._facts[k] = clip_facts(f) if f else None
             except (struct.error, ValueError, IndexError, KeyError) as ex:
-                log("  clip %s: %s" % (name, ex))
-                facts[k] = None
-        return facts[k]
+                self.log("  clip %s: %s" % (name, ex))
+                self._facts[k] = None
+        return self._facts[k]
 
-    all_nodes = [n for c in classes.values() for n in c["nodes"]]
-    event_names = learn_event_names(all_nodes)
+
+def _class_tables(classes, event_names, fact, extract_out, log):
+    """-> (the `classes` block, {class: [(state node, record)]}, {id(state node): record})."""
     out_classes = {}
     states = {}  # class -> [(node, record)]
     rec_of = {}  # id(state node) -> record
@@ -1358,8 +1373,11 @@ def _build(extract_out, binds, log, frame):
             "%-12s %4d states, %3d masters"
             % (cn, len(recs), sum(1 for _n, r in recs if r["master_of"]))
         )
+    return out_classes, states, rec_of
 
-    # slave index: class -> id -> [(container, candidate state nodes)]
+
+def _slave_index(classes):
+    """{class: {slave id: [(container, candidate state nodes)]}}."""
     slaves = {}
     for cn, c in classes.items():
         idx = {}
@@ -1378,87 +1396,93 @@ def _build(extract_out, binds, log, frame):
             if sid:
                 idx.setdefault(sid, []).append((n, kids))
         slaves[cn] = idx
+    return slaves
 
-    contact = None
-    if binds:
-        import characters_export
 
-        contact = ContactCheck(binds, characters_export.track_names_for(extract_out))
-    pairs = []
+def _pair_candidates(classes, states, slaves):
+    """(master class, state node, record, partner class, partner state node) of every
+    master state and the slaves filed under the same id that accept each other."""
     for cn, recs in sorted(states.items()):
         mtype = classes[cn]["chartype"]
         for node, rec in recs:
             X = rec["master_of"]
             if not X or not rec["main_clip"]:
                 continue
-            mf = fact(rec["main_clip"])
             for vn in sorted(classes):
-                vtype = classes[vn]["chartype"]
-                if not accepts_partner(node, vtype):
+                if not accepts_partner(node, classes[vn]["chartype"]):
                     continue
-                for cont, kids in slaves[vn].get(X, []):
+                for _cont, kids in slaves[vn].get(X, []):
                     for k in kids:
-                        if not accepts_partner(k, mtype):
-                            continue
-                        vclip = _main_clip(k)
-                        if not vclip:
-                            continue
-                        vf = fact(vclip)
-                        same = bool(mf and vf and abs(mf["duration_s"] - vf["duration_s"]) < 0.035)
-                        pl = placement(mf, vf) if (mf and vf) else None
-                        ct = None
-                        if contact and pl and mf and vf:
-                            try:
-                                ct = contact(
-                                    mf["file"],
-                                    vf["file"],
-                                    pl["partner_origin_shift_xz"],
-                                    pl["partner_yaw_deg"],
-                                )
-                            except Exception as ex:  # a bind this clip does not fit
-                                log("  contact %s: %s" % (rec["main_clip"], ex))
-                        if pl is not None and ct is not None:
-                            pl["check"]["contact"] = ct
-                        prec = rec_of.get(id(k)) or state_record(k, event_names, fact)
-                        pairs.append(
-                            {
-                                "master_class": cn,
-                                "master_state": rec["name"],
-                                "master_path": rec["path"],
-                                "master_clip": rec["main_clip"],
-                                "master_of": X,
-                                "master_criteria": rec["criteria"],
-                                "partner_class": vn,
-                                "partner_state": k.name,
-                                "partner_path": _path(k),
-                                "partner_clip": vclip,
-                                "partner_criteria": [_crit_text(x) for x in _crit_nodes(k)],
-                                "master_duration_s": mf and mf["duration_s"],
-                                "partner_duration_s": vf and vf["duration_s"],
-                                "same_duration": same,
-                                "placement": pl,
-                                "confidence": _confidence(pl, same, ct),
-                                "master_group_criteria": _group_criteria(node),
-                                "partner_group_criteria": _group_criteria(k),
-                                "group_criteria_accept": bool(
-                                    _groups_accept(node, vtype) and _groups_accept(k, mtype)
-                                ),
-                                "master_opponent_models": allowed_enum_names(
-                                    node, VAR_OPPONENT_MODEL
-                                ),
-                                "weapons": pair_weapons(node, k, mtype, vtype),
-                                "timeline": pair_timeline(
-                                    rec,
-                                    prec,
-                                    mf,
-                                    vf,
-                                    pl,
-                                    alternatives=entry_alternatives(
-                                        rec, out_classes[cn]["transitions"]
-                                    ),
-                                ),
-                            }
-                        )
+                        if accepts_partner(k, mtype) and _main_clip(k):
+                            yield cn, node, rec, vn, k
+
+
+def _pair_placement(contact, mf, vf, master_clip, log):
+    """-> (the placement of a pair, its contact check): None for what is not known."""
+    if not (mf and vf):
+        return None, None
+    pl = placement(mf, vf)
+    ct = None
+    if contact and pl:
+        try:
+            ct = contact(
+                mf["file"],
+                vf["file"],
+                pl["partner_origin_shift_xz"],
+                pl["partner_yaw_deg"],
+            )
+        except Exception as ex:  # a bind this clip does not fit
+            log("  contact %s: %s" % (master_clip, ex))
+    if pl is not None and ct is not None:
+        pl["check"]["contact"] = ct
+    return pl, ct
+
+
+def _pair_records(classes, out_classes, states, rec_of, event_names, fact, contact, log):
+    """The `pairs` block: every master state with every slave state it can take."""
+    pairs = []
+    for cn, node, rec, vn, k in _pair_candidates(classes, states, _slave_index(classes)):
+        mtype, vtype = classes[cn]["chartype"], classes[vn]["chartype"]
+        X, vclip = rec["master_of"], _main_clip(k)
+        mf, vf = fact(rec["main_clip"]), fact(vclip)
+        same = bool(mf and vf and abs(mf["duration_s"] - vf["duration_s"]) < 0.035)
+        pl, ct = _pair_placement(contact, mf, vf, rec["main_clip"], log)
+        prec = rec_of.get(id(k)) or state_record(k, event_names, fact)
+        pairs.append(
+            {
+                "master_class": cn,
+                "master_state": rec["name"],
+                "master_path": rec["path"],
+                "master_clip": rec["main_clip"],
+                "master_of": X,
+                "master_criteria": rec["criteria"],
+                "partner_class": vn,
+                "partner_state": k.name,
+                "partner_path": _path(k),
+                "partner_clip": vclip,
+                "partner_criteria": [_crit_text(x) for x in _crit_nodes(k)],
+                "master_duration_s": mf and mf["duration_s"],
+                "partner_duration_s": vf and vf["duration_s"],
+                "same_duration": same,
+                "placement": pl,
+                "confidence": _confidence(pl, same, ct),
+                "master_group_criteria": _group_criteria(node),
+                "partner_group_criteria": _group_criteria(k),
+                "group_criteria_accept": bool(
+                    _groups_accept(node, vtype) and _groups_accept(k, mtype)
+                ),
+                "master_opponent_models": allowed_enum_names(node, VAR_OPPONENT_MODEL),
+                "weapons": pair_weapons(node, k, mtype, vtype),
+                "timeline": pair_timeline(
+                    rec,
+                    prec,
+                    mf,
+                    vf,
+                    pl,
+                    alternatives=entry_alternatives(rec, out_classes[cn]["transitions"]),
+                ),
+            }
+        )
     pairs.sort(
         key=lambda p: (
             p["master_class"],
@@ -1468,6 +1492,12 @@ def _build(extract_out, binds, log, frame):
             p["partner_clip"],
         )
     )
+    _mark_primary(pairs)
+    return pairs
+
+
+def _mark_primary(pairs):
+    """`primary` of every pair: is it the authored one among the candidates?"""
     # The table links a master state to EVERY class that files a slave under the
     # same id; the master state itself rarely says which enemy it is for (the
     # game's script picks the state).  Where one of the candidates has exactly
@@ -1483,7 +1513,42 @@ def _build(extract_out, binds, log, frame):
             any(x["same_duration"] for x in sib) or any(x["same_duration"] for x in sib2)
         )
 
-    # per-clip view: everything a clip needs, keyed by clip name
+
+def _use_clip(e, r, cn, sl, c):
+    """Enter one use of clip `c` (slot `sl` of state record `r`, class `cn`) in its
+    `clips` entry `e`: who plays it, the loop flag, and what its main state fires."""
+    e["used_by"].append(
+        {
+            "class": cn,
+            "state": r["name"],
+            "path": r["path"],
+            "main": c == r["main_clip"],
+            "speed": sl.get("speed"),
+        }
+    )
+    # the game loops a clip when a looping state plays it, as the state's main
+    # clip or as a member of its blend (an arm-layer overlay is partial-body)
+    if r["loop"] and "arm_layer" not in c.lower():
+        e["loop"] = True
+    if c == r["main_clip"]:
+        if sl.get("speed") is not None and sl["speed"] not in e.setdefault("speeds", []):
+            e["speeds"] = sorted(e["speeds"] + [sl["speed"]])
+        for ev in r["events"]:
+            if ev not in e["events"]:
+                e["events"].append(ev)
+        for w in r["weapon"]:
+            e.setdefault("weapon", [])
+            if w not in e["weapon"]:
+                e["weapon"].append(w)
+
+
+def _clip_table(states, fact, pairs, extract_out):
+    """The `clips` block: everything a clip needs, keyed by clip name."""
+
+    def add_facts(e, f):
+        e.update({k: f[k] for k in _CLIP_FACT_KEYS})
+        e["file"] = os.path.relpath(f["file"], extract_out).replace(os.sep, "/")
+
     clips = {}
     for cn, recs in states.items():
         for _n, r in recs:
@@ -1496,68 +1561,18 @@ def _build(extract_out, binds, log, frame):
                 e = clips.setdefault(c, {"used_by": [], "loop": False, "events": [], "pairs": []})
                 e["layer_use"] = sorted(set(e.get("layer_use", [])) | set(use.get(c, [])))
                 if f and "duration_s" not in e:
-                    e.update(
-                        {
-                            k: f[k]
-                            for k in (
-                                "duration_s",
-                                "key_count",
-                                "key_rate_hz",
-                                "frame_rate_scale",
-                                "game_pivot",
-                                "interact",
-                            )
-                        }
-                    )
-                    e["file"] = os.path.relpath(f["file"], extract_out).replace(os.sep, "/")
-                e["used_by"].append(
-                    {
-                        "class": cn,
-                        "state": r["name"],
-                        "path": r["path"],
-                        "main": c == r["main_clip"],
-                        "speed": sl.get("speed"),
-                    }
-                )
-                # the game loops a clip when a looping state plays it, as the state's main
-                # clip or as a member of its blend (an arm-layer overlay is partial-body)
-                if r["loop"] and "arm_layer" not in c.lower():
-                    e["loop"] = True
-                if c == r["main_clip"]:
-                    if sl.get("speed") is not None and sl["speed"] not in e.setdefault(
-                        "speeds", []
-                    ):
-                        e["speeds"] = sorted(e["speeds"] + [sl["speed"]])
-                    for ev in r["events"]:
-                        if ev not in e["events"]:
-                            e["events"].append(ev)
-                    for w in r["weapon"]:
-                        e.setdefault("weapon", [])
-                        if w not in e["weapon"]:
-                            e["weapon"].append(w)
+                    add_facts(e, f)
+                _use_clip(e, r, cn, sl, c)
     # every clip file gets its header/root facts, used by a state or not
     used_lower = {c.lower() for c in clips}
-    for lk, f in sorted(clipfiles.items()):
+    for lk, f in sorted(fact.clipfiles.items()):
         if lk in used_lower:
             continue
         name = _clip_key(os.path.basename(f))
         ft = fact(name)
         if ft:
             e = clips.setdefault(name, {"used_by": [], "loop": False, "events": [], "pairs": []})
-            e.update(
-                {
-                    k: ft[k]
-                    for k in (
-                        "duration_s",
-                        "key_count",
-                        "key_rate_hz",
-                        "frame_rate_scale",
-                        "game_pivot",
-                        "interact",
-                    )
-                }
-            )
-            e["file"] = os.path.relpath(f, extract_out).replace(os.sep, "/")
+            add_facts(e, ft)
     for i, p in enumerate(pairs):
         for role, mine, other, ocls in (
             ("master", "master_clip", "partner_clip", "partner_class"),
@@ -1571,33 +1586,33 @@ def _build(extract_out, binds, log, frame):
     for e in clips.values():
         e["events"].sort(key=_event_sort_key)
         e["used_by"].sort(key=lambda x: (x["class"], x["path"]))
+    return clips
 
-    # face controllers: per state / pair records + the top-level block (additive)
+
+def _face_block(extract_out, classes, states, pairs, log, said, failed):
+    """The face controllers: per state / pair records and the top-level block (additive);
+    None when the step failed, with what it wrote taken back."""
     import face_rule
 
-    said = []  # what the optional steps logged: the reason of a failure is in there
-
-    def _log(*a):
-        said.append(str(a[0]) if a else "")
-        if log:
-            log(*a)
-
-    failed = {}  # block -> why its build failed (BUILD_FAILED_KEY)
     try:
-        face = face_rule.build(extract_out, classes, states, pairs, sys.modules[__name__], _log)
+        return face_rule.build(extract_out, classes, states, pairs, sys.modules[__name__], log)
     except Exception as ex:  # decoration: must not take the animation table down
-        face = None
         for _lst in states.values():  # drop what the step wrote before it failed
             for _node, _rec in _lst:
                 _rec.pop("face", None)
                 _rec.pop("inflicts", None)
         for _p in pairs:
             _p.pop("face", None)
-        _log("%s%s: %s)" % (FACE_SKIPPED_PREFIX, type(ex).__name__, ex))
+        log("%s%s: %s)" % (FACE_SKIPPED_PREFIX, type(ex).__name__, ex))
         _block_failed(failed, "face", face_rule.FACE_FORMAT, said, FACE_SKIPPED_PREFIX)
+        return None
+
+
+def _table_head(event_names, all_nodes, binds):
+    """The keys of the table before `classes`: format, conventions, names, skeletons."""
     import f32json
 
-    out = {
+    return {
         "format": FORMAT,
         "revision": REVISION,
         # how the fragment floats the table copies were read ($WATCHMEN_JSON_FLOATS)
@@ -1618,11 +1633,37 @@ def _build(extract_out, binds, log, frame):
         # the layout `skeletons` describes: the rig of this run's GLBs
         "skeleton_rig": _rig_mode(),
         "skeletons": skeletons(binds) if binds else {},
-        "classes": out_classes,
-        "clips": dict(sorted(clips.items())),
-        "pairs": pairs,
     }
+
+
+def _build(extract_out, binds, log, frame):
+    log = log or (lambda *a: None)
+    classes = load_classes(extract_out)
+    fact = _ClipFacts(find_clips(extract_out), log)
+    all_nodes = [n for c in classes.values() for n in c["nodes"]]
+    event_names = learn_event_names(all_nodes)
+    out_classes, states, rec_of = _class_tables(classes, event_names, fact, extract_out, log)
+    contact = None
+    if binds:
+        import characters_export
+
+        contact = ContactCheck(binds, characters_export.track_names_for(extract_out))
+    pairs = _pair_records(classes, out_classes, states, rec_of, event_names, fact, contact, log)
+    clips = _clip_table(states, fact, pairs, extract_out)
+
+    said = []  # what the optional steps logged: the reason of a failure is in there
+
+    def _log(*a):
+        said.append(str(a[0]) if a else "")
+        log(*a)
+
+    failed = {}  # block -> why its build failed (BUILD_FAILED_KEY)
+    face = _face_block(extract_out, classes, states, pairs, _log, said, failed)
+    out = _table_head(event_names, all_nodes, binds)
+    out |= {"classes": out_classes, "clips": dict(sorted(clips.items())), "pairs": pairs}
     if face is not None:
+        import face_rule
+
         out["face_format"] = face_rule.FACE_FORMAT
         out["face"] = face
     # combat rules: per-state `combat`, per-pair `trigger`, top-level block (additive)
