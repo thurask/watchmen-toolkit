@@ -22,8 +22,8 @@ import byte_reader  # noqa: E402
 
 class ArchiveError(byte_reader.ReadError):
     """An archive or one of its entries that does not read: not a `.naz`, a bad
-    central-directory record, an unknown compression method, an entry that does
-    not inflate to its stated size, a blob past the inflate ceiling."""
+    central-directory record, an unknown compression method, an entry cut
+    short, one that does not inflate to its stated size, a blob past the inflate ceiling."""
 
 
 NAZ_HEAD = 0x16ED5B50  # EOCD magic (vs ZIP 0x06054B50)
@@ -56,12 +56,13 @@ def naz_key(name):
 
 
 class NazEntry:
-    __slots__ = ("name", "compr", "psize", "usize", "data_off", "path", "key")
+    __slots__ = ("name", "compr", "psize", "usize", "data_off", "path", "key", "limit")
 
-    def __init__(s, name, compr, psize, usize, data_off, path=None, key=None):
+    def __init__(s, name, compr, psize, usize, data_off, path=None, key=None, limit=None):
         s.name, s.compr, s.psize, s.usize, s.data_off = name, compr, psize, usize, data_off
         s.path = path  # set for loose-file entries (Part 1); None inside a .naz
         s.key = key  # engine index key (naz_key) of an archive entry; None for a loose file
+        s.limit = limit  # where the central directory starts (a payload ends before it)
 
 
 # Loose asset containers (Watchmen Part 1 ships these directly on disk under
@@ -175,7 +176,13 @@ def naz_entries(path, warn=None):
                     "stored (0x4428fb reads no method field)" % (name, compr)
                 )
             yield NazEntry(
-                name, compr, psize, usize, hoffs + _LFH + nsize + isize, key=naz_key(name)
+                name,
+                compr,
+                psize,
+                usize,
+                hoffs + _LFH + nsize + isize,
+                key=naz_key(name),
+                limit=doffs,
             )
             cur += _CD + nsize + isize + csize
 
@@ -231,13 +238,26 @@ def inflate(blob, wbits=zlib.MAX_WBITS, limit=None):
 
 
 def naz_read(path, e):
+    """The bytes of entry `e` of the archive `path` (or of its loose file).
+    ArchiveError when the payload runs into the central directory, when the file
+    ends before it does, or when it does not inflate to its stated size."""
     if getattr(e, "path", None) is not None:  # loose Part 1 file
         with open(e.path, "rb") as f:
             return f.read()
-    with open(path, "rb") as f:
-        f.seek(e.data_off)
-        raw = f.read(e.psize)
     try:
+        if e.limit is not None and e.data_off + e.psize > e.limit:
+            raise ArchiveError(
+                "%s: %d bytes at 0x%X run past the central directory at 0x%X"
+                % (e.name, e.psize, e.data_off, e.limit)
+            )
+        with open(path, "rb") as f:
+            f.seek(e.data_off)
+            raw = f.read(e.psize)
+        if len(raw) != e.psize:
+            raise ArchiveError(
+                "%s: %d bytes at 0x%X, %d read (the archive ends early)"
+                % (e.name, e.psize, e.data_off, len(raw))
+            )
         match e.compr:
             case 0:
                 return raw

@@ -37,6 +37,9 @@ class BlockError(byte_reader.ReadError):
 # the directory follows at 400.  Engine: loader FUN_004a36d8, walker FUN_004a3525.
 BLOCK_HEADER_SIZE = 400
 BLOCK_TABLES_START, TABLES_SIZE_OFFSET, NUM_TABLES_OFFSET = BLOCK_HEADER_SIZE, 332, 352
+NUM_LOCALIZED_OFFSET = 356  # per-language records behind the main ones
+#: most localized records a directory may declare
+MAX_LOCALIZED = 4096
 #: every directory record carries SIX slots of (header-blob size) and of
 #: (stream offset, size).  The slot index is the current LANGUAGE (FUN_0045c762),
 #: not the build platform; the six are equal except on localized assets.
@@ -172,7 +175,7 @@ class Toc:
         s.has_stream, s.streams, s.localized, s.language = False, None, False, 0
         s.inflate_failed = []  # "header" / "stream": blobs extract_block could not inflate
         s.stream_file = None  # stream-set file the stream was read from (not the block's own)
-        s.stream_note = None  # why a stream named by a stream set could not be read
+        s.stream_note = None  # why a stream its record or a stream set names could not be read
         s.order = "<"  # byte order of the block the record was read from (parse_block_toc)
 
     @property
@@ -333,7 +336,10 @@ def parse_block_toc(h, order=None, language=0):
     """-> (entries, data_start).  `entries` holds the `num_entries` main records
     followed by the `num_localized` per-language ones (`.localized` is True);
     each carries the block's byte order in `.order` ("<" / ">": `order`, else
-    detect_block_order)."""
+    detect_block_order).  Every declared record has to lie in the directory
+    (`tables_size` bytes at 400, inside the file): BlockError, naming the record
+    and its offset, when one runs past it, and for a localized count over
+    MAX_LOCALIZED.  Bytes after the last record are allowed."""
     if (
         isinstance(language, bool)
         or not isinstance(language, int)
@@ -343,14 +349,26 @@ def parse_block_toc(h, order=None, language=0):
     bo = order or detect_block_order(h)
     tables_size = struct.unpack_from(bo + "I", h, TABLES_SIZE_OFFSET)[0]
     num = struct.unpack_from(bo + "I", h, NUM_TABLES_OFFSET)[0]
-    nloc = struct.unpack_from(bo + "I", h, 356)[0]
+    nloc = struct.unpack_from(bo + "I", h, NUM_LOCALIZED_OFFSET)[0]
     end = min(len(h), BLOCK_HEADER_SIZE + tables_size)
-    if not 0 <= nloc <= 4096:
-        nloc = 0
+    if nloc > MAX_LOCALIZED:
+        raise BlockError(
+            "block directory: %d localized records declared at 0x%X, at most %d expected"
+            % (nloc, NUM_LOCALIZED_OFFSET, MAX_LOCALIZED)
+        )
     out, pos = [], BLOCK_HEADER_SIZE
     for i in range(num + nloc):
-        if pos + 32 > end:
-            break
+        start = pos
+
+        def need(n, what, i=i, start=start):
+            if pos + n > end:
+                raise BlockError(
+                    "block directory: record %d of %d at 0x%X: its %s (%d bytes at 0x%X) "
+                    "runs past the directory, which ends at 0x%X"
+                    % (i, num + nloc, start, what, n, pos, end)
+                )
+
+        need(32, "fixed part")
         t = Toc()
         t.order = bo
         t.language = language
@@ -361,18 +379,18 @@ def parse_block_toc(h, order=None, language=0):
         pos += 4
         nlen = struct.unpack_from(bo + "I", h, pos)[0]
         pos += 4
+        need(nlen, "name")
         t.name = h[pos : pos + nlen].decode("utf-8", "replace").rstrip("\x00")
         pos += nlen
-        t.has_stream = pos < end and h[pos] == 1  # ReadBool (FUN_004353e9)
+        need(1, "stream flag")
+        t.has_stream = h[pos] == 1  # ReadBool (FUN_004353e9)
         pos += 1
         t.streams = None
         if t.has_stream:
-            if pos + 48 > len(h):
-                t.has_stream = False
-            else:
-                v = struct.unpack_from(bo + "12I", h, pos)
-                pos += 48
-                t.streams = list(itertools.batched(v, 2))  # (offset, size) per language
+            need(48, "stream array")
+            v = struct.unpack_from(bo + "12I", h, pos)
+            pos += 48
+            t.streams = list(itertools.batched(v, 2))  # (offset, size) per language
         out.append(t)
     return out, BLOCK_HEADER_SIZE + tables_size
 
@@ -580,8 +598,9 @@ def extract_block(h_data, s_data, language=0, report=None, stream_files=None):
     takes its stream from the block's stream sets (parse_block_trailer; the
     worker 0x4e0e5d seeks offset[language] in the set's file and reads
     size[language] through the same inflate): `entry.stream_file` then names
-    that file.  A set entry whose file is missing or too short leaves the
-    stream None, says why in `entry.stream_note` and through `report`.
+    that file.  A set entry whose file is missing or too short, and a record
+    whose own stream range runs past `s_data`, leave the stream None, say why in
+    `entry.stream_note` and through `report`.
 
     Blobs are inflated by asset type (asset_compressed), not by sniffing; one
     that should inflate and does not is yielded as stored, named in the entry's
@@ -633,6 +652,14 @@ def extract_block(h_data, s_data, language=0, report=None, stream_files=None):
                 off, sz = e.best_stream
                 if 0 <= off and off + sz <= len(s_data):
                     stream = maybe_inflate(s_data[off : off + sz], e.type_name, failed("stream"))
+                else:
+                    e.stream_note = "stream %d+%d runs past the block's stream file (%d bytes)" % (
+                        off,
+                        sz,
+                        len(s_data),
+                    )
+                    if report is not None:
+                        report("%s: no stream (%s)" % (e.name, e.stream_note))
             if stream is None and not e.has_stream:
                 for sfile, pairs in set_entries.get((e.type_hash, e.name.lower()), ()):
                     off, sz = pairs[language] if pairs[language][1] > 0 else pairs[0]
