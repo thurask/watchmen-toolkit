@@ -3236,6 +3236,148 @@ def build_level(scene_path, name, scope_id, extract_out=None):
         raise
 
 
+def _character_counts(lv, out):
+    chars = out["characters"]
+
+    def tally(key, sub, *values):
+        return sum(1 for c in chars if c[key][sub] in values)
+
+    return {
+        "nodes": len(lv.level),
+        "fragments": len(out["fragments"]),
+        "characters": len(chars),
+        "characters_variant_fixed": tally("variant", "status", "fixed", "fixed_scene_model"),
+        "characters_variant_candidates": tally("variant", "status", "candidates"),
+        "weapons_fixed": tally("weapon", "status", "fixed"),
+        "weapons_candidates": tally("weapon", "status", "candidates"),
+        "weapons_none": tally("weapon", "status", "none"),
+        "characters_passive": tally("ai_start", "state_of_mind", "PASSIVE"),
+        "characters_aggressive": tally("ai_start", "state_of_mind", "AGGRESSIVE"),
+        "set_ai_state_actions": sum(
+            1
+            for n in lv.level
+            if n.cls == "TriggerActionCharacter" and _signed(n.p("m_iactiontype", -1)) == 1
+        ),
+        "forced_state_actions": sum(1 for r in out["graph"]["nodes"] if "forced_state" in r),
+        "weapons_no_collection": sum(1 for c in chars if c["weapon"].get("no_collection")),
+    }
+
+
+def _model_counts(lv, out):
+    return {
+        "parent_link_1": sum(1 for n in lv.level if _signed(n.p("parentLink", 0)) == 1),
+        "placements_below_transformless_ancestor": sum(
+            1 for m in out["models"] if m.get("parent_chain_without_transform")
+        ),
+        "host_offset_copies": sum(1 for m in out["models"] if "host_offset_copy" in m),
+        "volumes_block_ai_sight": sum(1 for v in out["volumes"] if v["ai_sight"]["blocks"] is True),
+        "groups": len(out["groups"]),
+        "groups_with_zone_trigger": sum(1 for g in out["groups"] if g["zone_trigger"]),
+        "combat_preset_switches": len(out["combat_presets"]["switches"]),
+        "cube_maps": len(out["cube_maps"]),
+        "cube_maps_candidate_at_load": sum(1 for c in out["cube_maps"] if c["candidate_at_load"]),
+        "models_cube_by_area_single": sum(
+            1 for m in out["models"] if len(m["cube_map_by_area"]) == 1
+        ),
+        "models_cube_by_area_multiple": sum(
+            1 for m in out["models"] if len(m["cube_map_by_area"]) > 1
+        ),
+        "models_cube_by_area_single_differs_from_file_rule": sum(
+            1
+            for m in out["models"]
+            if len(m["cube_map_by_area"]) == 1
+            and (m["cube_map_by_area"][0]["cube"] or {}).get("uid")
+            != (m["cube_map"] or {}).get("uid")
+        ),
+    }
+
+
+def _placement_counts(lv, out):
+    return {
+        "culling_boxes": len(out["culling"]["boxes"]),
+        "culling_groups": len(out["culling"]["groups"]),
+        "lights": len(out["lights"]),
+        "lights_with_flicker": sum(1 for x in out["lights"] if "flicker" in x),
+        "waypoints": len(out["waypoints"]["nodes"]) if out["waypoints"] else 0,
+        "stream_blocks": len(out["files"]["stream_blocks"]),
+        "sequence_actions": sum(1 for e in out["graph"]["edges"] if e["kind"] == "sequence_action"),
+        "tour_cuts": sum(len(t["cuts"]) for t in out["cameras"]["tours"]),
+        "models_hidden_by_pvs_root": sum(
+            1 for m in out["models"] if m["visible"] and not m["visible_effective"]
+        ),
+        "models_with_part_overrides": sum(1 for m in out["models"] if m["part_overrides"]),
+        "models": len(out["models"]),
+        "volumes": len(out["volumes"]),
+        "path_objects": len(out["path_objects"]),
+        "path_objects_linked": 0,
+        "path_objects_unbound": sum(1 for p in out["path_objects"] if not p["bound_at_run_time"]),
+    }
+
+
+def _graph_counts(lv, out):
+    kinds = {}
+    for r in out["graph"]["nodes"]:
+        kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
+    return {
+        "conditions": kinds.get("condition", 0),
+        "actions": kinds.get("action", 0),
+        "use_triggers": kinds.get("use", 0),
+        "triggers": kinds.get("trigger", 0),
+        "edges": len(out["graph"]["edges"]),
+        "checkpoints": len(out["checkpoints"]),
+        "camera_tours": len(out["cameras"]["tours"]),
+        "movies": len(out["movies"]["actions"]),
+        "action_order_ties": sum(
+            1
+            for n in lv.level
+            if _kind(n) in ("condition", "action")
+            and len(set(c.p("siblingOrder", 0) for c in n.children if _is_action(c)))
+            < len([c for c in n.children if _is_action(c)])
+        ),
+        "references_resolved": lv.resolved,
+        "references_unresolved": len(lv.unresolved),
+    }
+
+
+def _level_nav(out, extract_out, name, loose):
+    """The path data of the level, (document, source file) as find_nav gives it, or None;
+    what is missing or not readable is stated in `out`."""
+    if not (extract_out and out["path_objects"]):
+        return None
+    try:
+        nav = find_nav(extract_out, name, loose)
+        if nav[0] is None:  # say so: a null `nav` alone reads like "nothing to link"
+            out["nav_note"] = NAV_MISSING_NOTE
+    except Exception as ex:  # unreadable path data must not stop the level export
+        out["nav"] = {"error": "%s: %s" % (type(ex).__name__, ex)}
+        return None
+    return nav if nav[0] is not None else None
+
+
+def _level_asset_refs(lv):
+    """The AI world and terrain assets the level's nodes name."""
+    return sorted(
+        set(
+            n.p(k)
+            for n in lv.level
+            for k in ("aiWorldAsset", "terrainAsset")
+            if isinstance(n.p(k), str) and n.p(k)
+        )
+    )
+
+
+def _ai_collision_mask(lv):
+    """The mask the sight ray uses: of any AIWorldNode of the level that stores one."""
+    return next(
+        (
+            n.p("collisionMask")
+            for n in lv.level
+            if _native(n) == AI_WORLD_NATIVE and isinstance(n.p("collisionMask"), int)
+        ),
+        None,
+    )
+
+
 def _build_level(scene_path, name, scope_id, extract_out):
     roots, scope = load_level_tree(scene_path, scope_id)
     lv = _Level(roots, scope)
@@ -3250,25 +3392,10 @@ def _build_level(scene_path, name, scope_id, extract_out):
     # (Part 1: level `Streets2` is Street2.block_*, `Undergound` is underground.block_*)
     stem = (os.path.splitext(os.path.basename(asset.replace("\\", "/")))[0] or name or "").lower()
     sheets, sheet_source = pivot_sheets(extract_out)
-    # the mask the sight ray uses: any AIWorldNode of the level that stores one
-    ai_mask = next(
-        (
-            n.p("collisionMask")
-            for n in lv.level
-            if _native(n) == AI_WORLD_NATIVE and isinstance(n.p("collisionMask"), int)
-        ),
-        None,
-    )
+    ai_mask = _ai_collision_mask(lv)
     if ai_world is not None:
         ai_world["pivot_sheet_source"] = sheet_source
-    loose = sorted(
-        set(
-            n.p(k)
-            for n in lv.level
-            for k in ("aiWorldAsset", "terrainAsset")
-            if isinstance(n.p(k), str) and n.p(k)
-        )
-    )
+    loose = _level_asset_refs(lv)
     out = {
         "format": FORMAT,
         "level": {
@@ -3330,101 +3457,14 @@ def _build_level(scene_path, name, scope_id, extract_out):
         for prop in _refs(n):
             lv.resolve(n, prop)
     out["unresolved"] = lv.unresolved
-    nav = None
-    if extract_out and out["path_objects"]:
-        try:
-            nav = find_nav(extract_out, name, loose)
-            if nav[0] is None:  # say so: a null `nav` alone reads like "nothing to link"
-                out["nav_note"] = NAV_MISSING_NOTE
-        except Exception as ex:  # unreadable path data must not stop the level export
-            nav = None
-            out["nav"] = {"error": "%s: %s" % (type(ex).__name__, ex)}
-    kinds = {}
-    for r in graph["nodes"]:
-        kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
-    chars = out["characters"]
-
-    def tally(key, sub, *values):
-        return sum(1 for c in chars if c[key][sub] in values)
-
-    out["counts"] = {
-        "nodes": len(lv.level),
-        "fragments": len(out["fragments"]),
-        "characters": len(chars),
-        "characters_variant_fixed": tally("variant", "status", "fixed", "fixed_scene_model"),
-        "characters_variant_candidates": tally("variant", "status", "candidates"),
-        "weapons_fixed": tally("weapon", "status", "fixed"),
-        "weapons_candidates": tally("weapon", "status", "candidates"),
-        "weapons_none": tally("weapon", "status", "none"),
-        "characters_passive": tally("ai_start", "state_of_mind", "PASSIVE"),
-        "characters_aggressive": tally("ai_start", "state_of_mind", "AGGRESSIVE"),
-        "set_ai_state_actions": sum(
-            1
-            for n in lv.level
-            if n.cls == "TriggerActionCharacter" and _signed(n.p("m_iactiontype", -1)) == 1
-        ),
-        "forced_state_actions": sum(1 for r in graph["nodes"] if "forced_state" in r),
-        "weapons_no_collection": sum(1 for c in chars if c["weapon"].get("no_collection")),
-        "parent_link_1": sum(1 for n in lv.level if _signed(n.p("parentLink", 0)) == 1),
-        "placements_below_transformless_ancestor": sum(
-            1 for m in out["models"] if m.get("parent_chain_without_transform")
-        ),
-        "host_offset_copies": sum(1 for m in out["models"] if "host_offset_copy" in m),
-        "volumes_block_ai_sight": sum(1 for v in out["volumes"] if v["ai_sight"]["blocks"] is True),
-        "groups": len(out["groups"]),
-        "groups_with_zone_trigger": sum(1 for g in out["groups"] if g["zone_trigger"]),
-        "combat_preset_switches": len(out["combat_presets"]["switches"]),
-        "cube_maps": len(out["cube_maps"]),
-        "cube_maps_candidate_at_load": sum(1 for c in out["cube_maps"] if c["candidate_at_load"]),
-        "models_cube_by_area_single": sum(
-            1 for m in out["models"] if len(m["cube_map_by_area"]) == 1
-        ),
-        "models_cube_by_area_multiple": sum(
-            1 for m in out["models"] if len(m["cube_map_by_area"]) > 1
-        ),
-        "models_cube_by_area_single_differs_from_file_rule": sum(
-            1
-            for m in out["models"]
-            if len(m["cube_map_by_area"]) == 1
-            and (m["cube_map_by_area"][0]["cube"] or {}).get("uid")
-            != (m["cube_map"] or {}).get("uid")
-        ),
-        "culling_boxes": len(out["culling"]["boxes"]),
-        "culling_groups": len(out["culling"]["groups"]),
-        "lights": len(out["lights"]),
-        "lights_with_flicker": sum(1 for x in out["lights"] if "flicker" in x),
-        "waypoints": len(out["waypoints"]["nodes"]) if out["waypoints"] else 0,
-        "stream_blocks": len(out["files"]["stream_blocks"]),
-        "sequence_actions": sum(1 for e in graph["edges"] if e["kind"] == "sequence_action"),
-        "tour_cuts": sum(len(t["cuts"]) for t in out["cameras"]["tours"]),
-        "models_hidden_by_pvs_root": sum(
-            1 for m in out["models"] if m["visible"] and not m["visible_effective"]
-        ),
-        "models_with_part_overrides": sum(1 for m in out["models"] if m["part_overrides"]),
-        "models": len(out["models"]),
-        "volumes": len(out["volumes"]),
-        "path_objects": len(out["path_objects"]),
-        "path_objects_linked": 0,
-        "path_objects_unbound": sum(1 for p in out["path_objects"] if not p["bound_at_run_time"]),
-        "conditions": kinds.get("condition", 0),
-        "actions": kinds.get("action", 0),
-        "use_triggers": kinds.get("use", 0),
-        "triggers": kinds.get("trigger", 0),
-        "edges": len(graph["edges"]),
-        "checkpoints": len(out["checkpoints"]),
-        "camera_tours": len(out["cameras"]["tours"]),
-        "movies": len(out["movies"]["actions"]),
-        "action_order_ties": sum(
-            1
-            for n in lv.level
-            if _kind(n) in ("condition", "action")
-            and len(set(c.p("siblingOrder", 0) for c in n.children if _is_action(c)))
-            < len([c for c in n.children if _is_action(c)])
-        ),
-        "references_resolved": lv.resolved,
-        "references_unresolved": len(lv.unresolved),
-    }
-    if nav and nav[0] is not None:
+    nav = _level_nav(out, extract_out, name, loose)
+    out["counts"] = (
+        _character_counts(lv, out)
+        | _model_counts(lv, out)
+        | _placement_counts(lv, out)
+        | _graph_counts(lv, out)
+    )
+    if nav:
         link_nav(out, nav[0], source=nav[1])
     return _frame.stamp_json(out)  # marker after `format` (true frame only)
 
