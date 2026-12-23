@@ -141,7 +141,7 @@ class _FakeWl:
     def __init__(self, rc):
         self.rc, self.calls = rc, []
 
-    def extract_all(self, naz, out, *extra):
+    def extract_all(self, naz, out, *extra, outcome=None):
         self.calls.append(("extract", naz, out, extra))
         return self.rc
 

@@ -356,7 +356,9 @@ def decode_model(
     decode that found fewer submeshes than the header lists (or could not pair
     its materials) has "submeshes" under `not_decoded`.  `status` (a dict the
     caller passes) receives the same facts for the run summary: "glb" (True /
-    False / None without --glb), "glb_reason", "color_not_decoded", "partial".
+    False / None without --glb), "glb_reason", "color_not_decoded", "partial";
+    and "not_written", only when an error kept an output from being written:
+    the names of those files.
     `stored_name`: the archive's spelling of a model written under a canonical
     name (--names canonical); it goes into the .model.json as "stored_name".
     An exception leaves with a note naming the model, its sizes, its byte order
@@ -639,6 +641,12 @@ def _pair_materials(header, hplan, mesh, order, status, log, out_path):
     return materials
 
 
+def _not_written(status, out_path, suffix):
+    """Note in `status` that an error kept the `suffix` file of a model from being
+    written (the run summary names it, and `extract` returns 1)."""
+    status.setdefault("not_written", []).append(out_path.with_suffix(suffix).name)
+
+
 def _sidecar_from_plan(header, stream, hplan, order, status, log, out_path):
     """The .model.json content of a header-decoded model, or None."""
     try:
@@ -662,6 +670,7 @@ def _sidecar_from_plan(header, stream, hplan, order, status, log, out_path):
             )
     except (TypeError, ValueError) as ex:
         meta = None
+        _not_written(status, out_path, ".model.json")
         log("      ! model meta %s: %s" % (out_path.stem, ex))
     return meta
 
@@ -700,6 +709,7 @@ def _sidecar_scanned(header, order, subs, status, log, out_path):
                 }
     except (TypeError, ValueError, struct.error) as ex:
         meta = None
+        _not_written(status, out_path, ".model.json")
         log("      ! model meta %s: %s" % (out_path.stem, ex))
     return meta
 
@@ -826,7 +836,7 @@ def _no_glb_reason(hplan, glb, attrs):
     return "not written"
 
 
-def _write_model_json(out_path, meta, stored_name, restored, log):
+def _write_model_json(out_path, meta, stored_name, restored, status, log):
     """<name>.model.json beside the OBJ."""
     if stored_name:
         meta["stored_name"] = stored_name
@@ -839,6 +849,7 @@ def _write_model_json(out_path, meta, stored_name, restored, log):
             _json.dump(meta, _f, indent=1)
             _f.write("\n")
     except (OSError, TypeError, ValueError) as ex:
+        _not_written(status, out_path, ".model.json")
         log("      ! model meta %s: %s" % (out_path.stem, ex))
 
 
@@ -898,10 +909,12 @@ def _decode_model(header, stream, out_path, tex_index, log, order, lod, status, 
         if not status["glb"]:
             # never silent: say in the sidecar why this model has no .glb
             status["glb"] = False
-            if status["glb_reason"] is None:
+            if status["glb_reason"] is None:  # by design
                 status["glb_reason"] = _no_glb_reason(hplan, glb, attrs)
+            else:
+                _not_written(status, out_path, ".glb")
             if meta is not None:
                 meta["glb"] = {"written": False, "reason": status["glb_reason"]}
     if meta is not None:
-        _write_model_json(out_path, meta, stored_name, mesh.restored, log)
+        _write_model_json(out_path, meta, stored_name, mesh.restored, status, log)
     return True

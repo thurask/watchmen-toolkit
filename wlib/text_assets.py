@@ -905,9 +905,11 @@ class TextWriter:
         return index
 
 
-def extract_text(naz, out_dir, log=print):
+def extract_text(naz, out_dir, log=print, failed=None):
     """Write only OUT_DIR/text/ from a game.naz (or a loose `files` tree):
-    reads the block header files, touches nothing else.  Returns the index."""
+    reads the block header files, touches nothing else.  Returns the index (None:
+    no text asset).  A block that does not read is logged and left out; its name
+    goes into the list `failed` when the caller passes one."""
     import naz_archive
 
     w = TextWriter(out_dir, log)
@@ -918,6 +920,8 @@ def extract_text(naz, out_dir, log=print):
             w.add_block(naz_archive.naz_read(naz, e), e.name[: -len("_h_z")])
         except Exception as ex:
             log("  ! %s: %s" % (e.name, ex))
+            if failed is not None:
+                failed.append(e.name)
     return w.write()
 
 
@@ -1517,7 +1521,11 @@ def main(argv):
         print("       text_assets.py meta EXTRACT_OUT OUT.json")
         return 0 if len(argv) > 1 and argv[1] in ("-h", "--help") else 2
     if argv[1] == "extract":
-        idx = extract_text(argv[2], argv[3])
+        failed = []
+        idx = extract_text(argv[2], argv[3], failed=failed)
+        if failed:
+            print("not read: %s" % ", ".join(failed))
+            return 1
         if idx is None:
             print("no text assets found in %s" % argv[2])
             return 1

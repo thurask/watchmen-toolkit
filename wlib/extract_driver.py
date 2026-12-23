@@ -87,6 +87,15 @@ def _kapow_json():
     return _kj
 
 
+#: the archive entries that are one half of a block or of a standalone pair
+_HALVES = frozenset(k + h for k in ("block", "texture", "modelres") for h in ("_h_z", "_s_z"))
+#: ExtractOptions field -> the environment variable apply_env hands it on in
+ENV_OPTIONS = {
+    "rig": "WATCHMEN_RIG",
+    "frame": "WATCHMEN_FRAME",
+    "names": "WATCHMEN_NAMES",
+    "json_floats": "WATCHMEN_JSON_FLOATS",
+}
 #: stream-only block files (Part 1 Prison) kept in memory at once by `extract`
 _STREAM_CACHE = 4
 #: extract: a block whose inflated assets (headers + streams) take at most this many
@@ -229,15 +238,11 @@ class ExtractOptions:
         """--rig, --frame, --names and --json-floats, for the modules that read
         them: $WATCHMEN_RIG (variant_glb.rig_mode), $WATCHMEN_FRAME (frame.mode),
         $WATCHMEN_NAMES (canonical_names.mode), $WATCHMEN_JSON_FLOATS
-        (f32json.mode).  An option not given leaves its variable as it is."""
-        if self.rig:
-            os.environ["WATCHMEN_RIG"] = self.rig
-        if self.frame:
-            os.environ["WATCHMEN_FRAME"] = self.frame
-        if self.names:
-            os.environ["WATCHMEN_NAMES"] = self.names
-        if self.json_floats:
-            os.environ["WATCHMEN_JSON_FLOATS"] = self.json_floats
+        (f32json.mode).  An option not given leaves its variable as it is; main
+        puts all four back when the run ends."""
+        for field, var in ENV_OPTIONS.items():
+            if getattr(self, field):
+                os.environ[var] = getattr(self, field)
 
     def load_glb(self):
         """With --glb: these options with `model_glb` set (rig_glb loaded); a
@@ -265,7 +270,9 @@ class BlockPlan:
     `stream_only`: the stream-only `.block_s_z` files (no header half) that the
     stream sets of another block's header name (Part 1 Prison: four rooms), read
     when a set first names them, the last `_STREAM_CACHE` of them kept;
-    `stream_used`: stream-set file path -> times read."""
+    `stream_used`: stream-set file path -> times read.
+    `failed`: the stems whose halves did not read or whose parse failed (fail);
+    the block pass leaves out those pass 1 put there."""
 
     def __init__(self, naz, log):
         self.naz = naz
@@ -273,8 +280,14 @@ class BlockPlan:
         self.blocks = {}
         self.stream_only = {}
         self.stream_used = {}
+        self.failed = []
         self._stream_cache = {}  # stream-only file -> bytes, most recently used last
         self._find = None
+
+    def fail(self, stem):
+        """Count block (or standalone pair) `stem` as failed, once."""
+        if stem not in self.failed:
+            self.failed.append(stem)
 
     def seal(self):
         """After pass 1: the stream-only files of the plan, and their lookup."""
@@ -308,6 +321,7 @@ class BlockPlan:
                 blob = self.half(self.stream_only[key], "s")
             except Exception as ex:
                 self.log("  ! %s: %s" % (key, ex))
+                self.fail(key.removesuffix("_s_z"))
                 return None
         self._stream_cache[key] = blob  # most recently used last
         while len(self._stream_cache) > _STREAM_CACHE:
@@ -349,8 +363,9 @@ class RunReport:
     raw_only: dict = dataclasses.field(default_factory=dict)
     # stream-set file -> assets whose stream came from it
     from_sets: dict = dataclasses.field(default_factory=dict)
-    # blocks whose halves did not read or whose parse failed
-    failed_blocks: list = dataclasses.field(default_factory=list)
+    # requested outputs an error kept from being written: model GLBs, .model.json
+    # files, a model that raised, the canonical-name map
+    failed_outputs: list = dataclasses.field(default_factory=list)
     n_assets: int = 0
     tex_repeats: int = 0
     mdl_repeats: int = 0
@@ -390,7 +405,6 @@ class ExtractRun:
         """Pass 1, archive order: files/, the standalone audio streams, and the
         block plan."""
         opts, log = self.opts, self.log
-        blocks = self.block_plan.blocks
         stats = self.report.stats
         console_audio, pc_audio = self.audio.console_audio, self.audio.pc_audio
         entries = list(naz_archive.naz_entries(opts.naz, warn=lambda m: log("  ! " + m)))
@@ -433,16 +447,16 @@ class ExtractRun:
                     data = naz_archive.naz_read(opts.naz, e)
                 except Exception as ex:
                     log("  ! %s: %s" % (e.name, ex))
+                    self._plan_half(e, failed=True)
                     continue
             if data is not None and opts.files:
                 p = extract_paths.safe(opts.out / "files", name_run.name(e.name))
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(data)
                 stats["files"] += 1
-            # pair block halves; defer processing until both are known
-            if low.endswith(".block_h_z") or low.endswith(".block_s_z"):
-                stem = e.name[: -len("_h_z")] if low.endswith("_h_z") else e.name[: -len("_s_z")]
-                blocks.setdefault(stem, {})["h" if low.endswith("_h_z") else "s"] = e
+            # pair block halves, and the halves of a standalone texture / model;
+            # defer processing until both are known
+            if self._plan_half(e):
                 continue
             # standalone audio (PC = Vorbis packet container; console handled after
             # the block pass so channel/rate metadata is available)
@@ -459,31 +473,40 @@ class ExtractRun:
                 except Exception as ex:
                     log("      ! audio %s: %s" % (e.name, ex))
                 continue
-            # standalone texture / model (paired _h_z + _s_z handled via the block dict
-            # path above only for *.block_*; helper textures use *.texture_h_z etc.)
-            if low.endswith(".texture_h_z") or low.endswith(".modelres_h_z"):
-                blocks.setdefault(e.name[: -len("_h_z")], {})["h"] = e
-                blocks[e.name[: -len("_h_z")]]["standalone"] = True
-                continue
-            if low.endswith(".texture_s_z") or low.endswith(".modelres_s_z"):
-                blocks.setdefault(e.name[: -len("_s_z")], {})["s"] = e
-                blocks[e.name[: -len("_s_z")]]["standalone"] = True
-                continue
         data = None  # pass 1 keeps no entry's bytes
         self.platform = run_platform
         self.name_run, self.names, self.text_writer = name_run, names, text_writer
         self.block_plan.seal()
         self.model_jobs = ModelSpool(opts.out)
 
+    def _plan_half(self, e, failed=False):
+        """Plan archive entry `e` when it is one half of a block (`.block_h_z` /
+        `.block_s_z`) or of a standalone texture / model; False for any other
+        entry.  `failed`: pass 1 could not read it, so its block counts as failed
+        and is left out of the block pass (one half alone is no block)."""
+        low = e.name.lower()
+        kind = low.rsplit(".", 1)[-1]
+        if kind not in _HALVES:
+            return False
+        stem = e.name[: -len("_h_z")]
+        hs = self.block_plan.blocks.setdefault(stem, {})
+        hs[kind[-3]] = e
+        if not kind.startswith("block_"):
+            hs["standalone"] = True
+        if failed:
+            self.block_plan.fail(stem)
+        return True
+
     def blocks(self):
         """The block pass: every asset of every planned block, in a fixed order."""
         opts, rep = self.opts, self.report
+        unread = frozenset(self.block_plan.failed)  # pass 1 named the reason
         # blocks in a fixed order that does not depend on the letter case an archive
         # stores their paths in (OutputNames: the first copy names the output)
         for stem, hs in sorted(
             self.block_plan.blocks.items(), key=lambda kv: (kv[0].lower(), kv[0])
         ):
-            if "h" not in hs:
+            if "h" not in hs or stem in unread:
                 continue
             if hs.get("standalone"):
                 self._standalone(stem, hs)
@@ -503,7 +526,7 @@ class ExtractRun:
     def _standalone(self, stem, hs):
         """A standalone `.texture` / `.modelres` pair: carved now, or queued for
         the model pass."""
-        opts, log, rep = self.opts, self.log, self.report
+        opts, log = self.opts, self.log
         low = stem.lower()
         if hs.get("s") is None:
             return
@@ -511,7 +534,7 @@ class ExtractRun:
             header, stream = self.block_plan.half(hs, "h"), self.block_plan.half(hs, "s")
         except Exception as ex:
             log("  ! %s: %s" % (stem, ex))
-            rep.failed_blocks.append(stem)
+            self.block_plan.fail(stem)
             return
         # same registry as the block assets; the folder names a differing copy
         name, placed = extract_paths.standalone_output_name(self.names, stem, header, stream)
@@ -534,13 +557,13 @@ class ExtractRun:
         """The assets of one block pair, after a check pass that parses and
         inflates the whole block (what does not inflate is reported then, before
         any asset of the block is written); None when the block does not read."""
-        opts, log, rep, plan = self.opts, self.log, self.report, self.block_plan
+        opts, log, plan = self.opts, self.log, self.block_plan
         log("\nBLOCK %s" % stem)
         try:
             h_data, s_data = plan.half(hs, "h"), plan.half(hs, "s")
         except Exception as ex:
             log("  ! %s: %s" % (stem, ex))
-            rep.failed_blocks.append(stem)
+            plan.fail(stem)
             return None
         if self.text_writer is not None:  # text assets, all six language slots
             try:
@@ -566,7 +589,7 @@ class ExtractRun:
                         _kept = None  # too big: the asset pass parses it again
         except Exception as ex:
             log("  ! parse failed: %s" % ex)
-            rep.failed_blocks.append(stem)
+            plan.fail(stem)
             return None
         # the assets one at a time (the same parse; its reports were logged above)
         if _kept is not None:
@@ -786,7 +809,7 @@ class ExtractRun:
             pass  # an empty stream record: decode_model names it with the reason
         elif placed != "repeat":
             if stream is None:
-                why = "header only" + ("" if e.stream_note else ", not in any stream set")
+                why = "header only, " + (e.stream_note or "not in any stream set")
             else:
                 why = "its stream record is empty (0 bytes)"
             no_stream[name] = (cls, why)
@@ -1122,10 +1145,12 @@ class ExtractRun:
                         col_none.append(_mn)
                     if _st.get("partial"):
                         mdl_partial.append(_mn)
+                    rep.failed_outputs += _st.get("not_written", ())
                 else:
                     mdl_none.append(out_path.name[: -len(".obj")])
             except Exception as ex:
                 mdl_none.append(out_path.name[: -len(".obj")])
+                rep.failed_outputs.append(out_path.name[: -len(".obj")])
                 log("      ! model %s: %s" % (out_path.name, ex))
         model_mesh.set_console_platform(_platform_before)
         rep.mdl_none, rep.glb_yes, rep.glb_none = mdl_none, glb_yes, glb_none
@@ -1183,11 +1208,15 @@ class ExtractRun:
 
     def summary(self):
         """The closing summary, and `_canonical_names.json`.  Returns 1 when a block
-        could not be read or parsed (its assets are missing), else 0."""
+        could not be read or parsed (its assets are missing) or a requested output
+        could not be written (RunReport.failed_outputs), else 0."""
         opts, log, rep = self.opts, self.log, self.report
         blocks, model_jobs = self.block_plan.blocks, self.model_jobs
         names, name_run = self.names, self.name_run
-        stats, n_assets, failed_blocks = rep.stats, rep.n_assets, rep.failed_blocks
+        stats, n_assets, failed_blocks = rep.stats, rep.n_assets, self.block_plan.failed
+        failed_outputs = rep.failed_outputs
+        if opts.glb and opts.model_glb is None:  # load_glb said why
+            failed_outputs.append("model GLBs (rig_glb not importable)")
         tex_repeats, misc, raw_only = rep.tex_repeats, rep.misc, rep.raw_only
         mdl_none, glb_yes, glb_none = rep.mdl_none, rep.glb_yes, rep.glb_none
         col_none, mdl_partial = rep.col_none, rep.mdl_partial
@@ -1282,6 +1311,7 @@ class ExtractRun:
             name_run.write(opts.out)
         except OSError as ex:
             log("  ! %s: %s" % (extract_paths.names_module().RUN_FILE, ex))
+            failed_outputs.append(extract_paths.names_module().RUN_FILE)
         if name_run.renamed:
             log(
                 "  names       : %d written under their canonical spelling (--names stored keeps"
@@ -1295,8 +1325,12 @@ class ExtractRun:
                 "  ! blocks    : %d not extracted (reason logged above; exit code 1): %s"
                 % (len(failed_blocks), ", ".join(failed_blocks))
             )
-            return 1
-        return 0
+        if failed_outputs:
+            log(
+                "  ! outputs   : %d not written (reason logged above; exit code 1): %s"
+                % (len(failed_outputs), ", ".join(failed_outputs))
+            )
+        return 1 if failed_blocks or failed_outputs else 0
 
     def run(self):
         """All passes in order -> the exit code (summary)."""
@@ -1321,9 +1355,13 @@ class ExtractRun:
             self.model_jobs.close()
 
 
-def main(argv):
+def main(argv, outcome=None):
     """`extract`: see --help.  The run's name record (canonical_names.Run) is
-    closed however the extraction ends."""
+    closed, and the variables apply_env sets are put back, however the extraction
+    ends.  `outcome`: a dict that gets the blocks that failed ("failed_blocks") and
+    the outputs that could not be written ("failed_outputs"), which the exit code
+    does not tell apart."""
+    env = {k: os.environ.get(k) for k in ENV_OPTIONS.values()}
     try:
         a = _parser().parse_args(argv)
         if not a.naz.exists():
@@ -1334,9 +1372,19 @@ def main(argv):
         if a.glb and a.no_models:
             print("note: --glb requires model decoding; overriding --no-models", file=sys.stderr)
         opts = opts.load_glb()
-        return ExtractRun(opts, extract_log.extract_logger(opts.quiet)).run()
+        run = ExtractRun(opts, extract_log.extract_logger(opts.quiet))
+        rc = run.run()
+        if outcome is not None:
+            outcome["failed_blocks"] = list(run.block_plan.failed)
+            outcome["failed_outputs"] = list(run.report.failed_outputs)
+        return rc
     finally:
         extract_paths.names_module().end()
+        for k, v in env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def _parser():

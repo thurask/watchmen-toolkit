@@ -120,13 +120,14 @@ def test_extract_parser_has_the_option_too(monkeypatch, tmp_path, capsys):
     with pytest.raises(SystemExit):
         extract_driver.main(["--help"])
     assert "--frame {true,mirrored}" in capsys.readouterr().out
-    naz = tmp_path / "empty.naz"
-    naz.write_bytes(b"")
-    try:
-        extract_driver.main([str(naz), "-o", str(tmp_path / "o"), "--frame", "mirrored", "--quiet"])
-    except Exception:
-        pass  # not an archive: only the option handling is of interest
-    assert os.environ["WATCHMEN_FRAME"] == "mirrored"
+    seen = []
+    monkeypatch.setattr(
+        extract_driver.ExtractRun, "run", lambda self: seen.append(frame.mode()) or 0
+    )
+    args = [str(tmp_path), "-o", str(tmp_path / "o"), "--frame", "mirrored", "--quiet"]
+    assert extract_driver.main(args) == 0
+    assert seen == ["mirrored"]
+    assert os.environ["WATCHMEN_FRAME"] == "true"  # put back after the run
 
 
 # ---------------------------------------------------------------- the maths

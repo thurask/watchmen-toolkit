@@ -424,9 +424,9 @@ def test_extract_gives_three_archives_the_same_paths(tmp_path, writers, capsys):
 
 
 def test_extract_names_stored_keeps_each_archives_spelling(tmp_path, writers, monkeypatch, capsys):
-    monkeypatch.setenv("WATCHMEN_NAMES", "canonical")  # --names overrides, and is restored
+    monkeypatch.setenv("WATCHMEN_NAMES", "canonical")  # --names overrides it for the run
     outs = [_extract(tmp_path, k, "--names", "stored") for k in range(3)]
-    assert os.environ["WATCHMEN_NAMES"] == "stored"
+    assert os.environ["WATCHMEN_NAMES"] == "canonical"
     log = capsys.readouterr().out
     pc, ps3, x360 = [_paths(o) for o in outs]
     assert "extracted/art/props/common/garbage/textures/garbagepile_01.bmp" in pc

@@ -216,6 +216,9 @@
    "color_not_decoded": false,
    "glb": false,
    "glb_reason": "vertex attributes not decoded: mesh_vertex_attributes fails here",
+   "not_written": [
+    "m.model.glb"
+   ],
    "partial": null
   }
  },
@@ -263,6 +266,9 @@
    "color_not_decoded": false,
    "glb": false,
    "glb_reason": "the GLB writer failed: build_rigged_glb fails here",
+   "not_written": [
+    "m.model.glb"
+   ],
    "partial": null
   }
  },

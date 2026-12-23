@@ -312,8 +312,9 @@ Exit codes
   0 done; 1 an unknown command, or a failure the command reports itself (`ragdoll`
   on a model without joints, `scriptdb` on a file it does not consume exactly,
   `navmeta` / `particlemeta` when a file fails, `extract` / `all` when a block cannot
-  be read or parsed); 2 bad arguments or options, a missing / unreadable input or
-  data table, a Python older than 3.13;
+  be read or parsed or a model GLB, .model.json or the name map cannot be written,
+  `text` when a block cannot be read); 2 bad arguments or options, a missing /
+  unreadable input or data table, a Python older than 3.13;
   3 `fragment` wrote a JSON that is not lossless; 130 interrupted.
   Set WATCHMEN_DEBUG=1 to see the traceback of an error before its one-line message.
 
@@ -962,8 +963,12 @@ def main(argv):
     elif cmd == "all":
         naz, out = args[0], args[1]
         print("[1/3] extract %s -> %s" % (naz, out))
-        rc = wl.extract_all(naz, out, *args[2:])
-        if rc:
+        outcome = {}
+        extract_rc = rc = wl.extract_all(naz, out, *args[2:], outcome=outcome)
+        if rc == 1 and outcome.get("failed_outputs") and not outcome.get("failed_blocks"):
+            # every asset was read: binds and characters have their input
+            print("note: the extract step could not write every output; going on (exit code 1)")
+        elif rc:
             print(
                 "error: the extract step failed (exit code %d); binds and characters not run" % rc
             )
@@ -976,7 +981,7 @@ def main(argv):
         print("[3/3] character glbs -> %s (the `characters` export)" % chars)
         rc = run_characters(out, chars, naz, jiggle_model)
         print("done.")
-        return rc
+        return rc or extract_rc
 
     elif cmd == "characters":
         exout, outdir = args[0], args[1]
@@ -1047,7 +1052,16 @@ def main(argv):
     elif cmd == "text":
         import text_assets
 
-        if text_assets.extract_text(args[0], args[1]) is None:
+        failed = []
+        index = text_assets.extract_text(args[0], args[1], failed=failed)
+        if failed:
+            print(
+                "error: %d block(s) not read, their texts are missing: %s"
+                % (len(failed), ", ".join(failed)),
+                file=sys.stderr,
+            )
+            return 1
+        if index is None:
             print("error: no text assets found in %s" % args[0], file=sys.stderr)
             return 2
 
