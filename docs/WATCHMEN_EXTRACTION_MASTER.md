@@ -589,6 +589,10 @@ are byte-identical to PC; the other 259 differ only in genuine per-build values
   keeps `.xma`; `.wav` is written only when `--vgmstream-cli` is given;
   `--keep-xma` additionally keeps the PS3 `.mp3` beside the decoded `.wav`
   (threaded through `decode_sfx_console` / `decode_console_audio`).
+  vgmstream writes into a temporary folder; the `.wav` is put in place only when
+  the exit code is 0 and the file opens as a WAV with frames, within
+  `VGMSTREAM_TIMEOUT`. `_emit_audio` returns the file it chose, and the sidecars
+  take the name and the decoded length from that.
 - Verified: menu48 decodes on both consoles to the same 3:33 track (X360 XMA
   2ch/48k, PS3 MP3 2ch/48k, healthy RMS at 10/50/90 %); mainmenu SFX 6/6 on both
   consoles (durations/rates match X360↔PS3; the one odd rain_R 9.7s vs L 37.6s

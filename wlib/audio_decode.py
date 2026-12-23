@@ -434,8 +434,64 @@ def _xma2_riff(data, ch, rate, nsamp):
     )
 
 
+#: longest time one vgmstream-cli conversion may take, in seconds
+VGMSTREAM_TIMEOUT = 300
+
+
+def _wav_frames(path):
+    """(sample frames, rate) of a .wav; None when it does not open as one or holds
+    no frame."""
+    try:
+        with wave.open(str(path), "rb") as w:
+            n, rate = w.getnframes(), w.getframerate()
+    except (wave.Error, OSError, EOFError):
+        return None
+    return (n, rate) if n > 0 and rate > 0 else None
+
+
+def _vgmstream(cli, container, ext, wav):
+    """Convert `container` to `wav` with vgmstream-cli -> None, or why it failed.
+    The decoder writes into a temporary folder beside `wav`; `wav` is replaced
+    only by a finished file: exit code 0, and a WAV with sample frames."""
+    import subprocess
+    import tempfile
+
+    with tempfile.TemporaryDirectory(
+        prefix=".vgm_", dir=str(wav.parent), ignore_cleanup_errors=True
+    ) as td:
+        src, tmp = os.path.join(td, "in" + ext), os.path.join(td, "out.wav")
+        with open(src, "wb") as fh:
+            fh.write(container)
+        try:
+            pr = subprocess.run(
+                [str(cli), "-o", tmp, src],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL,
+                timeout=VGMSTREAM_TIMEOUT,
+            )
+        except subprocess.TimeoutExpired:
+            return "stopped after %g s" % VGMSTREAM_TIMEOUT
+        except OSError as ex:
+            return "it does not start: %s" % ex
+        if pr.returncode != 0:
+            return "rc=%s" % pr.returncode
+        if not os.path.exists(tmp):
+            return "rc=0, no file written"
+        if _wav_frames(tmp) is None:
+            return "rc=0, but its file is not a WAV with sample frames"
+        try:
+            os.replace(tmp, wav)
+        except OSError as ex:
+            return "its .wav could not be moved into place: %s" % ex
+    return None
+
+
 def _emit_audio(container, ext, name, out_dir, vgmstream_cli, log, tag, keep_container=False):
     """Write an audio container; convert to .wav via vgmstream-cli if provided.
+    Returns the path of the file that holds the audio of this run: the .wav, or
+    the container when no conversion was asked for or it failed (_vgmstream; a
+    .wav of an earlier run then stays on disk and a WARNING names it).
     keep_container=True also writes the raw container (.xma/.mp3) alongside the
     .wav -- valid XMA2/MP3 that any working decoder can re-convert (see MASTER
     §14: short X360 XMA2 fails in current vgmstream/ffmpeg but the data is good).
@@ -445,45 +501,27 @@ def _emit_audio(container, ext, name, out_dir, vgmstream_cli, log, tag, keep_con
     given.  --keep-xma still forces keeping PS3 .mp3 containers too."""
     keep_container = keep_container or ext == ".xma"
     base = extract_paths.safe(out_dir, name)
-
-    def _keep():
-        outp = base.with_suffix(base.suffix + ext)
-        outp.parent.mkdir(parents=True, exist_ok=True)
-        outp.write_bytes(container)
-        return outp
-
+    outp = base.with_suffix(base.suffix + ext)
+    outp.parent.mkdir(parents=True, exist_ok=True)
+    short = name.split("/")[-1]
     if vgmstream_cli:
-        import subprocess
-        import tempfile
-        import os as _os
-
         wav = base.with_suffix(base.suffix + ".wav")
-        wav.parent.mkdir(parents=True, exist_ok=True)
-        tf = tempfile.NamedTemporaryFile(suffix=ext, delete=False)
-        try:
-            try:
-                tf.write(container)
-            finally:
-                tf.close()  # also when the write fails: an open file cannot be unlinked on Windows
-            pr = subprocess.run(
-                [str(vgmstream_cli), "-o", str(wav), tf.name],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                stdin=subprocess.DEVNULL,
+        why = _vgmstream(vgmstream_cli, container, ext, wav)
+        if why is None:
+            if keep_container:
+                outp.write_bytes(container)
+            kept = " +%s" % outp.name if keep_container else ""
+            log("      %s %s -> %s%s" % (tag, short, wav.name, kept))
+            return wav
+        log("      ! vgmstream failed on %s (%s); writing %s" % (name, why, ext))
+        if wav.exists():
+            log(
+                "      WARNING: %s: %s is left from an earlier run; this run's audio is in %s"
+                % (name, wav.name, outp.name)
             )
-            if pr.returncode == 0 and wav.exists():
-                kept = " +%s" % _keep().name if keep_container else ""
-                log("      %s %s -> %s%s" % (tag, name.split("/")[-1], wav.name, kept))
-                return True
-            log("      ! vgmstream failed on %s (rc=%s); writing %s" % (name, pr.returncode, ext))
-        finally:
-            try:
-                _os.unlink(tf.name)
-            except OSError:
-                pass
-    outp = _keep()
-    log("      %s %s -> %s" % (tag, name.split("/")[-1], outp.name))
-    return True
+    outp.write_bytes(container)
+    log("      %s %s -> %s" % (tag, short, outp.name))
+    return outp
 
 
 def decode_sfx_console(header, order, name, out_dir, vgmstream_cli, log, keep_container=False):
@@ -502,19 +540,13 @@ def decode_sfx_console(header, order, name, out_dir, vgmstream_cli, log, keep_co
     except (struct.error, IndexError, ValueError):
         info = None
 
-    def done(ok, ext, rec):
-        if not ok:
-            return False
-        wav = vgmstream_cli and extract_paths.safe(out_dir, name + ".wav").exists()
+    def done(path, rec):
         rec.pop("_pe", None)
-        rec["file"] = extract_paths.out_rel(out_dir, name + (".wav" if wav else ext))
-        if wav:
-            try:
-                with wave.open(str(extract_paths.safe(out_dir, name + ".wav")), "rb") as w:
-                    rec["decoded_samples"] = w.getnframes()
-                    rec["decoded_duration_s"] = round(w.getnframes() / float(w.getframerate()), 4)
-            except (wave.Error, OSError, EOFError, ZeroDivisionError):
-                pass
+        rec["file"] = extract_paths.out_rel(out_dir, name + path.suffix)
+        got = _wav_frames(path) if path.suffix == ".wav" else None
+        if got:
+            rec["decoded_samples"] = got[0]
+            rec["decoded_duration_s"] = round(got[0] / float(got[1]), 4)
         if not rec.get("duration_s"):
             rec["duration_s"], rec["duration_source"] = None, "none"
             log(
@@ -529,7 +561,7 @@ def decode_sfx_console(header, order, name, out_dir, vgmstream_cli, log, keep_co
         if info["codec"] == "xma2" and n and n % 2048 == 0 and len(data) == n:
             rate = info["rate"] if 8000 <= info["rate"] <= 96000 else 44100
             ns = info["samples"] or sound_header.xma_frame_count(data) * 512
-            ok = _emit_audio(
+            path = _emit_audio(
                 _xma2_riff(data, info["channels"], rate, ns),
                 ".xma",
                 name,
@@ -539,17 +571,17 @@ def decode_sfx_console(header, order, name, out_dir, vgmstream_cli, log, keep_co
                 "XMA-SFX",
                 keep_container,
             )
-            return done(ok, ".xma", info)
+            return done(path, info)
         if info["codec"] == "mp3" and len(data) == n:
             if not info["mp3_clean"]:
                 log(
                     "      WARNING: sfx %s: MP3 data is not whole frames (%d frames walked); written as stored"
                     % (name, info["mp3_frames"])
                 )
-            ok = _emit_audio(
+            path = _emit_audio(
                 data, ".mp3", name, out_dir, vgmstream_cli, log, "MP3-SFX", keep_container
             )
-            return done(ok, ".mp3", info)
+            return done(path, info)
     # not a layout sfx_info reads: the fallback scan (no header facts are known)
     pe = kapow_block.propbag_end(header, order)
     if pe + 30 > len(header):
@@ -569,7 +601,7 @@ def decode_sfx_console(header, order, name, out_dir, vgmstream_cli, log, keep_co
             "      WARNING: sfx %s: sound header not recognised; XMA2 packets cut by the fallback scan"
             % name
         )
-        ok = _emit_audio(
+        path = _emit_audio(
             _xma2_riff(data, ch, rate, ns),
             ".xma",
             name,
@@ -579,7 +611,7 @@ def decode_sfx_console(header, order, name, out_dir, vgmstream_cli, log, keep_co
             "XMA-SFX",
             keep_container,
         )
-        return done(ok, ".xma", dict(unknown, codec="xma2"))
+        return done(path, dict(unknown, codec="xma2"))
     for i in range(pe, min(len(header) - 4, pe + 256)):
         if header[i] == 0xFF and (header[i + 1] & 0xE0) == 0xE0:
             best = None
@@ -606,10 +638,10 @@ def decode_sfx_console(header, order, name, out_dir, vgmstream_cli, log, keep_co
                 duration_s=round(fs["samples"] / float(fs["rate"]), 4),
                 duration_source="frame_count",
             )
-            ok = _emit_audio(
+            path = _emit_audio(
                 data, ".mp3", name, out_dir, vgmstream_cli, log, "MP3-SFX", keep_container
             )
-            return done(ok, ".mp3", rec)
+            return done(path, rec)
     return False
 
 
@@ -652,22 +684,13 @@ def decode_console_audio(
                     dt.get("samples") or (sound_header.xma_frame_count(data) * 512), 0xFFFFFFFF
                 )
                 container, ext = _xma2_riff(data, tch, trate, ns), ".xma"
-            _emit_audio(
+            path = _emit_audio(
                 container, ext, tname, out_dir, vgmstream_cli, log, codec.upper(), keep_container
             )
             out.append(
                 dict(
                     index=k,
-                    file=extract_paths.out_rel(
-                        out_dir,
-                        tname
-                        + (
-                            ".wav"
-                            if vgmstream_cli
-                            and extract_paths.safe(out_dir, tname + ".wav").exists()
-                            else ext
-                        ),
-                    ),
+                    file=extract_paths.out_rel(out_dir, tname + path.suffix),
                     label=lab,
                     channels=tch,
                     rate=trate,
@@ -691,24 +714,16 @@ def decode_console_audio(
     else:
         nsamp = min(samples or (sound_header.xma_frame_count(data) * 512), 0xFFFFFFFF)
         container, ext = _xma2_riff(data, ch or 2, rate or 48000, nsamp), ".xma"
-    ok = _emit_audio(
+    path = _emit_audio(
         container, ext, name, out_dir, vgmstream_cli, log, codec.upper(), keep_container
     )
-    if not (ok and tracks):
-        return ok
+    if not tracks:
+        return True
     ns = samples or (None if codec == "mp3" else nsamp)
     return [
         dict(
             index=0,
-            file=extract_paths.out_rel(
-                out_dir,
-                name
-                + (
-                    ".wav"
-                    if vgmstream_cli and extract_paths.safe(out_dir, name + ".wav").exists()
-                    else ext
-                ),
-            ),
+            file=extract_paths.out_rel(out_dir, name + path.suffix),
             label=None,
             channels=ch,
             rate=rate,
