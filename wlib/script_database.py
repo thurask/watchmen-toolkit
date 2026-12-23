@@ -271,13 +271,13 @@ def main(argv=None):
     finds = []
     while "--find" in argv:
         i = argv.index("--find")
-        if i + 1 >= len(argv):
-            print("--find needs a hash or a name", file=sys.stderr)
-            return 2
         j = i + 1
         while j < len(argv) and not argv[j].startswith("--"):
             finds.append(argv[j])
             j += 1
+        if j == i + 1:
+            print("--find needs a hash or a name", file=sys.stderr)
+            return 2
         del argv[i:j]
     if not argv or argv[0] in ("-h", "--help"):
         print(main.__doc__)

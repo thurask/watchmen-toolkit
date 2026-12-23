@@ -93,8 +93,9 @@ except ImportError:  # run as a script from another directory
 
 FRAME_TRUE = bil.FRAME_TRUE
 META_NAME = "anim_meta.json"
-#: markers this script adds to the scene (removed again by a later placement)
-MARKER_PREFIX = "pair "
+#: markers this script adds to the scene (removed again by a later placement):
+#: plan event -> marker name
+MARKER_NAMES = {k: "pair " + k for k in ("goto", "anchored", "release")}
 
 
 class PairError(Exception):
@@ -548,6 +549,15 @@ def build_plan(pair, master, partner, fps, frame_start=1, phases=False):
     }
 
 
+def replace_markers(markers, events):
+    """Put the plan's `events` [(event, frame)] into the scene's `markers`, in place of
+    those of an earlier placement (the three MARKER_NAMES); every other marker stays."""
+    for m in [m for m in markers if m.name in MARKER_NAMES.values()]:
+        markers.remove(m)
+    for event, frame in events:
+        markers.new(MARKER_NAMES[event], frame=int(round(frame)))
+
+
 def to_blender(loc, quat):
     """glTF (translation, xyzw) -> Blender (location, wxyz)."""
     return bil.gltf_to_blender(loc, quat)
@@ -833,10 +843,7 @@ def place_pair(
         shutil.rmtree(tmpdir, ignore_errors=True)
     scene.frame_start = plan["frame_start"]
     scene.frame_end = int(math.ceil(plan["frame_end"] - 1e-9))
-    for m in [m for m in scene.timeline_markers if m.name.startswith(MARKER_PREFIX)]:
-        scene.timeline_markers.remove(m)
-    for name, f in plan["markers"]:
-        scene.timeline_markers.new(MARKER_PREFIX + name, frame=int(round(f)))
+    replace_markers(scene.timeline_markers, plan["markers"])
     scene.frame_set(plan["frame_start"])
     summary = {
         "pair": idx,
