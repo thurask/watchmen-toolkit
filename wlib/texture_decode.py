@@ -63,17 +63,20 @@ def decode_dxt_base(data, w, h, fmt):
     decoder; DXT3 = explicit 4-bit alpha, DXT5 = interpolated alpha), or None."""
     bb = 8 if fmt == "DXT1" else 16
     base = base_mip_bytes(w, h, bb)
-    if w % 4 or h % 4 or len(data) < base:
+    if len(data) < base:
         return None
+    # whole blocks are stored: decoded as such, then cut to the layer's size
+    dds = make_dds((w + 3) & ~3, (h + 3) & ~3, 1, fmt)
     try:
-        im = Image.open(io.BytesIO(make_dds(w, h, 1, fmt) + data[:base]))
+        im = Image.open(io.BytesIO(dds + data[:base]))
         im.load()
-        return np.array(im.convert("RGBA"))
+        return np.array(im.convert("RGBA"))[:h, :w]
     except (OSError, ValueError, EOFError):  # Pillow refuses the data
         return None
 
 
 def _bc4_channel(blocks8, w, h):
+    """One BC4 channel, (h, w) uint8; the block grid is cut to the layer's size."""
     n = blocks8.shape[0]
     e0 = blocks8[:, 0].astype(np.int32)
     e1 = blocks8[:, 1].astype(np.int32)
@@ -97,15 +100,14 @@ def _bc4_channel(blocks8, w, h):
     for j in range(16):
         idx[:, j] = ((bits >> np.uint64(3 * j)) & np.uint64(7)).astype(np.intp)
     vals = np.take_along_axis(pal, idx, axis=1)
-    bw, bh = w // 4, h // 4
-    return np.clip(vals.reshape(bh, bw, 4, 4).transpose(0, 2, 1, 3).reshape(h, w), 0, 255).astype(
-        np.uint8
-    )
+    bw, bh = (w + 3) // 4, (h + 3) // 4
+    img = vals.reshape(bh, bw, 4, 4).transpose(0, 2, 1, 3).reshape(bh * 4, bw * 4)[:h, :w]
+    return np.clip(img, 0, 255).astype(np.uint8)
 
 
 def decode_bc5_base(data, w, h):
     base = base_mip_bytes(w, h, 16)
-    if len(data) < base or w % 4 or h % 4:
+    if len(data) < base:
         return None
     blk = np.frombuffer(data[:base], np.uint8).reshape(-1, 16)
     return _bc4_channel(blk[:, 0:8], w, h), _bc4_channel(blk[:, 8:16], w, h)

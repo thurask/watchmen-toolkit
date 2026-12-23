@@ -350,9 +350,13 @@ def _carve_texture(stream, header, out_dir, log):
                 lb = texture_decode.unpad_linear(lb, en, w, h)
             img = texture_decode.decode_one_layer(lb, en, w, h)
             off += c
-            if img is None:
-                continue
             lbl = texture_header.texture_layer_label(layers, j)
+            if img is None:
+                log(
+                    "      WARNING: texture %s: layer %s%d (%s, %s %dx%d) not decoded"
+                    % (out_dir.name, prefix, j, lbl, texture_header.TEX_FMT[en][0], w, h)
+                )
+                continue
             Image.fromarray(img).save(
                 out_dir
                 / ("%s%s_%s_%dx%d_%s.png" % (prefix, j, lbl, w, h, texture_header.TEX_FMT[en][0]))
