@@ -312,7 +312,7 @@ Exit codes
   0 done; 1 an unknown command, or a failure the command reports itself (`ragdoll`
   on a model without joints, `scriptdb` on a file it does not consume exactly,
   `navmeta` / `particlemeta` when a file fails, `extract` / `all` when a block cannot
-  be read or parsed or a model GLB, .model.json or the name map cannot be written,
+  be read or parsed or an output cannot be written (the log's last lines name it),
   `text` when a block cannot be read, `faces` when a head was written without one of
   its clips); 2 bad arguments or options, a missing /
   unreadable input or data table, a Python older than 3.13;

@@ -169,7 +169,9 @@ extract output (`characters`, `faces`, `charlibs`, `animmeta`, `fxmeta`,
   "Output"). The output folder is the second argument; `-o OUT` /
   `--out OUT`, the extractor's own spelling that `extract -h` lists, is
   taken as that argument (an output folder given both ways is an error).
-- `watchmen binds NAZ OUT_DIR` — engine-exact file-only skeleton binds.
+- `watchmen binds NAZ OUT_DIR` — engine-exact file-only skeleton binds. A bind
+  already in `OUT_DIR` is kept when it is the source's, built again when it is
+  damaged or another game part's.
 - `watchmen characters EXTRACT_OUT CHARS [NAZ]` — one GLB per character
   variant, `anim_meta.json` and `sound_meta.json` (resumable, see "Jiggle
   bones" for what a resumed run keeps).
@@ -384,12 +386,13 @@ options. When an option is given twice the last one counts.
   model could not be read or parsed. Nothing of that block is written to
   `extracted/`, also when only its stream half failed. `all` then stops before
   the binds.
-  `! outputs`: an error kept a model GLB (`--glb`), a `.model.json`, a whole
-  model or `_canonical_names.json` from being written. `all` then goes on to
-  binds and characters and returns 1 at the end. A model that gets no GLB by
-  design (`"glb"` in its `.model.json` says why) does not count.
-  Any other `!` or `WARNING:` line (a texture, a sound, an archive entry that is
-  no block) does not change the exit code.
+  `! outputs`: an error kept an output from being written: a texture, a sound, a
+  music stream, a model, its GLB (`--glb`) or `.model.json`, the JSON of an asset,
+  the text of a block, `text/`, `nav/` or one of its levels, `skeletons/`,
+  `_canonical_names.json`, or anything made from an archive entry that does not
+  read. `all` then goes on to binds and characters and returns 1 at the end. A
+  model that gets no GLB by design (`"glb"` in its `.model.json` says why) does
+  not count, and neither does content no decoder reads (a `WARNING:` line).
 - **Errors.** An `OSError`, `ValueError`, `struct.error` or `ImportError`
   (a disk that is full, a file that is not what its name says, a truncated
   asset, a data table that is missing) ends the run with one `error: ...`
@@ -1500,6 +1503,9 @@ What the test files pin:
   `test_resumed_export`: what a resumed `characters` / `faces` run writes
   again after a stopped or partial write, a damaged file, a removed or renamed
   clip and a failed jiggle.
+  `test_output_paths_and_lookups`: assets that would share an output path, binds
+  and navigation data of the wrong source, block textures of any size, clip names
+  stored twice, and the exit code after an output that was not written.
   `test_exit_status_and_strict_reads`: what `extract`, `all` and `text` return
   after a failed read or write, a block directory cut at every byte, archive
   entries cut short. `test_vgmstream_output`: which file a console sound is

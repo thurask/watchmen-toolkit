@@ -15,7 +15,10 @@ The game asks it for a velocity per agent; the bridge and what the script does w
 
 Both write `<Level>.nav.json` (`watchmen-nav/1`) and `<Level>.nav.glb` per level (module
 `wlib/nav_data.py`). In an extract output only `files/` and `extracted/` are searched
-(`nav_data.extract_trees`), and a definition is paired with the `.hpd` its database `Path` names.
+(`nav_data.extract_trees`), and a definition is paired with the `.hpd` its database `Path` names: first the ones whose whole
+`Path` ends a file's path, then, for a flattened tree, the file that shares the most trailing
+components, never one under another level's `Gameplay` folder and never one of two equally near ones
+(a WARNING names them).
 `extract` needs the `.hpd` under `files/`, so with `--no-files` it only finds those an earlier
 run wrote; an extract without path data gets no `nav/` folder. Part 1 on PC and Xbox Live ships
 its `.hpd` loose, beside the `derived_pc` / `derived_x360` folder: `extract` of a loose folder

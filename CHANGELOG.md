@@ -1,6 +1,45 @@
 # Changelog
 
-## Unreleased
+## 1.9.0 — 2026-12-23
+
+What `extract`, `text` and `faces` report, what a resumed export keeps, and lookups that could
+take the wrong file. The exports of the six shipped sets are the ones 1.7.0 and 1.8.0 write
+(compared with the 1.7.0 export; `_glb_options.json` now names each character's clip list).
+Exit code 1 now also means an output that could not be written: a script that calls the toolkit
+should look at it.
+
+**Outputs that were not written.**
+
+- **`extract` returns 1** for every output an error kept from being written, and names it in the
+  `! outputs` line: a texture, a sound, a music stream, the text of a block, `text/`, `nav/` or
+  one of its levels, `skeletons/`, the JSON of an asset, and an archive entry that is no block
+  half and does not read. Each had only its own `!` line.
+- **Two assets never share an output path.** A name that a variant already took (`x~b.bmp`), and
+  two names that are written alike (`a:b.bmp`, `a_b.bmp`), get a file of their own, with a WARNING.
+  So do two archive entries in `files/`.
+- **A copy without the stream** its first copy had no longer writes that asset's JSON again.
+- A texture or model whose block has no stream half in the archive says so; the note said "not in
+  any stream set".
+- **A DXT or BC5 layer** whose width or height is no multiple of 4 is decoded (its whole blocks,
+  cut to size); it was left out. A PC layer that does not decode is named in a WARNING.
+
+**Lookups.**
+
+- **Binds:** a bind on disk is compared with the skeleton of the source. A damaged one, or one of
+  another game part, is built again; one whose skeleton the source lacks stays on disk but is not
+  returned, so `required=` cannot be met by it. `binds` reads the archive on every run.
+- **Navigation data:** every definition whose database path matches a file exactly is paired first.
+  A file under another level's Gameplay folder is no candidate for the rest, and two equally near
+  files are a WARNING, not a guess.
+- **Clip names stored twice:** the animation table, `char` and `characters` take the same file
+  (`clip_index`): a body clip before a FACE pose, then the skeleton's folder order. `characters`
+  prints a WARNING. No body clip of the six sets is stored twice.
+
+**The next five functions are split, with no change to output** (radon, largest helper):
+`anim_meta._build` 93 → 11 (15), `text_assets.build` 84 → 7 (18), `rig_glb.build_rigged_glb`
+75 → 17 (19), `level_meta._build_level` 72 → 11 (22), `characters_export._parts_record` 21 → 16.
+
+Tests `test_output_paths_and_lookups.py`.
 
 **Resumed exports.** `characters` and `faces` write a GLB again in four cases where they kept it.
 A run into a new folder writes the same GLBs as before. Test `test_resumed_export.py`.

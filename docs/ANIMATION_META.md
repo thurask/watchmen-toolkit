@@ -761,6 +761,9 @@ classes      { class: { fragment, character_type, character_type_id,
 clips        { clip name: { file, duration_s, key_count, key_rate_hz,
                             frame_rate_scale, loop, game_pivot, interact,
                             events, weapon, speeds, used_by, pairs } }
+             -- a name stored in more than one folder is one entry, of the file
+                `clip_index` takes first (body before FACE, then path order): in
+                Part 2, 8 poses are in both BS2/FACE and EN1/FACE and the entry is BS2's
 pairs        [ pair ]
 face_format  "watchmen-face/2"          face { ... }       see "The face block"
 combat_format "watchmen-combat-meta/1"  combat { rules, combo_databases, character_defs,
