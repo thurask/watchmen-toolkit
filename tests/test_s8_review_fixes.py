@@ -107,6 +107,7 @@ def test_export_writes_and_jiggles_each_clip_at_its_stored_rate(export_env, rig,
         return 1, 0
 
     monkeypatch.setattr(ce, "bake_cache", bake_cache)
+    monkeypatch.setattr(ce, "clip_files", lambda key, e: {"RSH_COM_MOV_run_cycle": ""})
     got = []
     monkeypatch.setattr(vg, "write_glb", lambda parts, anims, *a, **k: got.append(anims))
     ce.export(str(ex), str(out), naz="none.naz", only="Heavy")

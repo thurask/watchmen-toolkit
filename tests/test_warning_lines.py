@@ -330,12 +330,14 @@ def test_a_failed_jiggle_is_a_warning_line(monkeypatch, capsys):
     run = types.SimpleNamespace(jiggle_model=None, meta=None, world=None)
     pal = np.zeros((2, 1, 3, 4), np.float32)
     anims = [("clip_a", pal, 30.0), ("clip_b", pal, 30.0)]
-    # the first clip of a skeleton fails: one line, the rest is not tried
-    assert ce._jiggle_anims(run, anims, [0, 1], 0, "bind.npz", "", False) == 0
+    # the bind pose fails too, so the whole skeleton does: one line, the rest is not tried
+    assert ce._jiggle_anims(run, anims, [0, 1], "bind.npz", "", False) == (["clip_a"], True)
     out = capsys.readouterr().out
     assert "jiggle: clip_a failed (ValueError: bad bind)" in out and "clip_b" not in out
     assert extract_log.is_warning_line(out)
-    # a later clip fails: one line per clip, the others still run
-    assert ce._jiggle_anims(run, anims, [0, 1], 1, "bind.npz", "", False) == 1
+    # the bind pose solves, the clips do not: one line per clip, each is tried
+    monkeypatch.setattr(ce, "_skeleton_jiggles", lambda run, bind, bones: True)
+    want = (["clip_a", "clip_b"], False)
+    assert ce._jiggle_anims(run, anims, [0, 1], "bind.npz", "", False) == want
     out = capsys.readouterr().out
     assert out.count("WARNING: jiggle:") == 2 and "clip_b not jiggled" in out

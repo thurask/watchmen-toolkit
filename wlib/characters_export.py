@@ -839,6 +839,52 @@ def newest_bake_time(cdir):
     return max(times) if times else None
 
 
+def clip_files(key, extract_out):
+    """{clip name: .animation path} of skeleton `key`: the clips the extract has now
+    (without the FACE poses).  A folder that cannot be listed raises, so that an
+    unreadable clip is not taken for a removed one."""
+    prefs = CLIP_PREFIX[key]
+    if _is_part1(extract_out):
+        prefs = CLIP_PREFIX_P1.get(key, prefs)
+    if isinstance(prefs, str):
+        prefs = (prefs,)
+
+    def failed(ex):
+        if not isinstance(ex, FileNotFoundError):  # a set need not have every prefix
+            raise ex
+
+    clips = {}
+    for pref in prefs:
+        animroot = os.path.join(extract_out, "extracted", "Animation", pref)
+        for dp, dn, fn in os.walk(animroot, onerror=failed):
+            dn.sort()  # result must not depend on the file system's listing order
+            if os.sep + "FACE" in dp or dp.endswith("FACE"):
+                continue
+            for f in sorted(fn):
+                if f.endswith(".animation"):
+                    clips[f.removesuffix(".animation").strip()] = os.path.join(dp, f)
+    return clips
+
+
+def clip_list_id(clips):
+    """The clip names `clips` as one string for the options record: count and sha1."""
+    import hashlib
+
+    names = sorted(clips)
+    return "%d %s" % (len(names), hashlib.sha1("\n".join(names).encode()).hexdigest())
+
+
+def stray_bakes(cdir, clips):
+    """File names of the raw bakes in cache folder `cdir` that are of no clip in `clips`:
+    left by a clip the extract no longer has."""
+    have = {nm + ".npz" for nm in clips}
+    return [
+        f
+        for f in sorted(os.path.basename(p) for p in glob.glob(os.path.join(cdir, "*.npz")))
+        if f not in have and not f.endswith(".tmp.npz")
+    ]
+
+
 def bake_cache(key, bind, extract_out, outdir, budget=None):
     """Bake every <prefix>_* clip for this skeleton into <outdir>/_bake/<key>/.
     Resumable (skips existing .npy).  Returns (done, remaining).
@@ -853,21 +899,7 @@ def bake_cache(key, bind, extract_out, outdir, budget=None):
     _B4 = np.tile(np.eye(4), (_NB, 1, 1))
     _B4[:, :3, :3] = bv["Rb"]
     _B4[:, :3, 3] = bv["tb"]
-    prefs = CLIP_PREFIX[key]
-    if _is_part1(extract_out):
-        prefs = CLIP_PREFIX_P1.get(key, prefs)
-    if isinstance(prefs, str):
-        prefs = (prefs,)
-    clips = {}
-    for pref in prefs:
-        animroot = os.path.join(extract_out, "extracted", "Animation", pref)
-        for dp, dn, fn in os.walk(animroot):
-            dn.sort()  # result must not depend on the file system's listing order
-            if os.sep + "FACE" in dp or dp.endswith("FACE"):
-                continue
-            for f in sorted(fn):
-                if f.endswith(".animation"):
-                    clips[f.removesuffix(".animation").strip()] = os.path.join(dp, f)
+    clips = clip_files(key, extract_out)
     cdir = os.path.join(outdir, "_bake", key)
     os.makedirs(cdir, exist_ok=True)
     import time
@@ -1125,15 +1157,18 @@ def _write_glb_options(root, files):
     os.replace(path + ".tmp", path)
 
 
-def glb_is_current(out, bakes=None, options=None, root=None):
-    """Does a resumed export skip `out`?  Yes when the file exists, is a
-    complete GLB (frame.glb_is_complete), is in the coordinate frame of this run (frame.mode()), is not older than `bakes`, the time
-    of the newest raw bake of its skeleton (newest_bake_time; None = not tested), and,
-    when `options` is given, was recorded in `root`/_glb_options.json as written with
-    exactly these options (writer_options; a GLB without a record is written again).  A
-    GLB written with the other --frame or other options is rewritten, so one folder
-    holds one set of options; a GLB older than a bake holds clips of a cache that has
-    been baked again since."""
+def glb_is_current(out, bakes=None, options=None, root=None, stray=()):
+    """Does a resumed export skip `out`? Yes when the file exists, is a complete GLB
+    (frame.glb_is_complete), is in the coordinate frame of this run (frame.mode()), is
+    not older than `bakes`, the time of the newest raw bake of its skeleton
+    (newest_bake_time; None = not tested), and, when `options` is given, was recorded
+    in `root`/_glb_options.json as written with exactly these options (writer_options;
+    a GLB without a record is written again). A GLB written with the other --frame or
+    other options is rewritten, so one folder holds one set of options; a GLB older
+    than a bake holds clips of a cache that has been baked again since.
+    `options` of a character GLB name its clip list ("clips", clip_list_id).  A record
+    without one is of a GLB that holds every raw bake its cache folder had: it passes
+    when that folder has no bake of a clip the extract lacks (`stray`, stray_bakes)."""
     import frame
 
     if not os.path.exists(out):
@@ -1151,6 +1186,8 @@ def glb_is_current(out, bakes=None, options=None, root=None):
         old = read_glb_options(root or os.path.dirname(out)).get(
             _rel(out, root or os.path.dirname(out))
         )
+        if old is not None and "clips" in options and "clips" not in old and not stray:
+            old = old | {"clips": options["clips"]}
         if old != options:
             if old is None:
                 why = "no record of its options"
@@ -1297,10 +1334,12 @@ def export(
     ragdoll=None,
 ):
     """Write <outdir>/<Char>/<Variant>.glb.  Resumable: an existing glb is kept when
-    glb_is_current says so -- same coordinate frame, not older than the newest raw bake
-    of its skeleton, and recorded in <outdir>/_glb_options.json as written with the
-    options of this run (characters_options); any other is written again.  Bakes are
-    cached.  budget: seconds of baking per skeleton per call.
+    glb_is_current says so -- a complete file, same coordinate frame, not older than the
+    newest raw bake of its skeleton, and recorded in <outdir>/_glb_options.json as
+    written with the options of this run (characters_options) and the clips the extract
+    has now; any other is written again.  A GLB with a clip whose jiggle failed is not
+    recorded, so the next run writes it again.  Bakes are cached.
+    budget: seconds of baking per skeleton per call.
     jiggle_model: 'solver' / 'pivot' / 'pinned' (None = jiggle_d6.DEFAULT_MODEL, 'solver';
     'pinned' reproduces the jiggle of 1.2.0 - 1.3.0).
     face_rule: "engine" (default; $WATCHMEN_FACE_RULE) = the face track of the
@@ -1441,29 +1480,40 @@ def _export_run(
                 continue
             cdir = os.path.join(outdir, "_bake", key)
             baked = newest_bake_time(cdir)
+            clips = clip_files(key, extract_out)
+            stray = stray_bakes(cdir, clips)
+            opts = run.opts | {"clips": clip_list_id(clips)}
             anims = None  # lazy-load once per key
             for vname, (k2, models) in sorted(vs.items()):
                 if k2 != key:
                     continue
                 out = os.path.join(outdir, cname, vname + ".glb")
-                if glb_is_current(out, baked, run.opts, outdir):
+                if glb_is_current(out, baked, opts, outdir, stray):
                     kept += 1
                     continue
                 char_lib.dropped_pieces(reset=True)
                 char_lib.dropped_palette_names(reset=True)
                 os.makedirs(os.path.dirname(out), exist_ok=True)
                 if anims is None:
-                    anims = _load_anims(run, cdir, key, bind)
+                    anims, failed = _load_anims(run, cdir, key, bind, clips)
                 _export_variant(run, cname, vname, key, models, bind, anims, out)
+                if failed:
+                    print(
+                        "  WARNING: %s/%s: %d clip(s) without jiggle; the GLB is not recorded"
+                        " as current, a rerun writes it again" % (cname, vname, len(failed))
+                    )
+                else:
+                    record_glb_options(out, outdir, opts)
     if kept:
         print("  kept %d existing GLB(s) written with these options" % kept)
     return pending
 
 
-def _load_anims(run, cdir, key, bind):
-    """[(clip, palette, fps)] of skeleton `key`: the raw bakes, jiggled (d6 jiggle,
-    capture-verified).  When a jiggle memo exists the palette is read from the memo
-    ONLY (the raw npz is opened just for dur/fps)."""
+def _load_anims(run, cdir, key, bind, clips):
+    """-> ([(clip, palette, fps)] of the clips `clips` of skeleton `key`, the names whose
+    jiggle failed): the raw bakes, jiggled (d6 jiggle, capture-verified), a failed one as
+    it was baked.  A failure of the whole skeleton leaves every clip as it was baked, the
+    ones with a memo too, so the result does not depend on what the memo holds."""
     import jiggle_d6
 
     jdir = jiggle_cache_dir(cdir, run.jiggle_model, run.world)  # disk memo (chunked runs)
@@ -1473,42 +1523,75 @@ def _load_anims(run, cdir, key, bind):
         memo = bool(jiggle_d6.jiggle_bones(_bz["names"]))
     if memo:
         os.makedirs(jdir, exist_ok=True)
-    anims, jig_todo, jn = _raw_anims(run, cdir, jdir, memo)
-    jn = _jiggle_anims(run, anims, jig_todo, jn, bind, jdir, memo)
+    for f in glob.glob(os.path.join(cdir, "*.tmp.npz")):
+        os.remove(f)  # torn write from a killed run
+    anims, jig_todo = _raw_anims(run, cdir, jdir, memo, clips)
+    failed, whole = _jiggle_anims(run, anims, jig_todo, bind, jdir, memo)
+    if whole:
+        anims, _ = _raw_anims(run, cdir, jdir, False, clips)
+        failed = [a[0] for a in anims]
+    jn = len(anims) - len(failed)
     if jn and memo:
         print("  jiggle_d6: %d clips [%s]" % (jn, key))
-    return anims
+    return anims, failed
 
 
-def _raw_anims(run, cdir, jdir, memo):
-    """-> (anims, the indices still to jiggle, the clips read from the memo)."""
+def _raw_anims(run, cdir, jdir, memo, clips):
+    """-> (anims, the indices still to jiggle).  Only the bakes of `clips` are read: the
+    folder can hold the bake of a clip the extract no longer has.  With `memo` a clip's
+    palette comes from its jiggle memo when that is current and usable."""
     from jiggle_d6 import cache_file
 
     anims = []
-    jn = 0
     jig_todo = []  # anim indices needing a jiggle attempt
-    for f in sorted(glob.glob(os.path.join(cdir, "*.npz"))):
-        if f.endswith(".tmp.npz"):
-            os.remove(f)  # torn write from a killed run
-            continue
-        nm = os.path.basename(f)[:-4]
-        d = np.load(f)
-        fps = bake_fps(d)  # header-exact, for every clip
+    for fn in sorted(nm + ".npz" for nm in clips):
+        f = os.path.join(cdir, fn)
+        nm = fn[:-4]
+        with np.load(f) as d:
+            pal, fps = d["pal"], bake_fps(d)  # header-exact, for every clip
         jf = os.path.join(jdir, cache_file(nm, run.jiggle_model, clip_loops(run.meta, nm)))
+        jp = None
         if memo and jiggle_memo_is_current(jf, f, nm, fps):
-            anims.append((nm, np.load(jf)["pal"], fps))
-            jn += 1
-        else:
-            anims.append((nm, d["pal"], fps))
-            jig_todo.append(len(anims) - 1)
-    return anims, jig_todo, jn
+            jp = _memo_palette(jf, pal.shape)
+        if jp is None:
+            jig_todo.append(len(anims))
+        anims.append((nm, pal if jp is None else jp, fps))
+    return anims, jig_todo
 
 
-def _jiggle_anims(run, anims, jig_todo, jn, bind, jdir, memo):
-    """Jiggle the clips `jig_todo` of `anims` in place (and into the memo); -> the
-    count of jiggled clips."""
+def _memo_palette(memo, shape):
+    """The palette of jiggle memo `memo`, or None when it has none of the raw bake's
+    `shape` (frames, bones, 3, 4): solved again."""
+    try:
+        with np.load(memo) as z:
+            pal = z["pal"]
+    except Exception:  # torn or foreign file, or no palette in it
+        return None
+    return pal if pal.shape == shape and pal.dtype.kind == "f" else None
+
+
+def _skeleton_jiggles(run, bind, bones):
+    """Does the jiggle solve this skeleton at all?  Tried on its bind pose held for eight
+    frames (a palette of identities; fewer than four are not solved), which depends on
+    the bind, the model and the PhysicsWorld values and on no clip."""
+    from jiggle_d6 import apply_jiggle
+
+    rest = np.tile(np.eye(3, 4, dtype=np.float32), (8, bones, 1, 1))
+    try:
+        apply_jiggle(rest, 30.0, bind, model=run.jiggle_model, loop=False, props=run.world)
+    except Exception:
+        return False
+    return True
+
+
+def _jiggle_anims(run, anims, jig_todo, bind, jdir, memo):
+    """Jiggle the clips `jig_todo` of `anims` in place (and into the memo) -> (the names
+    that failed, whether the whole skeleton does).  The first failure is told apart by
+    _skeleton_jiggles: when that fails too no other clip is tried, else each clip stands
+    for itself."""
     from jiggle_d6 import apply_jiggle, cache_file
 
+    failed = []
     # d6 jiggle in the character glbs (capture-verified)
     for i in jig_todo:
         nm, pal, fps = anims[i]
@@ -1522,21 +1605,21 @@ def _jiggle_anims(run, anims, jig_todo, jn, bind, jdir, memo):
                 props=run.world,
             )
         except Exception as ex:
-            if jn == 0:  # the first clip fails: the rest of this skeleton would too
+            if not failed and not _skeleton_jiggles(run, bind, pal.shape[1]):
                 print(
                     "  WARNING: jiggle: %s failed (%s: %s); no clip of this skeleton is jiggled"
                     % (nm, type(ex).__name__, ex)
                 )
-                break
+                return [nm], True
             print("  WARNING: jiggle: %s not jiggled (%s: %s)" % (nm, type(ex).__name__, ex))
+            failed.append(nm)
             continue
         if memo:
             jf = os.path.join(jdir, cache_file(nm, run.jiggle_model, clip_loops(run.meta, nm)))
             np.savez(jf + ".tmp.npz", pal=jp.astype(np.float32), fps=np.float32(fps))
             os.replace(jf + ".tmp.npz", jf)
         anims[i] = (nm, jp, fps)
-        jn += 1
-    return jn
+    return failed, False
 
 
 def _variant_models(run, vname, models):
@@ -1796,8 +1879,8 @@ def _not_decoded(cname, vname, parts, face, atts, alt_parts, outfit_parts, rwhy)
 
 def _export_variant(run, cname, vname, key, models, bind, anims, out):
     """One variant GLB: its models, head, outfits, textures, attachments, grips,
-    ragdoll helpers and what it does not carry, then the file and its options
-    record."""
+    ragdoll helpers and what it does not carry, then the file.  Its options record is
+    removed before the first file is replaced (the ragdoll sidecar)."""
     import variant_glb as vg
 
     bv = load_npz(bind)
@@ -1873,7 +1956,6 @@ def _export_variant(run, cname, vname, key, models, bind, anims, out):
         ),
         ragdoll=rag,
     )
-    record_glb_options(out, run.outdir, run.opts)
 
 
 def ragdoll_enabled(value=None):

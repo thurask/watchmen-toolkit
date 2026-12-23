@@ -446,6 +446,7 @@ def export_env(tmp_path, monkeypatch, rig):
         return 1, 0
 
     monkeypatch.setattr(ce, "bake_cache", bake_cache)
+    monkeypatch.setattr(ce, "clip_files", lambda key, e: {"clip_test": "clip_test.animation"})
     import char_lib
     import jiggle_d6
 

@@ -132,7 +132,8 @@ def harness(tmp_path, monkeypatch, rig):
         return 3, 0
 
     def apply_jiggle(pal, fps, bind, model=None, loop=False, props=None):
-        if np.allclose(pal, rig.palette * np.float32(2.0)) or bind == binds["nojig"]:
+        bad = pal.shape == rig.palette.shape and np.allclose(pal, rig.palette * np.float32(2.0))
+        if bad or bind == binds["nojig"]:
             raise ValueError("no jiggle here")
         return np.asarray(pal, np.float32) * np.float32(0.5)
 
@@ -194,6 +195,7 @@ def harness(tmp_path, monkeypatch, rig):
     p(ce, "animation_meta", rec("animation_meta", None))
     p(ce, "characters_options", rec("characters_options", fn=lambda *a: {"n": len(a)}))
     p(ce, "bake_cache", rec("bake_cache", fn=bake_cache))
+    p(ce, "clip_files", lambda key, e: dict.fromkeys(("clip_a", "clip_bad", "clip_c")))
     p(ce, "newest_bake_time", rec("newest_bake_time", 0.0))
     p(ce, "glb_is_current", rec("glb_is_current", fn=lambda out, *a: "Kept_A" in out))
     p(ce, "jiggle_memo_is_current", lambda memo, bake, clip, fps: os.path.exists(memo))
@@ -223,6 +225,7 @@ def harness(tmp_path, monkeypatch, rig):
     p(ce, "char_weapon_colls", rec("char_weapon_colls", ["coll"]))
     p(ce, "grip_anims", rec("grip_anims", []))
     p(ce, "ragdoll_helpers", rec("ragdoll_helpers", fn=ragdoll))
+    p(ce, "drop_glb_options", rec("drop_glb_options"))
     p(ce, "record_glb_options", rec("record_glb_options"))
     p(jiggle_d6, "apply_jiggle", rec("apply_jiggle", fn=apply_jiggle))
     p(jiggle_d6, "jiggle_bones", lambda names: [n for n in names if not str(n).startswith("stiff")])
