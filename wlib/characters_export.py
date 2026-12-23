@@ -1811,6 +1811,33 @@ def _variant_textures(run, cname, vname, usemodels, bn, vsheets, midx, face, bin
     return parts, tex, atts
 
 
+def _outfit_parts(run, models, outfit_nodes, msheets, bn, tex):
+    """The mesh pieces of each outfit node with its sheets; their textures go into `tex`."""
+    import char_lib
+
+    by_name = {os.path.basename(m): m for m in models}
+    out = []
+    for node, k, m, sheets in outfit_nodes:
+        ap = char_lib.load_parts([by_name[m]], bn, sheets=msheets.get(k, {}))
+        if ap:
+            out.append((node, ap, sheets))
+            tex.update(char_lib.find_textures(ap, run.texroots))
+    return out
+
+
+def _alternative_parts(run, alt_models, bn, tex):
+    """The mesh pieces of the other members' models; their textures go into `tex`."""
+    import char_lib
+
+    out = []
+    for a in alt_models:
+        ap = char_lib.load_parts([a], bn)
+        if ap:
+            out.append(("ALT " + os.path.basename(a), ap))
+            tex.update(char_lib.find_textures(ap, run.texroots))
+    return out
+
+
 def _parts_record(
     run,
     cname,
@@ -1829,23 +1856,14 @@ def _parts_record(
     """-> (the alternatives, the outfit parts, the parts record) of a variant with
     the game's parts rule (empty lists and None otherwise); their textures go
     into `tex`."""
-    import char_lib
     import parts_rule
 
     alt_parts, outfit_parts, prec = [], [], None
     if not run.game_parts:
         return alt_parts, outfit_parts, prec
-    _by = {os.path.basename(m): m for m in models}
-    for _node, _k, _m, _sh in outfit_nodes:
-        ap = char_lib.load_parts([_by[_m]], bn, sheets=msheets.get(_k, {}))
-        if ap:
-            outfit_parts.append((_node, ap, _sh))
-            tex.update(char_lib.find_textures(ap, run.texroots))
-    for a in alt_models if common_names is None else ():
-        ap = char_lib.load_parts([a], bn)
-        if ap:
-            alt_parts.append(("ALT " + os.path.basename(a), ap))
-            tex.update(char_lib.find_textures(ap, run.texroots))
+    outfit_parts = _outfit_parts(run, models, outfit_nodes, msheets, bn, tex)
+    if common_names is None:
+        alt_parts = _alternative_parts(run, alt_models, bn, tex)
     names = [os.path.basename(m) for m in models]
     prec = parts_rule.record(
         members,
