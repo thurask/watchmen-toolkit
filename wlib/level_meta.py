@@ -1484,121 +1484,145 @@ _child_when = child_when  # the private spelling, kept for existing callers
 # ---------------------------------------------------------------- sections
 
 
+def _graph_node(lv, n, kind):
+    """The record of one graph node."""
+    params, names = _params(lv, n) if kind != "object" else ({}, {})
+    rec = {
+        "uid": lv.uid[id(n)],
+        "stable_uid": lv.stable_uid(n),
+        "id": n.id,
+        "kind": kind,
+        "class": n.cls,
+        "native": _native(n),
+        "name": n.name,
+        "enabled": n.p("enabled", True) is not False,
+        "enabled_effective": lv.enabled[id(n)],
+        "parent": lv.uid[id(n.parent)] if n.parent is not None else None,
+        "fragment": n.inst.asset if n.inst is not None else None,
+    }
+    if id(n) not in lv.in_level:
+        rec["external"] = True  # game essentials or scene, outside the load block
+    if kind != "object":
+        rec["label"] = _label(lv, n, names)
+        rec["params"] = params
+        if names:
+            rec["names"] = names
+        fs = forced_state(n)
+        if fs is not None:
+            rec["forced_state"] = fs
+        ap = applies(lv, n)
+        if ap is not None:
+            rec["applies"] = ap
+        sp = sound_params(lv, n)
+        if sp is not None:
+            rec["sound_params"] = sp
+    if lv.has_transform(n):
+        rec["world"] = lv.xform(n)
+    return rec
+
+
+class _Graph:
+    """The nodes and typed edges of a level's graph while they are collected."""
+
+    def __init__(self, lv):
+        self.lv = lv
+        self.nodes, self.edges = [], []
+        self._have = set()
+
+    def add(self, n):
+        """Take node `n` into the graph, once; one without a trigger kind is an "object"."""
+        u = self.lv.uid[id(n)]
+        if u not in self._have:
+            self._have.add(u)
+            self.nodes.append(_graph_node(self.lv, n, _kind(n) or "object"))
+
+    def edge(self, a, b, kind, **more):
+        """An edge from node `a` to node `b`; `more` follows in the order given."""
+        uid = self.lv.uid
+        self.edges.append({"from": uid[id(a)], "to": uid[id(b)], "kind": kind, **more})
+
+
+def _condition_edges(g, n):
+    """A condition: the actions it fires, the condition it feeds, and the volume of a
+    collision condition that names none (its parent)."""
+    for i, c in enumerate(c for c in n.children if _is_action(c)):
+        g.edge(n, c, "action", order=i)
+    if n.parent is None:
+        return
+    if _is_condition(n.parent):
+        g.edge(n, n.parent, "input")
+    if n.cls == "TriggerConditionCollision" and g.lv.resolve(n, "m_etriggerentity") is None:
+        g.add(n.parent)
+        g.edge(n, n.parent, "volume", default=True)
+
+
+def _action_edges(g, n):
+    """An action: its child actions, with how and when each is fired."""
+    for i, c in enumerate(c for c in n.children if _is_action(c)):
+        when, delay = child_when(n, i)
+        more = {"order": i, "when": when}
+        if delay is not None:
+            more["delay"] = delay
+        if when == "after_sound":
+            t = n.p("m_iactiontype", 0)
+            if (_signed(t) if isinstance(t, int) else None) not in SOUND_DONE_TYPES:
+                more["sound_done"] = False  # held for a command nothing sends (0x86150a)
+        g.edge(n, c, "child", **more)
+
+
+def _group_edges(g, n):
+    """A character group: the characters below it, at any depth."""
+    for c in g.lv.asm.walk(n)[1:]:
+        if c.cls == "CharacterRoot":
+            g.edge(n, c, "member")
+            g.add(c)
+
+
+def _reference_edges(g, n):
+    """The nodes the entity properties of `n` name."""
+    for prop in _refs(n):
+        t = g.lv.resolve(n, prop)
+        if t is not None:
+            g.add(t)
+            g.edge(n, t, EDGE_KINDS.get(prop, "ref"), property=prop)
+
+
+def _sequence_edges(g, n):
+    """The action track of a sequence node (0x4ab230, 0x49d529): its direct action
+    children; and the camera tour whose first sequence it is."""
+    acts = [c for c in n.children if _is_sequence_action(c)]
+    if not acts:
+        return
+    g.add(n)
+    for c in acts:
+        g.add(c)
+        g.edge(n, c, "sequence_action", at=c.p("_ndelay", 0.0))
+    par = n.parent
+    if par is not None and par.cls == "TriggerActionCamera" and par.p("_iaction") == 0:
+        first = next((c for c in par.children if _native(c) == "PropertySequenceNode"), None)
+        if first is n:
+            g.edge(par, n, "tour_sequence")
+
+
+#: node kind -> the edges it has beside its references
+_KIND_EDGES = {"condition": _condition_edges, "action": _action_edges, "group": _group_edges}
+
+
 def _section_graph(lv):
-    nodes, edges, by_uid = [], [], {}
-
-    def add(n, kind):
-        u = lv.uid[id(n)]
-        if u in by_uid:
-            return by_uid[u]
-        params, names = _params(lv, n) if kind != "object" else ({}, {})
-        rec = {
-            "uid": u,
-            "stable_uid": lv.stable_uid(n),
-            "id": n.id,
-            "kind": kind,
-            "class": n.cls,
-            "native": _native(n),
-            "name": n.name,
-            "enabled": n.p("enabled", True) is not False,
-            "enabled_effective": lv.enabled[id(n)],
-            "parent": lv.uid[id(n.parent)] if n.parent is not None else None,
-            "fragment": n.inst.asset if n.inst is not None else None,
-        }
-        if id(n) not in lv.in_level:
-            rec["external"] = True  # game essentials or scene, outside the load block
-        if kind != "object":
-            rec["label"] = _label(lv, n, names)
-            rec["params"] = params
-            if names:
-                rec["names"] = names
-            fs = forced_state(n)
-            if fs is not None:
-                rec["forced_state"] = fs
-            ap = applies(lv, n)
-            if ap is not None:
-                rec["applies"] = ap
-            sp = sound_params(lv, n)
-            if sp is not None:
-                rec["sound_params"] = sp
-        if lv.has_transform(n):
-            rec["world"] = lv.xform(n)
-        by_uid[u] = rec
-        nodes.append(rec)
-        return rec
-
-    graph_nodes = [(n, _kind(n)) for n in lv.level]
-    graph_nodes = [(n, k) for n, k in graph_nodes if k]
+    """The trigger graph: every node with a trigger kind and what those nodes name, and
+    the typed edges between them."""
+    g = _Graph(lv)
+    graph_nodes = [(n, k) for n in lv.level if (k := _kind(n))]
+    for n, _k in graph_nodes:
+        g.add(n)
     for n, k in graph_nodes:
-        add(n, k)
-    for n, k in graph_nodes:
-        u = lv.uid[id(n)]
-        acts = [c for c in n.children if _is_action(c)]
-        if k == "condition":
-            for i, c in enumerate(acts):
-                edges.append({"from": u, "to": lv.uid[id(c)], "kind": "action", "order": i})
-            if n.parent is not None and _is_condition(n.parent):
-                edges.append({"from": u, "to": lv.uid[id(n.parent)], "kind": "input"})
-            if n.cls == "TriggerConditionCollision" and lv.resolve(n, "m_etriggerentity") is None:
-                if n.parent is not None:
-                    add(n.parent, _kind(n.parent) or "object")
-                    edges.append(
-                        {"from": u, "to": lv.uid[id(n.parent)], "kind": "volume", "default": True}
-                    )
-        elif k == "action":
-            for i, c in enumerate(acts):
-                when, delay = child_when(n, i)
-                e = {"from": u, "to": lv.uid[id(c)], "kind": "child", "order": i, "when": when}
-                if delay is not None:
-                    e["delay"] = delay
-                if when == "after_sound":
-                    t = n.p("m_iactiontype", 0)
-                    if (_signed(t) if isinstance(t, int) else None) not in SOUND_DONE_TYPES:
-                        e["sound_done"] = False  # held for a command nothing sends (0x86150a)
-                edges.append(e)
-        elif k == "group":
-            for c in lv.asm.walk(n)[1:]:
-                if c.cls == "CharacterRoot":
-                    edges.append({"from": u, "to": lv.uid[id(c)], "kind": "member"})
-                    add(c, "object")
-        for prop in _refs(n):
-            t = lv.resolve(n, prop)
-            if t is None:
-                continue
-            add(t, _kind(t) or "object")
-            edges.append(
-                {
-                    "from": u,
-                    "to": lv.uid[id(t)],
-                    "kind": EDGE_KINDS.get(prop, "ref"),
-                    "property": prop,
-                }
-            )
-    # the action track of a sequence node (0x4ab230, 0x49d529): its direct action children
+        if k in _KIND_EDGES:
+            _KIND_EDGES[k](g, n)
+        _reference_edges(g, n)
     for n in lv.level:
-        if _native(n) != "PropertySequenceNode":
-            continue
-        acts = [c for c in n.children if _is_sequence_action(c)]
-        if not acts:
-            continue
-        add(n, "object")
-        u = lv.uid[id(n)]
-        for c in acts:
-            add(c, _kind(c) or "object")
-            edges.append(
-                {
-                    "from": u,
-                    "to": lv.uid[id(c)],
-                    "kind": "sequence_action",
-                    "at": c.p("_ndelay", 0.0),
-                }
-            )
-        par = n.parent
-        if par is not None and par.cls == "TriggerActionCamera" and par.p("_iaction") == 0:
-            first = next((c for c in par.children if _native(c) == "PropertySequenceNode"), None)
-            if first is n:
-                edges.append({"from": lv.uid[id(par)], "to": u, "kind": "tour_sequence"})
-    return {"nodes": nodes, "edges": edges}
+        if _native(n) == "PropertySequenceNode":
+            _sequence_edges(g, n)
+    return {"nodes": g.nodes, "edges": g.edges}
 
 
 #: _iweapontype -> the definition's weapon collection (command_set_weapon 0x694378)
