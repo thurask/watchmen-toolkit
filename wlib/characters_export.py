@@ -15,6 +15,7 @@ import sys
 import glob
 import numpy as np
 import clip_index
+import extract_log
 from wutil import default_naz, load_npz, order_name, platform_name
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1067,7 +1068,7 @@ def anim_meta_failures(m):
 
 
 #: bump when what the GLB writers put into a file changes for the same inputs and options
-GLB_REVISION = 3
+GLB_REVISION = 4
 #: per output folder: {GLB path relative to the folder: the options it was written with}
 OPTIONS_FILE = "_glb_options.json"
 OPTIONS_FORMAT = "watchmen-glb-options/1"
@@ -1532,6 +1533,7 @@ def _export_run(
                     record_glb_options(out, outdir, opts)
     if kept:
         print("  kept %d existing GLB(s) written with these options" % kept)
+    print(extract_log.scan_line())
     return pending
 
 

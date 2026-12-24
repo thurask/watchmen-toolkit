@@ -226,13 +226,11 @@ def load_face_class(path):
     return asm.find_class_root(roots), list(asm.walk(roots))
 
 
-def _clip_name(slot):
-    t = slot.p("targetAnimation") or slot.name or ""
-    return os.path.splitext(t.replace("\\", "/").rsplit("/", 1)[-1])[0].strip()
+_clip_name = asm.slot_clip
 
 
 def _clip_dir(slot):
-    t = (slot.p("targetAnimation") or "").replace("\\", "/").strip("/")
+    t = asm.slot_target(slot).replace("\\", "/").strip("/")
     parts = t.split("/")
     return "/".join(parts[:-1]) if len(parts) > 1 else ""
 

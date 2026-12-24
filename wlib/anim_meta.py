@@ -53,7 +53,6 @@ import glob
 import json
 import math
 import os
-import re
 import struct
 import sys
 
@@ -73,7 +72,9 @@ FORMAT = "watchmen-anim-meta/2"
 # 6: fragment floats exact by default; the table records `float_values`
 # (f32json.mode()), and a table written in the other mode is rebuilt.
 # 7: combat weapons `hits_to_break` counted in float32, as the engine stores durability.
-REVISION = 7
+# 8: a slot's clip is its targetAnimation, not its caption (`caption_clip` keeps a caption
+# that differs); `placement.partner_height_offset_m`, and the contact check with it.
+REVISION = 8
 
 # Engine rules (criteria evaluation, event triggers, sync markers, start
 # position, fragment splicing, reference resolution) live in anim_state_machine;
@@ -271,13 +272,15 @@ def _clip_key(name):
     return n.strip()
 
 
-_BLEND_POS = re.compile(r"^pos\s+[-+0-9.eE]+\s*,\s*")  # "{pos 0.5, CLIP.animation}"
-
-
-def _slot_clip(s):
-    """Clip name of a slot; slots of a blend tree are captioned with their
-    position in the parent blend first."""
-    return _clip_key(_BLEND_POS.sub("", _label(s)))
+def _slot_fields(s):
+    """Facts of slot `s` for a state clip row: its position in the parent blend (the
+    stored one, else the caption's) and, when the caption names another clip than the
+    slot plays (asm.slot_clip), that name."""
+    pos, caption = asm.slot_caption(s)
+    out = {"blend_position": s.p("m_nparentblendposition", pos)}
+    if caption.lower() != asm.slot_clip(s).lower():
+        out["caption_clip"] = caption
+    return out
 
 
 def _slots(state):
@@ -299,7 +302,8 @@ def _slot_rows(state):
         if t is None or t is state:
             t = b
         for s in b.kids(asm.CLS_SLOT):
-            out.append((_slot_clip(s), s.p("m_nweight", 1.0), _label(b), asm.slot_speed(s), s, t))
+            clip = asm.slot_clip(s)
+            out.append((clip, s.p("m_nweight", 1.0), _label(b), asm.slot_speed(s), s, t))
     return out
 
 
@@ -672,8 +676,8 @@ def state_record(s, event_names=None, fact=None):
                     "weight": w,
                     "layer": l,
                     "speed": sp,
-                    "blend_position": n.p("m_nparentblendposition"),
                 },
+                **_slot_fields(n),
                 **_layer_fields(b),
             )
             for c, w, l, sp, n, b in _slot_rows(s)
@@ -913,7 +917,14 @@ def placement(m, v):
         any actor, per frame : pos = start + R(start orient) * (GP(t) - GP(0))
 
     so the partner starts on the master's `interact` marker, turned 180 degrees,
-    and plays its own GamePivot motion RELATIVE to its first key.  The values
+    and plays its own GamePivot motion RELATIVE to its first key.  The rule is
+    three-dimensional; its vertical part is `partner_height_offset_m`, how far the engine
+    puts the partner above the height its own GamePivot track is keyed at:
+
+        interact_m(0).y + GP_m(0).y - GP_p(0).y      (0.04 for a zero interact key)
+
+    The heights a track is keyed at are otherwise never read, and the changes of both
+    tracks enter both sides alike, so the number holds for every t.  The values
     returned are those of t = 0 (the fixed marker); with a master that turns
     while the partner is anchored the engine's anchor leaves it (pair_timeline:
     anchor_drift_if_master_turns_m).  The partner
@@ -924,16 +935,12 @@ def placement(m, v):
     mg, vg = m.get("game_pivot") or {}, v.get("game_pivot") or {}
     if "pos_start" not in mg or "pos_start" not in vg:
         return None
-    mx, _my, mz = mg["pos_start"]
-    vx, _vy, vz = vg["pos_start"]
+    mx, my, mz = mg["pos_start"]
+    vx, vy, vz = vg["pos_start"]
     myaw = mg.get("yaw_start_deg") or 0.0
     it = (m.get("interact") or {}).get("pos_start")
     authored = bool(it) and (abs(it[0]) + abs(it[1]) + abs(it[2])) > 1e-6
-    ox, oz = (
-        (it[0], it[2])
-        if authored
-        else (ENGINE_DEFAULT_PARTNER_OFFSET[0], ENGINE_DEFAULT_PARTNER_OFFSET[2])
-    )
+    ox, oy, oz = it if authored else ENGINE_DEFAULT_PARTNER_OFFSET
     if myaw:
         # The offset is in the master node's frame.  A root quaternion whose
         # _yaw_deg is a turns a vector by -a in the right-handed sense (engine
@@ -966,6 +973,8 @@ def placement(m, v):
         "partner_yaw_deg": round(((180.0 + myaw) + 180.0) % 360.0 - 180.0, 2),
         # = partner_start - R(partner_yaw) * GamePivot_p(0): add to the turned partner clip
         "partner_origin_shift_xz": [round(px - gx, 4), round(pz - gz, 4)],
+        # add to the partner's own height (y of its GamePivot track), at every t
+        "partner_height_offset_m": round(oy + my - vy, 4) + 0.0,  # + 0.0: no -0.0
     }
     out["check"] = {
         "partner_game_pivot_start_xz": [round(gx, 4), round(gz, 4)],
@@ -1430,6 +1439,7 @@ def _pair_placement(contact, mf, vf, master_clip, log):
                 vf["file"],
                 pl["partner_origin_shift_xz"],
                 pl["partner_yaw_deg"],
+                pl["partner_height_offset_m"],
             )
         except Exception as ex:  # a bind this clip does not fit
             log("  contact %s: %s" % (master_clip, ex))
@@ -1970,7 +1980,9 @@ CONVENTIONS = {
         "event, criteria, variable, model-type, weapon, special-handling and "
         "animation-type names and ids are the executable's own (top-level `enums`); "
         "`caption_name` on an event is the name its editor caption carries when that "
-        "differs, `event_names` the caption-learned table of format 1."
+        "differs, `event_names` the caption-learned table of format 1. A state's "
+        "clips[].clip is the clip the slot plays (its targetAnimation, AnimSlot 0x595318); "
+        "`caption_clip` is there when the slot's editor caption names another one."
     ),
     "criteria_units": (
         "criteria bounds are in the unit of the animation value: radians for DIRECTION and "
@@ -2089,13 +2101,14 @@ CONVENTIONS = {
         "R(partner_yaw) * (GamePivot_p(t) - GamePivot_p(0) + R(q_p(t)) * joint_p(t)), "
         "q_p = the partner clip's own GamePivot rotation (it comes on top of "
         "partner_yaw; three partner clips start at -5 deg); master_world(t) = "
-        "GamePivot_m(t) + R(q_m(t)) * joint_m(t). The engine's start offset is 3-D "
-        "(interact_m(0).y is -0.042 on one primary pair); the table gives x and z. "
-        "Height: partner_start is that horizontal pair, so subtract only x and z of "
-        "GamePivot_p(0) -- each character keeps the height of its own GamePivot "
-        "track (about 1.0 m; the engine puts the partner's first key at the master "
-        "node's height + interact_m(0).y, which is the same where both clips start "
-        "at the same height)"
+        "GamePivot_m(t) + R(q_m(t)) * joint_m(t). partner_start is a horizontal pair: "
+        "subtract only x and z of GamePivot_p(0), so that the partner keeps the height of "
+        "its own GamePivot track (about 1.0 m), then add placement.partner_height_offset_m "
+        "to its y. That is how far the engine puts it above its own height: it starts the "
+        "partner at the master node's height + interact_m(0).y (0.04 with the default "
+        "offset) and never reads the height the partner's track is keyed at, so the number "
+        "is interact_m(0).y + GamePivot_m(0).y - GamePivot_p(0).y, the same at every t. It "
+        "is 0 on most pairs and at most a few centimetres"
     ),
     "absolute_motion": (
         "any actor: pos(t) = start_pos + R(start_orient) * (GamePivot(t) - "
@@ -2360,9 +2373,9 @@ class ContactCheck:
         self._clip[f] = (W, eff)
         return self._clip[f]
 
-    def __call__(self, mfile, vfile, shift=(0.0, 0.0), yaw_deg=180.0):
-        """shift, yaw_deg: placement()'s partner_origin_shift_xz and
-        partner_yaw_deg (the turn of the partner clip; +-180 on shipped pairs)."""
+    def __call__(self, mfile, vfile, shift=(0.0, 0.0), yaw_deg=180.0, height=0.0):
+        """shift, yaw_deg, height: placement()'s partner_origin_shift_xz, partner_yaw_deg
+        (the turn of the partner clip; +-180 on shipped pairs) and partner_height_offset_m."""
         import numpy as np
 
         (A, ae), (V, ve) = self._load(mfile), self._load(vfile)
@@ -2384,7 +2397,7 @@ class ContactCheck:
             V = np.stack(
                 [c * V[..., 0] + sn * V[..., 2], V[..., 1], c * V[..., 2] - sn * V[..., 0]], -1
             )
-        V = V + np.array([shift[0], 0.0, shift[1]])
+        V = V + np.array([shift[0], height, shift[1]])
         d1 = np.linalg.norm(A[:, ae][:, :, None] - V[:, None], axis=-1).reshape(F, -1).min(1)
         d2 = np.linalg.norm(V[:, ve][:, :, None] - A[:, None], axis=-1).reshape(F, -1).min(1)
         d = np.minimum(d1, d2)

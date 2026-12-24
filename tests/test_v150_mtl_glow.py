@@ -11,7 +11,7 @@
   read from code); in the standard pass that was inferred, and the factor is 1.
 * ``texture_sheet.first_sheet`` is the one reader of a texture's first
   sheet for the MTL writer, ``mtl_no_highlight`` and ``rig_glb``.
-* ``characters_export.GLB_REVISION`` is 3, so a resumed export writes a
+* ``characters_export.GLB_REVISION`` is 4, so a resumed export writes a
   character GLB of the earlier revision again.
 
 Synthetic fixtures only."""
@@ -250,10 +250,10 @@ def test_the_writers_read_the_first_sheet_through_one_function(tmp_path, monkeyp
 
 # --------------------------------------------------------- writer revision
 def test_a_glb_of_the_earlier_revision_is_written_again(tmp_path):
-    assert ce.GLB_REVISION == 3 and ce.writer_options()["glb_revision"] == 3
+    assert ce.GLB_REVISION == 4 and ce.writer_options()["glb_revision"] == 4
     out = tmp_path / "Dominatrix_1.glb"  # complete and in this frame: the record decides
     out.write_bytes(run_frame_glb())
-    old = ce.writer_options() | {"glb_revision": 2}
+    old = ce.writer_options() | {"glb_revision": 3}
     ce.record_glb_options(str(out), str(tmp_path), old)
     assert not ce.glb_is_current(str(out), options=ce.writer_options(), root=str(tmp_path))
     ce.record_glb_options(str(out), str(tmp_path), ce.writer_options())

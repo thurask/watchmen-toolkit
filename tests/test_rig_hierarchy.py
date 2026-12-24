@@ -680,7 +680,7 @@ def test_writer_options_name_the_rig(monkeypatch):
     b = ce.writer_options()
     assert (a["rig"], b["rig"]) == ("hierarchy", "flat") and a[
         "glb_revision"
-    ] == ce.GLB_REVISION == 3
+    ] == ce.GLB_REVISION == 4
 
 
 # ---------------------------------------------------------------- zero weights

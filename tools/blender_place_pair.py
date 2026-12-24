@@ -9,7 +9,7 @@ place, 1 m below the floor (its origin is the GamePivot).  This script applies t
 GamePivot track itself, per the engine rule (docs/ANIMATION_META.md, "Pair placement")::
 
     master:  world(t) = GP_m(t) + R(q_m(t)) * joint_m(t)
-    partner: world(t) = partner_start + R(partner_yaw) *
+    partner: world(t) = partner_start + (0, height, 0) + R(partner_yaw) *
                         (GP_p(t) - GP_p(0)|xz + R(q_p(t)) * joint_p(t))
 
 ``joint`` is the joint's armature-space transform, which in the imported armature already
@@ -17,7 +17,9 @@ is GamePivot-relative.  So each actor's objects (armature, meshes, face) go unde
 Empty, and the Empty carries the bracketed transform, keyed on every frame from the GLB's
 own GamePivot channel (sampled from the file, not from Blender).  The bones and the
 imported action stay as they are.  ``GP_p(0)|xz`` is the horizontal part of the partner
-track's first key: each actor keeps the height of its own track.  ``R(partner_yaw)`` is a
+track's first key: the partner keeps the height of its own track, plus ``height`` =
+``placement.partner_height_offset_m``, how far the engine puts it above that (0 on most
+pairs; a table without the key counts as 0, and the script says so).  ``R(partner_yaw)`` is a
 rotation of minus ``partner_yaw_deg`` about glTF +Y (R6.4 of the pose-packer note).
 GamePivot is found by ``skins[0].extras.watchmen.motion_root_joint``, never by index.
 
@@ -69,9 +71,9 @@ Only true-handed files (``coordinate_frame`` "right-handed-true") are accepted, 
 GLBs and ``anim_meta.json`` must all carry it.  The functions above the "Blender side" line
 need no ``bpy`` and are tested in ``tests/test_blender_place_pair.py``.
 
-Checked with Blender 5.3.0 (io_scene_gltf2 5.3.43) on three PC Part 2 pairs, two of them
-with turning GamePivot tracks and with ``phases`` (``--check``): every body joint's head is
-within 1.9 mm of the formula on the sampled frames, median under 7e-6 m; the larger
+Checked with Blender 5.3 on nine PC Part 2 pairs, five of them with a height offset or a
+turning master and one with ``phases`` (``--check``): every body joint's head is within
+3.0 mm of the formula on the sampled frames, median under 9e-6 m; the larger
 distances fall between keys, where Blender interpolates each rotation component.  No mesh
 of those characters is weighted to the GamePivot bone.  Written for Blender 3.6 as well;
 not run there.
@@ -484,11 +486,13 @@ def anchor_weight(pair, t):
 
 def partner_node(placement, track, g, first):
     """The partner's node transform (glTF, master clip space) at GLB time g, anchored:
-    T(partner_start) * R(partner_yaw) * T(GP(g) - GP(0)|xz) * R(q(g))."""
+    T(partner_start) * T(0, partner_height_offset_m, 0) * R(partner_yaw) *
+    T(GP(g) - GP(0)|xz) * R(q(g))."""
     sx, sz = placement["partner_start_xz"]
+    sy = float(placement.get("partner_height_offset_m") or 0.0)
     gp, q = track.at(g)
     d = (gp[0] - first[0][0], gp[1], gp[2] - first[0][2])
-    return compose(((float(sx), 0.0, float(sz)), yaw_quat(placement["partner_yaw_deg"])), (d, q))
+    return compose(((float(sx), sy, float(sz)), yaw_quat(placement["partner_yaw_deg"])), (d, q))
 
 
 def build_plan(pair, master, partner, fps, frame_start=1, phases=False):
@@ -821,6 +825,9 @@ def place_pair(
                 tl.get("anchor_drift_if_master_turns_m") or 0.0,
             )
         )
+    height = p["placement"].get("partner_height_offset_m")
+    if height is None:
+        _log("anim_meta.json has no partner_height_offset_m (toolkit before 1.10.0): taken as 0")
     coll = bpy.data.collections.new(("Pair %d %s" % (idx, p["master_clip"]))[:63])
     scene.collection.children.link(coll)
     tmpdir = tempfile.mkdtemp(prefix="watchmen_pair_")
@@ -853,6 +860,7 @@ def place_pair(
         "partner_glb": os.path.abspath(partner_glb),
         "anim_meta": os.path.abspath(meta_path),
         "confidence": p.get("confidence"),
+        "partner_height_offset_m": height,
         "anchor_rotation_unverified": bool(tl.get("anchor_rotation_unverified")),
         "phases": bool(phases),
         "fps": rate,

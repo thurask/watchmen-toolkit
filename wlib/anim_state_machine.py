@@ -74,6 +74,7 @@ import itertools
 import math
 import os
 import random
+import re
 import struct
 
 from wutil import find_ci
@@ -1091,6 +1092,45 @@ def slot_speed(slot):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 1.0
 
 
+_SLOT_CAPTION = re.compile(r"^pos\s+([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)\s*,\s*(.*)$", re.DOTALL)
+
+
+def _clip_of(text):
+    """The clip name in an asset path or a caption: no folder, no `.animation`."""
+    name = (text or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if name.lower().endswith(".animation"):
+        name = name[: -len(".animation")]
+    return name.strip()
+
+
+def slot_caption(slot):
+    """(blend position or None, clip name) an AnimSlot's caption gives:
+    "{CLIP.animation}", in a blend tree "{pos 0.5, CLIP.animation}".  The caption is the
+    node's name, written by the editor; it is not what the slot plays (slot_clip)."""
+    text = (slot.name or "").strip("{}").strip()
+    m = _SLOT_CAPTION.match(text)
+    if not m:
+        return None, _clip_of(text)
+    try:
+        return float(m.group(1)), _clip_of(m.group(2))
+    except ValueError:  # "pos 1.2.3, CLIP": no position
+        return None, _clip_of(m.group(2))
+
+
+def slot_target(slot):
+    """The animation asset an AnimSlot plays, as stored: its `targetAnimation`, the
+    resource property AnimSlot registers (AnimSlot__RegisterMembers 0x595318); "" when the
+    slot has none."""
+    t = slot.p("targetAnimation")
+    return t.strip() if isinstance(t, str) else ""
+
+
+def slot_clip(slot):
+    """Name of the clip an AnimSlot plays: that of its `targetAnimation`; the caption's only
+    where the slot has none.  Every reader of a slot's clip goes through here."""
+    return _clip_of(slot_target(slot)) or slot_caption(slot)[1]
+
+
 def state_speed(state, main_slot=None):
     """(rate factor of a state, basis): the speedFactor of the slots of its
     first layer.  When they differ (blend trees) the rate depends on the blend
@@ -1774,7 +1814,7 @@ class Interpreter:
                     w = sh * posw[i] * lw
                     if w <= 1e-6:
                         continue
-                    anim = slot.p("targetAnimation", slot.name)
+                    anim = slot_target(slot) or slot_clip(slot)
                     out[anim] = out.get(anim, 0.0) + w
         return out
 
