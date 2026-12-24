@@ -566,6 +566,20 @@ def _brown_hair_layers(texroots, hair_mat, tint_mat):
 #: one walk serves discover, the bind check and every variant.
 _MODEL_INDEX_RUN = None
 
+#: the cached bakes that passed bake_is_current, or were written, in the `export` call
+#: in progress ({(bake path, clip path, track lookup, bind digest)}), None outside one.
+#: Characters share skeletons: a clip is hashed and its bake opened for the first only.
+_CURRENT_BAKES_RUN = None
+
+
+class _ModelIndex(dict):
+    """model base name -> base path, with `files`: every .model file under
+    {file name in lower case: [paths]}."""
+
+    def __init__(self):
+        super().__init__()
+        self.files = {}
+
 
 def _model_index(extract_out):
     """model base name -> base path.  Two models may share a name (AirVent_01): the
@@ -583,11 +597,27 @@ def _model_index(extract_out):
 
 def _scan_model_index(extract_out):
     """_model_index without the run cache: one recursive walk of extracted/."""
-    idx = {}
+    idx = _ModelIndex()
     hits = glob.glob(os.path.join(extract_out, "extracted", "**", "*.model"), recursive=True)
     for p in sorted(hits, key=lambda q: (q.replace(os.sep, "/").lower(), q)):
-        idx.setdefault(os.path.basename(p)[:-6], p[:-6])
+        name = os.path.basename(p)
+        idx.setdefault(name[:-6], p[:-6])
+        idx.files.setdefault(name.lower(), []).append(p)
     return idx
+
+
+def _model_named(extract_out, name):
+    """Base path of the model file called `name` ("X.model") anywhere under extracted/,
+    or None.  Of several the path that sorts first by its characters is taken -- not
+    _model_index's order, which ignores letter case.  Where the file system ignores
+    letter case so does the search, and the path ends in `name` as it was asked for
+    (a weapon's node is named after it)."""
+    hits = []
+    for p in _model_index(extract_out).files.get(name.lower(), ()):
+        q = os.path.join(os.path.dirname(p), name)
+        if q == p or os.path.exists(q):
+            hits.append(q)
+    return min(hits)[:-6] if hits else None
 
 
 def _model_ref_base(extract_out, ref, midx):
@@ -910,7 +940,8 @@ def stray_bakes(cdir, clips):
 
 def bake_cache(key, bind, extract_out, outdir, budget=None):
     """Bake every <prefix>_* clip for this skeleton into <outdir>/_bake/<key>/.
-    Resumable (skips existing .npy).  Returns (done, remaining).
+    Resumable: a bake that bake_is_current passes is kept (tested once per `export`
+    run, whichever characters share the skeleton).  Returns (done, remaining).
     ADAPTIVE RATE: bake at 2x, keep 1x when LERP mid-frame error <= LERP_ERR_DEG,
     escalate to 4x (keeping 2x/4x) for fast clips -- fixes hand/finger shear."""
     import bake_v4
@@ -931,9 +962,12 @@ def bake_cache(key, bind, extract_out, outdir, budget=None):
     done = 0
     todo = 0
     _bsha = bind_digest(bind)
+    current = set() if _CURRENT_BAKES_RUN is None else _CURRENT_BAKES_RUN
     for nm in sorted(clips):
         dst = os.path.join(cdir, nm + ".npz")
-        if os.path.exists(dst) and bake_is_current(dst, clips[nm], _tn, _bsha):
+        ident = (dst, clips[nm], _tn, _bsha)
+        if os.path.exists(dst) and (ident in current or bake_is_current(dst, *ident[1:])):
+            current.add(ident)
             done += 1
             continue
         if budget and time.time() - t0 > budget:
@@ -966,6 +1000,7 @@ def bake_cache(key, bind, extract_out, outdir, budget=None):
                 clip_sha=np.str_(clip_digest(clips[nm])),
             )
             os.replace(dst + ".tmp.npz", dst)  # atomic: chunked runs get killed
+            current.add(ident)
             done += 1
         except Exception as e:
             print("  bake fail %s: %s" % (nm, e))
@@ -1378,10 +1413,10 @@ def export(
     ragdoll: True (default; $WATCHMEN_RAGDOLL=0 turns it off) = the ragdoll rig of the
     variant's slot-0 model as helper nodes in the GLB (node "ragdoll", outside the
     scene) and <Variant>.ragdoll.json beside it (ragdoll_rig)."""
-    global _MODEL_INDEX_RUN
-    outer = _MODEL_INDEX_RUN
-    if outer is None:
-        _MODEL_INDEX_RUN = {}
+    global _MODEL_INDEX_RUN, _CURRENT_BAKES_RUN
+    outer = _MODEL_INDEX_RUN, _CURRENT_BAKES_RUN
+    if _MODEL_INDEX_RUN is None:
+        _MODEL_INDEX_RUN, _CURRENT_BAKES_RUN = {}, set()
     try:
         return _export_run(
             extract_out,
@@ -1396,7 +1431,7 @@ def export(
             ragdoll,
         )
     finally:
-        _MODEL_INDEX_RUN = outer
+        _MODEL_INDEX_RUN, _CURRENT_BAKES_RUN = outer
 
 
 @dataclasses.dataclass
@@ -2126,12 +2161,9 @@ def weapon_sets(extract_out):
             m = p["modelNames"][0].lstrip("/")
             base = os.path.join(ex, *m.split("/"))[:-6]  # strip .model
             if not os.path.exists(base + ".model"):
-                cand = sorted(
-                    glob.glob(os.path.join(ex, "**", os.path.basename(m)), recursive=True)
-                )
-                if not cand:
+                base = _model_named(extract_out, os.path.basename(m))
+                if base is None:
                     continue
-                base = cand[0][:-6]
             out.setdefault(colls[ref], []).append(base)
     return out
 
@@ -2234,12 +2266,9 @@ def _tw_weapon_spec(extract_out, bn):
             if not os.path.exists(base + ".model"):
                 # the reference's folder case ("/Art/Characters/...") is not the
                 # extract's ("art/characters/..."): find it by name, as weapon_sets
-                cand = sorted(
-                    glob.glob(os.path.join(ex, "**", os.path.basename(m)), recursive=True)
-                )
-                if not cand:
+                base = _model_named(extract_out, os.path.basename(m))
+                if base is None:
                     return None
-                base = cand[0][:-6]
             return base, slot, (p.get("localPos", [0, 0, 0]), p.get("localOrient", [0, 0, 0, 1]))
     return None
 
@@ -2265,11 +2294,9 @@ def char_attachments(cname, bind, bn, extract_out):
     if colls == "*":
         bases = sorted({b for lst in ws.values() for b in lst}, key=os.path.basename)
         if cname == "NiteOwl":  # his gadget (CharacterRootTemplate_NiteOwl)
-            gg = glob.glob(
-                os.path.join(extract_out, "extracted", "**", "GrappringGun.model"), recursive=True
-            )
-            if gg:
-                bases.append(min(gg)[:-6])
+            gun = _model_named(extract_out, "GrappringGun.model")
+            if gun is not None:
+                bases.append(gun)
     else:
         bases = []
         for c in colls:
