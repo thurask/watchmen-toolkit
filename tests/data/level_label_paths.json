@@ -1,0 +1,599 @@
+{
+ "labels": {
+  "rows": [
+   [
+    "TriggerActionCharacter",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 5,
+     "m_itargettype": 1
+    },
+    "ACTIVATE door"
+   ],
+   [
+    "TriggerActionCharacter",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 5,
+     "m_itargettype": 2
+    },
+    "ACTIVATE RORSCHACH"
+   ],
+   [
+    "TriggerActionCharacter",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000003"
+     },
+     "m_iactiontype": 5
+    },
+    "ACTIVATE PivotNode"
+   ],
+   [
+    "TriggerActionCharacter",
+    "n",
+    {
+     "m_iactiontype": 99
+    },
+    "action 99 -"
+   ],
+   [
+    "TriggerActionCharacter",
+    "n",
+    {},
+    "action None -"
+   ],
+   [
+    "TriggerActionGeneral",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 0
+    },
+    "ENABLE door"
+   ],
+   [
+    "TriggerActionSound",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 0
+    },
+    "SOUND_PLAY door"
+   ],
+   [
+    "TriggerActionParticle",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 0
+    },
+    "DO_PARTICLE_EFFECT door"
+   ],
+   [
+    "TriggerActionGeneral",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000003"
+     },
+     "m_iactiontype": 10
+    },
+    "SET_GFX_NODE_DEFAULT PivotNode (no effect)"
+   ],
+   [
+    "TriggerActionSound",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000003"
+     },
+     "m_iactiontype": 10
+    },
+    "DEACTIVATE_MUSIC PivotNode"
+   ],
+   [
+    "TriggerActionParticle",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000003"
+     },
+     "m_iactiontype": 10
+    },
+    "action 10 PivotNode"
+   ],
+   [
+    "TriggerActionGeneral",
+    "n",
+    {
+     "m_iactiontype": 11
+    },
+    "SET_GFX_NODE_SPECIFIC None (no effect)"
+   ],
+   [
+    "TriggerActionSound",
+    "n",
+    {
+     "m_iactiontype": 11
+    },
+    "ACTIVATE_MUSIC_INTENSITY None"
+   ],
+   [
+    "TriggerActionParticle",
+    "n",
+    {
+     "m_iactiontype": 11
+    },
+    "action 11 None"
+   ],
+   [
+    "TriggerActionGeneral",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "deadbeef"
+     },
+     "m_iactiontype": 12
+    },
+    "PLAY_MOVIE None (no effect)"
+   ],
+   [
+    "TriggerActionSound",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "deadbeef"
+     },
+     "m_iactiontype": 12
+    },
+    "NEXT_DEFAULT_MUSIC_STATE None"
+   ],
+   [
+    "TriggerActionParticle",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "deadbeef"
+     },
+     "m_iactiontype": 12
+    },
+    "action 12 None"
+   ],
+   [
+    "TriggerActionGeneral",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 4294967294
+    },
+    "action 4294967294 door"
+   ],
+   [
+    "TriggerActionSound",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 4294967294
+    },
+    "action 4294967294 door"
+   ],
+   [
+    "TriggerActionParticle",
+    "n",
+    {
+     "m_etarget1": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactiontype": 4294967294
+    },
+    "action 4294967294 door"
+   ],
+   [
+    "TriggerActionGeneral",
+    "n",
+    {},
+    "action None None"
+   ],
+   [
+    "TriggerActionSound",
+    "n",
+    {},
+    "action None None"
+   ],
+   [
+    "TriggerActionParticle",
+    "n",
+    {},
+    "action None None"
+   ],
+   [
+    "TriggerActionCharacterForceMove",
+    "n",
+    {
+     "m_eactivatorgroup": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_emovetotargetgroup1": {
+      "etag": 3,
+      "ref": "00000003"
+     },
+     "m_iactiontype": 1
+    },
+    "FORCE_MOVE door -> PivotNode"
+   ],
+   [
+    "TriggerActionCharacterForceMove",
+    "n",
+    {},
+    "None None -> None"
+   ],
+   [
+    "TriggerActionDelay",
+    "n",
+    {},
+    "DELAY"
+   ],
+   [
+    "TriggerActionCheckpoint",
+    "n",
+    {
+     "_icheckpointid": 910
+    },
+    "CHECKPOINT 910"
+   ],
+   [
+    "TriggerActionCheckpoint",
+    "n",
+    {},
+    "CHECKPOINT None"
+   ],
+   [
+    "TriggerActionCamera",
+    "tour",
+    {
+     "_ecamera": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "_iaction": 0
+    },
+    "CAMERA_TOUR door"
+   ],
+   [
+    "TriggerActionCamera",
+    "tour",
+    {
+     "_iaction": 1
+    },
+    "SET_CAMERA tour"
+   ],
+   [
+    "TriggerActionCamera",
+    "tour",
+    {
+     "_iaction": 77
+    },
+    "None tour"
+   ],
+   [
+    "TriggerActionMovie",
+    "n",
+    {
+     "m_emovie": {
+      "etag": 3,
+      "ref": "00000004"
+     }
+    },
+    "MOVIE /m/film.bik"
+   ],
+   [
+    "TriggerActionMovie",
+    "n",
+    {
+     "m_emovie": {
+      "etag": 3,
+      "ref": "00000005"
+     }
+    },
+    "MOVIE reel"
+   ],
+   [
+    "TriggerActionMovie",
+    "n",
+    {
+     "m_emovie": {
+      "etag": 1
+     }
+    },
+    "MOVIE None"
+   ],
+   [
+    "TriggerActionMovie",
+    "n",
+    {
+     "m_emovie": {
+      "etag": 3,
+      "ref": "deadbeef"
+     }
+    },
+    "MOVIE None"
+   ],
+   [
+    "TriggerActionGameEvent",
+    "n",
+    {
+     "m_iactioneventtype": 100
+    },
+    "GAME_EVENT LEVEL_START"
+   ],
+   [
+    "TriggerConditionGameEvent",
+    "n",
+    {
+     "m_itrueon": 100
+    },
+    "ON EVENT LEVEL_START"
+   ],
+   [
+    "TriggerActionGameEvent",
+    "n",
+    {
+     "m_iactioneventtype": 12345
+    },
+    "GAME_EVENT 12345"
+   ],
+   [
+    "TriggerConditionGameEvent",
+    "n",
+    {
+     "m_itrueon": 12345
+    },
+    "ON EVENT 12345"
+   ],
+   [
+    "TriggerActionGameMode",
+    "n",
+    {},
+    "IF MODE "
+   ],
+   [
+    "TriggerActionGameMode",
+    "n",
+    {
+     "_igamemodetype": 0
+    },
+    "IF MODE "
+   ],
+   [
+    "TriggerActionGameMode",
+    "n",
+    {
+     "_igamemodetype": 3
+    },
+    "IF MODE RORSCHACH|NITEOWL"
+   ],
+   [
+    "TriggerConditionGameMode",
+    "n",
+    {},
+    "MODE "
+   ],
+   [
+    "TriggerConditionGameMode",
+    "n",
+    {
+     "_igamemodetype": 0
+    },
+    "MODE "
+   ],
+   [
+    "TriggerConditionGameMode",
+    "n",
+    {
+     "_igamemodetype": 3
+    },
+    "MODE RORSCHACH|NITEOWL"
+   ],
+   [
+    "TriggerActionBase",
+    "n",
+    {},
+    "GROUP"
+   ],
+   [
+    "CollisionBoxNode",
+    "",
+    {},
+    "CollisionBoxNode"
+   ],
+   [
+    "TriggerConditionCollision",
+    "n",
+    {
+     "m_etriggerentity": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "m_iactivator": 1,
+     "m_itrueon": 1
+    },
+    "LEAVE by PLAYER in door"
+   ],
+   [
+    "TriggerConditionCollision",
+    "n",
+    {
+     "m_iactivator": 3,
+     "m_itrueon": 0
+    },
+    "ENTER by NITE_OWL in CollisionBoxNode"
+   ],
+   [
+    "TriggerConditionLogical",
+    "n",
+    {
+     "m_iconditiontype": 1,
+     "m_icount": 2
+    },
+    "ANY"
+   ],
+   [
+    "TriggerConditionLogical",
+    "n",
+    {
+     "m_iconditiontype": 3,
+     "m_icount": 2
+    },
+    "SOME 2"
+   ],
+   [
+    "TriggerConditionLogical",
+    "n",
+    {
+     "m_iconditiontype": 9,
+     "m_icount": 2
+    },
+    "None"
+   ],
+   [
+    "TriggerConditionToggle",
+    "n",
+    {
+     "_tfireon": true
+    },
+    "TOGGLE (fires on true)"
+   ],
+   [
+    "TriggerConditionToggle",
+    "n",
+    {},
+    "TOGGLE (fires on false)"
+   ],
+   [
+    "TriggerConditionCharacter",
+    "n",
+    {
+     "_echaracter": {
+      "etag": 3,
+      "ref": "00000002"
+     },
+     "_iconditiontype": 1,
+     "_nvalue1": 25.0
+    },
+    "HEALTH_PERCENT_BELOW 25.0% door"
+   ],
+   [
+    "TriggerConditionCharacter",
+    "n",
+    {},
+    "None None% None"
+   ],
+   [
+    "TriggerConditionTrue",
+    "n",
+    {},
+    "ON LOAD"
+   ],
+   [
+    "TriggerConditionTrue",
+    "n",
+    {
+     "m_treactivatable": true,
+     "m_treactivationdelay": 2.5
+    },
+    "ON LOAD, every 2.5 s"
+   ],
+   [
+    "TriggerUse",
+    "n",
+    {
+     "_iactivatortype": 4,
+     "m_iusetype": 3
+    },
+    "USE CLIMB by PLAYER_CONTROLLED"
+   ],
+   [
+    "TriggerUseFragment",
+    "n",
+    {},
+    "TriggerUseFragment"
+   ],
+   [
+    "TriggerUseFragment",
+    "n",
+    {},
+    "USE PULL_LEVER by RORSCHACH"
+   ],
+   [
+    "TriggerUse",
+    "TriggerUse",
+    {
+     "_iactivatortype": 0,
+     "m_iusetype": 9
+    },
+    "USE PULL_LEVER by RORSCHACH"
+   ],
+   [
+    "TriggerConditionVisibility",
+    "n",
+    {
+     "_icharacter": 1,
+     "_nmaxdist": 4.0
+    },
+    "LOOK+USE NITE_OWL within 4.0 m"
+   ],
+   [
+    "TriggerThreshold",
+    "n",
+    {},
+    "TriggerThreshold"
+   ],
+   [
+    "",
+    "n",
+    {},
+    ""
+   ],
+   [
+    "TriggerConditionCollision",
+    "alone",
+    {},
+    "None by None in None"
+   ]
+  ]
+ }
+}
