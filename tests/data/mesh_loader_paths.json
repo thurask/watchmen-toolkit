@@ -1,0 +1,1746 @@
+{
+ "degenerate_triangle": {
+  "log": [
+   "  note: M sub0: 1 degenerate triangle (an index repeated) left out"
+  ],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (1, 3) ab25350e3e65efebe24584461683ecda68725576e825e550038b90e7b1479946",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Wall_01",
+     "/art/t/Wall_01.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 237,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 615,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 1,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 3
+  }
+ },
+ "eyelash_no_synth": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) 961ec882e2fa44fea56a7d7f1842f3f2f82f7a2ccdf638e5b1b4215113ffab85",
+     "color": "uint8 (4, 4) 117bfd8d536f28650d907f1d17de641d8ad1a7392c2961a7f5af8001cb68fe1d",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Head",
+     "/art/h/Head.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (4, 4) b56d2194cade251164b85e29a224ed28cfa458477bec0d2db69735b9b0b927c0",
+     "float32 (4, 4) 6968949ac3fe10eabf829c09b4a80dcdc106874d4ece37d2e1c38c6987b6128d"
+    ],
+    "stride": 56,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (64, 3) 7b3b482cbca407bba93d8d68676982d10c9fc4a847d000172334faa13cc5b6c5",
+    "UV": "float32 (72, 2) d8f2a4e076b6dffc4e733f989d37b2034d22fa153cc6fd44d0e0dde4a458e5f0",
+    "V": "float64 (72, 3) 64f8c8b9fa6bac5914c239215a49a4a54576e11cf0d623d6f3214df5bd5506dd",
+    "attrs": {
+     "bitangent": "float32 (72, 3) d33ee9e715ae45aae148b32272718654afb662e06b6d2a7b8ea131ba1dda8143",
+     "color": "uint8 (72, 4) c49fd3b652e068233b78f7300696e2201ddf3932072b8b303de297e7d0354827",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (72, 3) 48f086529f5a6805d781d81d910049d1ae1f410e1ba7bcb82e7e25c19dce990c",
+     "tangent": "float32 (72, 3) 776bc860c032d0d6b590568f7e45ae8de67238d35d9b2df68786b5e87dc49bd7"
+    },
+    "index": 1,
+    "index_bytes": 384,
+    "material": [
+     "EyeBlow",
+     "/art/characters/common/textures/head/female/EyeBlow.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (72, 4) a8c99c4bd3c62c9b688308a10387bac8e72cfab6f88ab974a69d6558a636b986",
+     "float32 (72, 4) 68da66b9368000b38ebe509b4813640da4180fc3d89abb391f53758345787ca1"
+    ],
+    "stride": 56,
+    "vb": 245,
+    "vertex_count": 72
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 2
+  }
+ },
+ "eyelash_restored": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) 961ec882e2fa44fea56a7d7f1842f3f2f82f7a2ccdf638e5b1b4215113ffab85",
+     "color": "uint8 (4, 4) 117bfd8d536f28650d907f1d17de641d8ad1a7392c2961a7f5af8001cb68fe1d",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Head",
+     "/art/h/Head.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (4, 4) b56d2194cade251164b85e29a224ed28cfa458477bec0d2db69735b9b0b927c0",
+     "float32 (4, 4) 6968949ac3fe10eabf829c09b4a80dcdc106874d4ece37d2e1c38c6987b6128d"
+    ],
+    "stride": 56,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (64, 3) 7b3b482cbca407bba93d8d68676982d10c9fc4a847d000172334faa13cc5b6c5",
+    "UV": "float32 (72, 2) 97f32f8af62026d63ee1996c8798b5092f4595c8a76fd06b17bdb187d97ec5e9",
+    "V": "float64 (72, 3) 64f8c8b9fa6bac5914c239215a49a4a54576e11cf0d623d6f3214df5bd5506dd",
+    "attrs": {
+     "bitangent": "float32 (72, 3) d33ee9e715ae45aae148b32272718654afb662e06b6d2a7b8ea131ba1dda8143",
+     "color": "uint8 (72, 4) c49fd3b652e068233b78f7300696e2201ddf3932072b8b303de297e7d0354827",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (72, 3) 48f086529f5a6805d781d81d910049d1ae1f410e1ba7bcb82e7e25c19dce990c",
+     "tangent": "float32 (72, 3) 776bc860c032d0d6b590568f7e45ae8de67238d35d9b2df68786b5e87dc49bd7"
+    },
+    "index": 1,
+    "index_bytes": 384,
+    "material": [
+     "EyeBlow",
+     "/art/characters/common/textures/head/female/EyeBlow.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": [
+     "eyelash_uvs"
+    ],
+    "skin": [
+     "uint8 (72, 4) a8c99c4bd3c62c9b688308a10387bac8e72cfab6f88ab974a69d6558a636b986",
+     "float32 (72, 4) 68da66b9368000b38ebe509b4813640da4180fc3d89abb391f53758345787ca1"
+    ],
+    "stride": 56,
+    "vb": 245,
+    "vertex_count": 72
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 2
+  }
+ },
+ "infinite_uv": {
+  "log": [
+   "  note: M sub0: 1 of 4 UVs hold an infinite or NaN half float: UVs not written"
+  ],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) 66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Wall_01",
+     "/art/t/Wall_01.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 237,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 615,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 3
+  }
+ },
+ "lods_strip_shadow": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) 961ec882e2fa44fea56a7d7f1842f3f2f82f7a2ccdf638e5b1b4215113ffab85",
+     "color": "uint8 (4, 4) 117bfd8d536f28650d907f1d17de641d8ad1a7392c2961a7f5af8001cb68fe1d",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (3, 3) 4a9aff4aa24b501ed46f075d28bc3788d26e79513dcce716c008ef2845301122",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) 961ec882e2fa44fea56a7d7f1842f3f2f82f7a2ccdf638e5b1b4215113ffab85",
+     "color": "uint8 (4, 4) 117bfd8d536f28650d907f1d17de641d8ad1a7392c2961a7f5af8001cb68fe1d",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Leaf_03",
+     "/art/t/Leaf_03.bmp"
+    ],
+    "primitive": "triangle_strip",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 197,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) 961ec882e2fa44fea56a7d7f1842f3f2f82f7a2ccdf638e5b1b4215113ffab85",
+     "color": "uint8 (4, 4) 117bfd8d536f28650d907f1d17de641d8ad1a7392c2961a7f5af8001cb68fe1d",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 394,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 1,
+   "submeshes": 3
+  }
+ },
+ "missing_vertex": {
+  "log": [
+   "  WARNING: M: submesh 0 (4 vertices, stride 44, 12 index bytes, little-endian) NOT exported: the index buffer names vertex 9 of a 4-vertex buffer"
+  ],
+  "not_decoded": [
+   {
+    "byte_order": "little",
+    "index_bytes": 12,
+    "model": "M",
+    "reason": "the index buffer names vertex 9 of a 4-vertex buffer",
+    "stride": 44,
+    "submesh": 0,
+    "vertices": 4
+   }
+  ],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 237,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 615,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 1,
+   "strips": 0,
+   "submeshes": 3
+  }
+ },
+ "no_mesh": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 0
+  }
+ },
+ "no_skin_no_attributes": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": null,
+    "index": 0,
+    "index_bytes": 36,
+    "material": [
+     "eye",
+     "/textures/eye.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 56,
+    "vb": 0,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": null,
+    "index": 1,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 56,
+    "vb": 533,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": null,
+    "index": 2,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 56,
+    "vb": 1066,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": null,
+    "index": 3,
+    "index_bytes": 36,
+    "material": [
+     "skin",
+     "/textures/skin.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 56,
+    "vb": 1599,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": null,
+    "index": 4,
+    "index_bytes": 36,
+    "material": [
+     "eye",
+     "/textures/eye.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 56,
+    "vb": 2132,
+    "vertex_count": 8
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 5
+  }
+ },
+ "no_textures": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 0,
+    "index_bytes": 36,
+    "material": "sub0",
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 0,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 1,
+    "index_bytes": 36,
+    "material": "sub1",
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 533,
+    "vertex_count": 8
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 2
+  }
+ },
+ "no_textures_model_in_the_name": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 0,
+    "index_bytes": 36,
+    "material": "M_sub0",
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 0,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 1,
+    "index_bytes": 36,
+    "material": "M_sub1",
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 533,
+    "vertex_count": 8
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 2
+  }
+ },
+ "order_given": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Wall_01",
+     "/art/t/Wall_01.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 237,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 615,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 3
+  }
+ },
+ "pc_part1": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Wall_01",
+     "/art/t/Wall_01.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 237,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 615,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 3
+  }
+ },
+ "pc_part2": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Wall_01",
+     "/art/t/Wall_01.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 237,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 615,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 3
+  }
+ },
+ "ps3_part2": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Wall_01",
+     "/art/t/Wall_01.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 32,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 32,
+    "vb": 197,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 32,
+    "vb": 527,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 3
+  }
+ },
+ "shared_textures_console": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 0,
+    "index_bytes": 36,
+    "material": [
+     "eye",
+     "/textures/eye.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 1,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 44,
+    "vb": 445,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 2,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 44,
+    "vb": 890,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 3,
+    "index_bytes": 36,
+    "material": [
+     "skin",
+     "/textures/skin.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 44,
+    "vb": 1335,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 4,
+    "index_bytes": 36,
+    "material": [
+     "eye",
+     "/textures/eye.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 44,
+    "vb": 1780,
+    "vertex_count": 8
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 5
+  }
+ },
+ "shared_textures_pc": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 0,
+    "index_bytes": 36,
+    "material": [
+     "eye",
+     "/textures/eye.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 0,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 1,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 533,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 2,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 1066,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 3,
+    "index_bytes": 36,
+    "material": [
+     "skin",
+     "/textures/skin.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 1599,
+    "vertex_count": 8
+   },
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 4,
+    "index_bytes": 36,
+    "material": [
+     "eye",
+     "/textures/eye.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 2132,
+    "vertex_count": 8
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 5
+  }
+ },
+ "skinned_console": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 0,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 8
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 1
+  }
+ },
+ "skinned_pc": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (6, 3) c0d42ddb1592f0fa25d66981238a2701682f030e9805283a0b47346419503ecb",
+    "UV": "float32 (8, 2) 3de18bbd14ee765c3617e108a507a6edfdbc23c7f8cb161994dcf18eaa9e9d00",
+    "V": "float64 (8, 3) 551f5611283a18b62edbf5e7992efc429413fa4ff21c529ccb752af5eb120c28",
+    "attrs": {
+     "bitangent": "float32 (8, 3) d11e8bde7c98cd813386e2d484d767c87d6aaa42d390fb15644027b368c607d0",
+     "color": "uint8 (8, 4) af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (8, 3) ff1117a7acb0c3a3e58a963d84aef8ca0a4f22841e59829f85b66e5d83c26a03",
+     "tangent": "float32 (8, 3) 2ac0b6f6afc7f7ed5f0128ea68286b2ec3739bc7f4a41f3ce263e29da3c917a3"
+    },
+    "index": 0,
+    "index_bytes": 36,
+    "material": [
+     "coat",
+     "/textures/coat.dds"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     "uint8 (8, 4) dbbd50d2124a7f968fd9e86d469984336a62d69fcc6e99c457586d479dbb67f8",
+     "float32 (8, 4) d46fcdb261dd366b0808520264dc9c0aa928f7e03737389a76db72b0174573c9"
+    ],
+    "stride": 56,
+    "vb": 0,
+    "vertex_count": 8
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 1
+  }
+ },
+ "strip_and_other_format": {
+  "log": [
+   "  note: M: render buffer 'Hull' has vertex format 9, not loaded (a character piece is format 5 or 6)"
+  ],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (3, 3) 4a9aff4aa24b501ed46f075d28bc3788d26e79513dcce716c008ef2845301122",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) 961ec882e2fa44fea56a7d7f1842f3f2f82f7a2ccdf638e5b1b4215113ffab85",
+     "color": "uint8 (4, 4) 117bfd8d536f28650d907f1d17de641d8ad1a7392c2961a7f5af8001cb68fe1d",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Leaf_03",
+     "/art/t/Leaf_03.bmp"
+    ],
+    "primitive": "triangle_strip",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) 961ec882e2fa44fea56a7d7f1842f3f2f82f7a2ccdf638e5b1b4215113ffab85",
+     "color": "uint8 (4, 4) 117bfd8d536f28650d907f1d17de641d8ad1a7392c2961a7f5af8001cb68fe1d",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 44,
+    "vb": 298,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 1,
+   "submeshes": 2
+  }
+ },
+ "x360_part1": {
+  "log": [],
+  "not_decoded": [],
+  "pieces": [
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) dbc3917f0b890feff0f06cfc14b37405f5c9a97349d99036d1e782a7a2058a81",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 0,
+    "index_bytes": 12,
+    "material": [
+     "Wall_01",
+     "/art/t/Wall_01.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 32,
+    "vb": 0,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 56c0a150081ebcd8cd358e692b18693177cc4e54b0fc1194716403e42a3425af",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 1,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 32,
+    "vb": 197,
+    "vertex_count": 4
+   },
+   {
+    "T": "int64 (2, 3) 588155b6e6708a8cfa760da51896fc20cc2ef0f14ceb2b8e037dac125f2a3f32",
+    "UV": "float32 (4, 2) eeb394f1726eac2bb9656979b5b3190f0fc2bfc9a3df8e179d13da2ebc8c513a",
+    "V": "float64 (4, 3) 714e19597a232445d9f084d9207f65120beee83d5b2042eb3c6a6c2fdd8a0916",
+    "attrs": {
+     "bitangent": "float32 (4, 3) e1812a32d71ab746aa25aee896a1790138ef313625fb873f2be3ec50e9191e2d",
+     "color": "uint8 (4, 4) 850ddc69d6a093082c28269fd232b7543f8133b013b4820a4f15ebfe769d18d4",
+     "color_not_decoded": false,
+     "has_alpha": false,
+     "has_color": true,
+     "normal": "float32 (4, 3) 796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+     "tangent": "float32 (4, 3) afefd1546babde907f5c4bace310b6b87f0f72f5a3cd8832a5c61f477590e759"
+    },
+    "index": 2,
+    "index_bytes": 12,
+    "material": [
+     "Trim_02",
+     "/art/t/Trim_02.bmp"
+    ],
+    "primitive": "triangle_list",
+    "restored": null,
+    "skin": [
+     null,
+     null
+    ],
+    "stride": 32,
+    "vb": 527,
+    "vertex_count": 4
+   }
+  ],
+  "report": {
+   "degenerate_triangles": 0,
+   "not_decoded": 0,
+   "strips": 0,
+   "submeshes": 3
+  }
+ }
+}
