@@ -111,6 +111,7 @@ products are "child * parent" (Hamilton), vector rotation is conj(q)·v·q.
   (`RSH_COM_ATT_finish_EN2_B`), +0.040 on 5 (default offset: `RSH_COM_ATT_finish_EN1_A`,
   `EN1_COM_ATT_counter_NTO_B`), +0.019 on 3 (partner `EN4_COM_DMG_counter_RSH_1H` keyed at
   0.981); 6 of the 12 are primary; no pair clip's GamePivot changes height.
+  Exported as `pairs[].placement.partner_height_offset_m`.
 
 ### DCC joint [code; constants from exe bytes]
 

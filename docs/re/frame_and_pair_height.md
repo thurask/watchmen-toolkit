@@ -236,7 +236,13 @@ put at the master's capsule height and keeps that height until release), and whe
 Put the partner's `GamePivot` at the master's pivot height + (`I0.y` + `GP_m(0).y` −
 `GP_p(0).y`), then add the partner track's own change in y. On 401 of 413 pairs that is
 "keep your own height"; on the 12 rows above it differs by 1.9 to 4.2 cm. `anim_meta.json`
-gives the horizontal placement only; the vertical term is not in it.
+carries the term in brackets as `pairs[].placement.partner_height_offset_m`.
+
+The other sets, by the same computation on the raw clips **[measured]**: Part 2 on Xbox 360 and
+PS3 has the 413 pairs and the 12 rows of PC. Part 1 has 237 pairs (134 primary) on each platform:
+0 on 229, and 8 rows with the masters of the first three lines above, 5 of them primary (`RSH_COM_ATT_finish_EN2_B`
+−0.042 on 3; `RSH_COM_ATT_finish_EN1_A` +0.040 on 3; `EN1_COM_ATT_counter_NTO_B` +0.040 on 2).
+No `GamePivot` track of a pair clip changes height in any set.
 
 ## Not established
 

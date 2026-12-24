@@ -89,8 +89,9 @@ The slots of `Finish_move_G` and `Finish_move_J` in `NiteOwlFinishingMoves.fragm
 resource property (`AnimSlot__RegisterMembers` 0x595318: get / set `AnimSlot::Get/SetTargetAnimName`,
 `control=resource|type=*.animation`); the caption is the node's name [code]. So the game plays
 EN4_G (3.97 s) and EN4_J (4.70 s), which match the victims' G and J exactly [data + code]; there is
-nothing to fix in the game. The toolkit's `anim_meta._slot_clip` reads the caption, which is stale
-on 41 slots of the Part 2 PC fragments [data] (toolkit issue, tracked in TODO.md).
+nothing to fix in the game. The caption names another clip than `targetAnimation` on 40 slots of the
+Part 2 fragments and 29 of Part 1, the same on the three platforms [data]; the toolkit takes
+`targetAnimation` (`anim_state_machine.slot_clip`; ANIMATION_META.md "The clip of a slot").
 
 ## 5. Not established
 

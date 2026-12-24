@@ -289,8 +289,8 @@ model moves; `characters` keeps no jiggled-palette memo for a skeleton where it 
 How `_apply_jiggle_solver` bakes a clip (toolkit rules, chosen and measured; none of this is
 read from the game):
 
-- Looping clip (the game's `loop` flag, `clips[name]["loop"]` of the animation metadata; 156
-  of 1,159 clips): laps are played from rest until the body state at the lap boundary
+- Looping clip (the game's `loop` flag, `clips[name]["loop"]` of the animation metadata; 196
+  of 1,155 clips): laps are played from rest until the body state at the lap boundary
   repeats (`SOLVER_LOOP_TOL` 2e-5 on position, quaternion and per-step velocity) or 12 s of
   laps have gone by (`SOLVER_LOOP_SETTLE`), at least 2 laps, at most 40. One more lap is
   recorded and whatever end / start mismatch is left is spread over it, so the lap closes

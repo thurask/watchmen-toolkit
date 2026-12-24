@@ -89,7 +89,7 @@ measured).
    The key's name notwithstanding, the swing itself is read from code (see
    *Pair timeline*).
 8. **Counts.** 1,290 states (the root nodes of nested fragments are included);
-   1,159 clip entries (blend-slot captions such as `pos 2, CLIP` are not clip
+   1,155 clip entries (blend-slot captions such as `pos 2, CLIP` are not clip
    names and are not exported as such); 413 pair candidates, 240 primary. State
    `path` and pair `master_path` include the nesting groups. The order of
    `classes.*.states` is not fixed.
@@ -107,6 +107,7 @@ measured).
 
 | Fact | Game data |
 |---|---|
+| Which clip a state plays | its `AnimationSlotWM` nodes' `targetAnimation`, the resource the slot loads (`AnimSlot__RegisterMembers` 0x595318); the caption only where a slot has none (see *The clip of a slot*) |
 | Which clip pairs with which | `AnimationStateWM.m_imasterof` ("Master of") on the attacker's state ↔ the partner class's `SlaveStates` entry with the same id (`m_istategroupid` on a group, `m_istateid` on a state); the child is chosen by its criteria on the opponent's model type |
 | Where the partner stands | the `GamePivot` and `interact` root tracks of the two `.animation` clips |
 | When the partner is anchored and released | the partner state's `m_ispecialhandling`, its `ABSOLUTE_GOTO_TARGET_POS` and `LEAVE_ABSOLUTE_MODE` events and its ease-in; the master state's slot speed |
@@ -180,7 +181,7 @@ measured).
   joint, and the `joint_space` sentence of every skeleton record says so.
 - `interact` is keyed local to `GamePivot` and cancels its motion, so it is a
   world-fixed marker (data). A marker parked at the clip origin has raw local
-  y = −1 (756 of 1,159 Part 2 clips). `EN2_COM_DMG_wpn_1H_disarm_NTO` is parked
+  y = −1 (756 of 1,155 Part 2 clips). `EN2_COM_DMG_wpn_1H_disarm_NTO` is parked
   except for one stray key at t = 1.30 s; treat it as unauthored. Measured on
   every character GLB of the six sets: each `game_pivot` / `interact` yaw of
   the table that is not 0 or ±180 equals minus the right-handed yaw of the GLB
@@ -393,7 +394,7 @@ counted here):
 | Top-level blends / additive / "Force Playpos=1.0" | 1,575 / 12 / 12 | 1,560 / 15 / 15 |
 | Blends with a layer weight control | 260 | 255 |
 | States with a random pick among blends of one layer | 9 | 9 |
-| Clips referenced by slots | 1,115 | 1,101 |
+| Clips referenced by slots | 1,133 | 1,116 |
 | Clips never in a base layer | 9 | 9 |
 
 - Arm layers: Enemy01 84, Enemy04 90, EnemyBig 42, Rorschach 36 (Part 2);
@@ -404,6 +405,31 @@ counted here):
   (used by `HeadTurn`; weights on `HEAD_ANGLE_TO_TARGET` over 0..−1.575 and
   0..+1.575) and four partial-body `*_COM_WPN_1H_right_arm_layer` clips (`EN1`,
   `EN2`, `RSH` and `EN4` in Part 2, `EN3` in Part 1).
+
+### The clip of a slot
+
+`clips[].clip` is the clip the slot's `targetAnimation` names (**read**: the resource property
+of `AnimSlot`, get / set at `AnimSlot::Get/SetTargetAnimName`). The slot's caption
+(`{CLIP.animation}`, in a blend tree `{pos 0.5, CLIP.animation}`) is a text of the editor, and
+some are out of date. Where it names another clip, that name is kept as `caption_clip` in the
+same row; the row has no such key otherwise. `blend_position` is the stored
+`m_nparentblendposition`, else the position in the caption.
+
+| | Part 2 (each platform) | Part 1 (each platform) |
+|---|---|---|
+| Slots of the body / face classes | 1,852 / 47 | 1,852 / 39 |
+| Caption names another clip | 40 (Enemy01 8, Enemy04 12, Nite Owl 4, Rorschach 16) | 29 (Enemy01 8, Enemy03 3, Nite Owl 2, Rorschach 16) |
+| … and that clip does not ship | 4 (Enemy04 `StunUpperBack`, three `Knockdown…`) | 0 |
+| `targetAnimation` empty | 0 | 1 |
+| `targetAnimation` names no shipped clip | 0 | 0 |
+
+(**data**; no face slot differs, and no slot lacks the property.) The empty one is the
+Underboss's `Force Triggered Animations/JumpDown`, captioned `RSH_EXP_JMP_down4m`: the table
+gives the caption's clip. What the engine plays there is **not established**.
+
+A state's `main_clip` is the last slot that is not an arm layer. In a blend over
+`HAS_2H_WEAPON` that is the two-handed clip, so the state's `events` and times are listed under
+that clip and the unarmed one of the same blend has none.
 
 ## Pair placement
 
@@ -436,24 +462,35 @@ partner_world(t) = partner_start + R180 · (GamePivot_p(t) − GamePivot_p(0) + 
 `q_m`, `q_p` are the clips' own `GamePivot` rotations (see *Coordinate
 conventions*); the partner's comes on top of the 180° turn (three partner
 clips start at −5°: `EN1_COM_DMG_counter_RSH_A`, `_X`, `EN1_COM_DMG_finish_NTO_B`).
-The engine's start offset is 3-D (`interact_m(0).y` is −0.042 on
-`RSH_COM_ATT_finish_EN2_B`); the table gives x and z.
+The engine's start offset is 3-D: x and z are in `partner_start_xz`, the height in
+`partner_height_offset_m`.
 
-Height: `partner_start` is that horizontal pair, so subtract only x and z of
-`GamePivot_p(0)`. Each character then keeps the height of its own `GamePivot`
+Height: `partner_start` is a horizontal pair, so subtract only x and z of
+`GamePivot_p(0)`. The partner then keeps the height of its own `GamePivot`
 track, about 1.0 m above the ground; subtracting the whole first key would drop
-the partner by a metre. The engine's own rule is three-dimensional (read from
+it by a metre. Then add **`placement.partner_height_offset_m`** to its y:
+
+```
+partner node y(t) = GamePivot_p(t).y + partner_height_offset_m        (master at GamePivot_m(t).y)
+partner_height_offset_m = interact_m(0).y + GamePivot_m(0).y − GamePivot_p(0).y
+```
+
+The number is relative to **the partner's own height**, the y of its own `GamePivot` track in the
+shared clip space; it is not a height above the ground or above the master. It does **not depend
+on t**: the engine and "own height" both add the change of the partner's track, and the change of
+the master's cancels, so one constant holds from the first anchored frame to the release. `y` is
+up in both frames, so `--frame` does not change it. The engine's own rule is three-dimensional (read from
 code): the master node is the middle of the master's capsule, 1.0 m above its
 floor and not snapped to anything; the partner's node is put at that height +
 `interact_m(0).y` (0.04 with the default offset) and nothing corrects it until
 release; the height a `GamePivot` track is keyed at is never read, only its
-change. Against "keep your own height" the engine's partner is higher by
-`interact_m(0).y + GamePivot_m(0).y − GamePivot_p(0).y`: 0 on 401 of the 413
-Part 2 PC pairs, and −0.042, +0.040 or +0.019 m on 12 (6 primary; masters
+change. Part 2, the same on the three platforms: 0 on 401 of the 413 pairs, and
+−0.042, +0.040 or +0.019 m on 12 (6 primary; masters
 `RSH_COM_ATT_finish_EN2_B`, `RSH_COM_ATT_finish_EN1_A`,
 `EN1_COM_ATT_counter_NTO_B`, and the partner clip `EN4_COM_DMG_counter_RSH_1H`,
-keyed at 0.981). No pair clip's `GamePivot` changes height. The table does not
-carry this term. Addresses and the list of rows:
+keyed at 0.981). Part 1, the same on the three platforms: 0 on 229 of 237, −0.042 on 3 and
++0.040 on 5 (5 primary; the same three masters). No pair clip's `GamePivot` changes height.
+`check.contact` is measured with the offset applied. Addresses and the list of rows:
 [`re/frame_and_pair_height.md`](re/frame_and_pair_height.md).
 
 `placement.partner_start_xz` is the start, `partner_offset_xz` the same relative
@@ -662,7 +699,7 @@ turns the partner clip by `partner_yaw_deg` = 180 + that yaw, which
 
 ### Evidence from the data (Part 2 PC)
 
-- 141 unique equal-duration clip pairs. In 123 of them the partner clip's own
+- 143 unique equal-duration clip pairs. In 125 of them the partner clip's own
   `GamePivot` start is on the marker to under 5 cm.
 - Turning the partner 180° brings the two skeletons into contact: mean closest
   approach 0.19 m, against 0.49–0.69 m for 0°, 90°, 270°. (Measured on 139
@@ -672,8 +709,8 @@ turns the partner clip by `partner_yaw_deg` = 180 + that yaw, which
   (closest 0.187 / 0.270 / 0.233 m with the bodies turned by their
   `GamePivot`, see below) — which is what the engine does.
 - `check.contact` measures both halves as `GamePivot(t) + R(q_GamePivot(t)) ·
-  joint`, with the `GamePivot` rotation applied. 238 primary pairs have a
-  contact value (e.g. `NTO_COM_ATT_counter_EN4_E` 0.051,
+  joint`, with the `GamePivot` rotation and `partner_height_offset_m` applied. All 240 primary
+  pairs have a contact value (e.g. `NTO_COM_ATT_counter_EN4_E` 0.051,
   `RSH_COM_ATT_counter_EN1_X` 0.270); the four `_X` rows are `unverified`.
 - `RSH_COM_ATT_finish_EN1_B` + `EN1_COM_DMG_finish_RSH_B`: partner start
   (0.0, 0.856); the table's joint-to-joint check gives a closest approach of
@@ -692,7 +729,7 @@ How well the *data* backs the engine's placement for that pair.
 | `unverified` | neither. Mostly two-handed-weapon moves, where contact is through the weapon |
 | `none` | a clip has no `GamePivot` position track |
 
-Part 2 PC: 240 primary pairs — 198 verified, 28 plausible, 14 unverified.
+Part 2 PC: 240 primary pairs — 200 verified, 26 plausible, 14 unverified.
 
 ### `primary`
 
@@ -701,7 +738,7 @@ state), so the table links it to *every* class that files a slave under that
 id: 413 candidates. Where one candidate's clip is exactly as long as the
 master's, that is the authored pair and the rest are marked `primary: false`.
 A candidate of different length stays primary only when neither its master
-state nor its partner state has an equal-length candidate; 8 primary pairs are
+state nor its partner state has an equal-length candidate; 6 primary pairs are
 of that kind, with `same_duration: false` (e.g. `Throw Big Guy`: 3.17 s
 against 2.90 s).
 
@@ -715,8 +752,9 @@ not use them.
 
 Things the table shows that clip names do not: Nite Owl's `Throw` plays
 `RSH_COM_ATT_throw_EN1`; Rorschach's counters against Enemy04 reuse the
-`…_EN1_*` attacker clips with `EN4_…` victim clips; Nite Owl's `Finish_move_G`
-plays `NTO_COM_ATT_finish_EN1_B` against `EN4_COM_DMG_finish_NTO_G`.
+`…_EN1_*` attacker clips with `EN4_…` victim clips. Things the slot captions get wrong: Nite
+Owl's `Finish_move_G` and `_J` play `NTO_COM_ATT_finish_EN4_G` / `_EN4_J`, not the
+`…_finish_EN1_B` / `_EN1_E` their captions name.
 
 ## File layout (`anim_meta.json`)
 
@@ -729,7 +767,7 @@ stored strings and neither key. See "Asset strings in the JSON files" in the REA
 
 ```
 format       "watchmen-anim-meta/2"
-revision     7                   the layout revision the build writes; a resumed
+revision     8                   the layout revision the build writes; a resumed
                                  `characters` run builds a table of another revision again
 float_values "exact" | "rounded" how the fragment numbers were read ($WATCHMEN_JSON_FLOATS)
 skeleton_rig "hierarchy" | "flat"  the GLB layout `skeletons` describes (--rig)
@@ -775,10 +813,10 @@ fx_format    "watchmen-fx-meta/1"       fx { effects, effect_defs, damage_rule, 
 ```
 
 Part 2 PC: 5 classes, 1,290 states, 2,593 transitions, 5,099 events on states,
-1,159 clips, 413 pairs.
+1,155 clips, 413 pairs.
 
 **state** — `name`, `path`, `state_id`, `master_of`, `clips` (`clip`, `weight`,
-`layer`, `speed`, `blend_position`, `layer_index`, `additive`,
+`layer`, `speed`, `blend_position`, `caption_clip` when the caption names another clip, `layer_index`, `additive`,
 `force_playpos_1`, and `layer_weight` when the blend has a weight control; see
 "Layers"), `main_clip`, `loop`, `walk_cycle`, `start_playpos`,
 `ease_in_s`, `absolute`, `defines_movement`, `defines_rotation`,
@@ -846,7 +884,7 @@ Added by the blocks: `face` (face), `trigger` (combat), `camera_cuts`,
 
 **placement** — `space`, `source`, `master_start_xz`, `partner_start_xz`,
 `partner_offset_xz`, `partner_distance_m`, `partner_yaw_deg`,
-`partner_origin_shift_xz`, `check` (`partner_game_pivot_start_xz`,
+`partner_origin_shift_xz`, `partner_height_offset_m`, `check` (`partner_game_pivot_start_xz`,
 `agreement_m`, `contact.closest_m`, `contact.closest_playpos`).
 
 **weapons** — `master_weapon`, `partner_weapon`: the allowed
@@ -1170,8 +1208,8 @@ animation's `extras.watchmen`: `{classes, basis}`. `classes` is a subset of
 `basis` says how it is known: `criteria WEAPON_ANIMATION_TYPE` (the state
 tests the class) or `blend on HAS_2H_WEAPON` / `HAS_WEAPON` (the clip is the
 high or low end of such a blend layer; each state clip row carries its
-`blend_position`). 177 of the 1,159 Part 2 PC clips have it (BASH_2H 60,
-UNARMED + BASH_1H 52, UNARMED 39, BASH_1H 11, armed either way 11, all three
+`blend_position`). 179 of the 1,155 Part 2 PC clips have it (BASH_2H 62,
+UNARMED + BASH_1H 54, UNARMED 39, BASH_1H 11, armed either way 11, all three
 4); a clip without it is not tied to a weapon by the data.
 
 ## Weapons

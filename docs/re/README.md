@@ -52,7 +52,7 @@ with the PS3 layer's compensations (cull enum, front face, the negative viewport
 winding check on the raw model files of all six sets, and a verdict per set. Part B reads which
 node and height the partner of a pair is placed at (the middle of the master's capsule) and what
 corrects it afterwards (nothing), and gives the difference from "keep your own height" for all
-413 pairs of PC Part 2: 0 on 401, 1.9 to 4.2 cm on 12. Evidence: read from code with addresses,
+413 pairs of PC Part 2: 0 on 401, 1.9 to 4.2 cm on 12 (Part 1: 0 on 229 of 237). Evidence: read from code with addresses,
 measured on the export; the open points (no Xbox 360 Part 1 image, the consoles'
 quaternion-matrix code with the four routes that failed, the console hardware's raster and cull
 conventions) are listed at its end. The mirrored pass's view is read on PC Part 2: the rigid
@@ -565,7 +565,7 @@ sub-groups; "Choose Random State" only moves the scan start); `CharacterRoot.com
 0x693b2e takes the victim state from the partner class's marked state groups (+0x2c) at the
 master's `master_of` id; an ENUM criterion compares the dword at members +0x2c. The hero classes
 load once per session from `GameEssentials`, Enemy04 per level. Nite Owl's Enemy04 G / J slots
-already play `NTO_COM_ATT_finish_EN4_G` / `_J` (their captions are stale). Evidence: read from
+play `NTO_COM_ATT_finish_EN4_G` / `_J`; their captions are stale, as 40 slots' are in Part 2. Evidence: read from
 code, with the Part 2 PC data.
 
 ### [finisher_opportunity.md](finisher_opportunity.md) — where an add-on can change when finishers happen
