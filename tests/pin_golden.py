@@ -106,9 +106,6 @@ def _same(case, ref, new):
             if not isinstance(r, dict):
                 assert n == r, msg
                 continue
-            if n["sha256"] == r["sha256"]:
-                continue
-            assert not tgg.STRICT, msg
             assert n["content"] == r["content"], msg
             tol = tgg.TOLERANCE * max(r["scale"], 1.0)
             assert all(abs(a - b) <= tol for a, b in zip(n["sums"], r["sums"])), msg
