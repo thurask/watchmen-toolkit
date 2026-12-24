@@ -289,6 +289,7 @@ def model_meta_scanned(header, order="<"):
     follows one of the two header layouts in this byte order it is the full
     model_meta() with "header_decoded": true; otherwise model_meta_reduced().
     "mesh_source": "descriptor scan" marks both."""
+    extract_log.count(extract_log.SCAN_META)
     M = model_header.parse_model_header(header, order)
     meta = model_meta(header, M, order) if M is not None else None
     if meta is not None:

@@ -22,6 +22,7 @@ import numpy as np
 _WLIB = os.path.dirname(os.path.abspath(__file__))
 if _WLIB not in sys.path:
     sys.path.append(_WLIB)
+import extract_log  # noqa: E402
 import kapow_block  # noqa: E402
 import material_refs  # noqa: E402
 import model_header  # noqa: E402
@@ -100,6 +101,7 @@ def find_descriptors(header, order="<"):
     SMALLER vertex strides for the same G: rigid G=5 -> 32B (PC 44), skinned
     G=6 -> 44B (PC 56): the console layout packs normal/tangents as 11:11:10
     u32s instead of half3s (verified vs PC ground truth)."""
+    extract_log.count(extract_log.SCAN_CALL)
     out = []
     last = -100
     n = len(header)

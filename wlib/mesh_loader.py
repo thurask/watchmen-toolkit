@@ -41,6 +41,7 @@ import sys
 
 import numpy as np
 
+import extract_log
 from wutil import order_name, platform_name
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -316,6 +317,7 @@ def load_submeshes(
     D, why = _header_path(mh, ms, order)
     plan = []  # (desc ordinal or None, nv, stride, ib, header submesh or None)
     if D is not None:
+        extract_log.count(extract_log.SCAN_PAIRING)
         hsubs = [s for s in D["submeshes"] if s["format"] in (5, 6)]
         for s in D["submeshes"]:
             if s["format"] not in (5, 6) and log is not None:
@@ -369,6 +371,7 @@ def load_submeshes(
                 reason = why or "the header does not list this buffer"
                 vbo, how = _scan_one(ms, off, nv, stride, ib, order)
                 rep["scan_reasons"].append(reason)
+                extract_log.count(extract_log.SCAN_BUFFER)
                 if log is not None:
                     log(
                         "  note: %s sub%d: header path not applicable (%s); scanned"

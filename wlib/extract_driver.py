@@ -1357,6 +1357,7 @@ class ExtractRun:
                 % (len(name_run.renamed), extract_paths.names_module().RUN_FILE)
             )
         log("  audio       : %d" % stats["aud"])
+        log(extract_log.scan_line())
         log("  output      : %s" % opts.out)
         if failed_blocks:
             log(

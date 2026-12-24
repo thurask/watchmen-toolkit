@@ -3,8 +3,13 @@ callable, and the WARNING lines written by helpers that take no log argument.
 
 `push(log)` makes `log` the target of `warn` for the run in progress and
 `pop()` ends that; without a run `warn` prints to stdout.
+
+`count` / `scan_line` count how often the descriptor scan, the fallback of the
+header-driven mesh reader, is reached: `extract`, `characters` and `faces` end
+their log with the line.
 """
 
+import collections
 import sys
 
 #: the `log` of the extract run in progress (pushed by the extract driver), for
@@ -26,6 +31,38 @@ def warn(line):
     """One WARNING line from a helper that takes no log argument: through the
     running extract's log (to stderr under --quiet), else stdout."""
     (_RUN_LOG[-1] if _RUN_LOG else print)(line)
+
+
+#: scan counter -> how often it was reached since the last scan_line
+_SCANS = collections.Counter()
+SCAN_CALL = "find_descriptors"
+SCAN_PAIRING = "find_descriptors beside a header that reads"
+SCAN_BUFFER = "buffer found by scan"
+SCAN_META = "model_meta_scanned"
+
+
+def count(what):
+    """One more use of the scan counter `what` (SCAN_*)."""
+    _SCANS[what] += 1
+
+
+def scan_line():
+    """The log line of the scan counters, which start again at 0.  mesh_loader calls
+    find_descriptors for every model, to pair the header's buffers with material
+    records; those calls are told apart from the ones that stand in for the header."""
+    n = collections.Counter(_SCANS)
+    _SCANS.clear()
+    return (
+        "  descriptor scan: find_descriptors %d (%d to pair buffers the header lists, "
+        "%d as fallback), buffers found by scan %d, model_meta_scanned %d"
+        % (
+            n[SCAN_CALL],
+            n[SCAN_PAIRING],
+            n[SCAN_CALL] - n[SCAN_PAIRING],
+            n[SCAN_BUFFER],
+            n[SCAN_META],
+        )
+    )
 
 
 def is_warning_line(text):
