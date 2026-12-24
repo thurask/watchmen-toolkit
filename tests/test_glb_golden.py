@@ -6,17 +6,24 @@ to leave the output as it is must leave every case here passing.  A change that
 is meant to alter the output re-records the table on purpose (the failure
 message prints the new fingerprint) and says why.
 
-Each case records the SHA-256 of the file bytes and a fingerprint.  The float
-math (rotations, inverses, quaternions) does not give the same last bits on
-every platform: Windows (Python 3.15, numpy 2.5) writes other last bits than
-Linux into the float64 node transforms of the JSON, while the binary buffers
-are the same.  So an equal SHA-256 passes a case, and otherwise the fingerprint
-decides: an exact SHA-256 over everything but the float values (the JSON with
-its numbers taken out, every integer and index byte, every image as pixels) and
-four weighted sums of all float values (the JSON numbers and every float32
-buffer view), which must agree to 1e-9 of their scale (measured between the two
-platforms: 2e-17).  GLB_GOLDEN_STRICT=1 in the environment demands the SHA-256;
-it holds where the table was recorded, Python 3.13 / numpy 2.5 on Linux x86-64.
+Each case records a fingerprint: an exact SHA-256 over everything but the float
+values (`content`: the JSON with its floats taken out, every integer and index
+byte, every image as pixels) and four weighted sums of all float values (the
+JSON numbers and every float32 buffer view), which must agree to 1e-9 of their
+scale.  An equal fingerprint says: the same nodes, meshes, materials, names and
+extras in the same order, the same buffer views in the same order and length,
+the same indices, joints and pixels, and floats that agree to that tolerance.
+
+It does not say that the files are byte-identical.  Outside it are the last
+bits of the floats, the bytes an image is compressed to, the key order inside a
+JSON object, padding, and two float values swapped at positions a multiple of
+2,001 apart (the sums' weights repeat).  File bytes are not compared here
+because no list of versions fixes them (measured): OpenBLAS picks its matrix
+kernel by CPU, and with one numpy the kernels write other last bits into the
+float64 node transforms; `rig_glb` re-encodes textures, and Pillow 13.0.0 over
+two builds of zlib-ng wrote one 4x4 image as 84 and as 86 bytes.  A
+byte-identical claim needs both versions of the code run on one machine, or an
+export compared with the last one.
 
 Every input is built here or by the conftest / test-module builders with a
 fixed seed; no game file is read.  The WATCHMEN_* switches are cleared first,
@@ -34,6 +41,7 @@ from PIL import Image
 
 import ragdoll_rig as rr
 import rig_glb
+import texture_sheet
 import variant_glb as vg
 import material_refs
 import obj_mtl
@@ -49,7 +57,6 @@ FLOAT32 = 5126
 #: platform sums the same weights
 SUMS = 4
 TOLERANCE = 1e-9
-STRICT = os.environ.get("GLB_GOLDEN_STRICT") == "1"
 
 
 def _float_views(j):
@@ -109,14 +116,11 @@ def fingerprint(path):
 
 
 def _check(path, case):
-    sha, content, sums, scale = fingerprint(path)
-    new = {"sha256": sha, "content": content, "sums": sums, "scale": scale}
+    _sha, content, sums, scale = fingerprint(path)
+    new = {"content": content, "sums": sums, "scale": scale}
     ref = GOLDEN.get(case)
     msg = "%s: GLB output changed; now %r" % (case, new)
     assert ref is not None, msg
-    if sha == ref["sha256"]:
-        return
-    assert not STRICT, msg
     assert content == ref["content"], msg
     tol = TOLERANCE * max(ref["scale"], 1.0)
     assert all(abs(a - b) <= tol for a, b in zip(sums, ref["sums"])), msg
@@ -141,6 +145,11 @@ NORMAL_RGB = bytes.fromhex(
     "89504e470d0a1a0a0000000d494844520000000400000004080200000026930929000000144944415478"
     "da636c68f8cf00034c0c480037070064530207281792e30000000049454e44ae426082"
 )
+#: 4x4 greyscale, 0 to 240 in steps of 16, row by row
+SPECSIZE_L = bytes.fromhex(
+    "89504e470d0a1a0a0000000d49484452000000040000000408000000008c9ac1a20000001c49444154"
+    "789c636410101060741010106071101010603c202020000010440208649265e40000000049454e44ae426082"
+)
 #: 2x2 RGB (90, 90, 90) and (128, 128, 255): test_frame.tface_png's two images
 TFACE_PNG = {
     (90, 90, 90): bytes.fromhex(
@@ -159,6 +168,8 @@ def test_the_fixed_pngs_hold_the_pixels_they_name():
     assert rgba.shape == (4, 4, 4) and (rgba[..., :3] == (200, 150, 100)).all()
     assert rgba[0, 0, 3] == 0 and (rgba[..., 3] == 255).sum() == 15
     assert (np.asarray(Image.open(io.BytesIO(NORMAL_RGB))) == (128, 128, 255)).all()
+    grey = Image.open(io.BytesIO(SPECSIZE_L))
+    assert grey.mode == "L" and np.asarray(grey).ravel().tolist() == list(range(0, 256, 16))
     for rgb, data in TFACE_PNG.items():
         assert (np.asarray(Image.open(io.BytesIO(data))) == rgb).all()
 
@@ -331,6 +342,123 @@ def test_write_glb_everything_flat(tmp_path, rig, clean_env):
     _check(tmp_path / "full_flat.glb", "write_glb_everything_flat")
 
 
+@pytest.mark.parametrize("rig_mode", ["hierarchy", "flat"])
+def test_write_glb_everything_with_engine_materials(tmp_path, rig, clean_env, rig_mode):
+    clean_env.setenv("WATCHMEN_MATERIALS", "engine")
+    clean_env.setenv("WATCHMEN_RIG", rig_mode)
+    _full_character(tmp_path, rig, "full_engine.glb", clean_env)
+    _check(tmp_path / "full_engine.glb", "write_glb_everything_engine_" + rig_mode)
+
+
+def _engine_layers(render_type, opacity, flag, mr=False, spec=True):
+    """The layers and sheet of a texture written as an engine material."""
+    lay = {
+        "diffuse": DIFFUSE_RGBA,
+        "normal": NORMAL_RGB,
+        "materials": "engine",
+        "texAlphaFlag": flag,
+        "texAlpha": True,
+        "sheet": {
+            "renderType": render_type,
+            "opacity": opacity,
+            "twoSided": 0,
+            "alphaThreshold": 128,
+            "normalMapPower": 0.5,
+            "specularPower": 20.0,
+            "specularIntensity": 0.7,
+        },
+    }
+    if spec:
+        lay["spec"] = DIFFUSE_RGBA
+    if mr:
+        lay["mr"] = NORMAL_RGB
+    return lay
+
+
+@pytest.mark.parametrize("rig_mode", ["hierarchy", "flat"])
+@pytest.mark.parametrize("mode", ["engine", "legacy"])
+def test_write_glb_materials_first_used_by_an_attachment(tmp_path, rig, clean_env, rig_mode, mode):
+    """Weapon, alternative and outfit parts with NORMAL whose textured materials are
+    first made there: their images land after the part's attribute views, a body
+    part's before them (`VariantGlb.primitive`, material_first)."""
+    clean_env.setenv("WATCHMEN_MATERIALS", mode)
+    tex = {
+        "mat_body": {"diffuse": DIFFUSE_RGBA},
+        "w_plain": {"diffuse": DIFFUSE_RGBA, "normal": NORMAL_RGB, "alphaMask": True},
+        "w_engine": _engine_layers(1, 0.5, True, mr=True),
+        "w_engine_op": _engine_layers(0, 1.0, False),
+        "w_spec": {"diffuse": DIFFUSE_RGBA, "spec": NORMAL_RGB, "mr": NORMAL_RGB},
+        "alt_mat": {"diffuse": DIFFUSE_RGBA, "normal": NORMAL_RGB, "sheet_name": "s2"},
+    }
+    out = tmp_path / "att.glb"
+    vg.write_glb(
+        [tfr._attr_part(rig, 0.0, "mat_body")],
+        rig.manifest,
+        str(out),
+        str(rig.bind_npz),
+        textures=tex,
+        attachments=[
+            ("WPN_A", [tfr._attr_part(rig, 1.0, "w_plain")]),
+            ("WPN_B", [tfr._attr_part(rig, 2.0, "w_engine", True)]),
+            ("WPN_C", [tfr._attr_part(rig, 2.5, "w_engine_op", True)]),
+            ("WPN_D", [tfr._attr_part(rig, 3.0, "w_spec", True)]),
+        ],
+        alt_parts=[("ALT X", [tfr._attr_part(rig, 4.0, "alt_mat")])],
+        outfit_parts=[("OUTFIT 1 X", [tfr._attr_part(rig, 5.0, "unknown_mat", True)], True)],
+        parts_record={"mode": "game", "alternatives": [], "weapons": {"shown": ["WPN_A"]}},
+        rig=rig_mode,
+    )
+    _check(out, "write_glb_attachment_materials_%s_%s" % (mode, rig_mode))
+
+
+@pytest.mark.parametrize("rig_mode", ["hierarchy", "flat"])
+def test_write_glb_engine_material_variety(tmp_path, rig, clean_env, rig_mode):
+    """36 engine materials over render type, opacity, alpha flag and texture alpha, with
+    glow, specular size, blend and mask layers mixed in; a third is first used by the
+    body, the rest by attachments, and one of each is used twice."""
+    variants = {}
+    k = 0
+    for rt in (0, 1, 7):
+        for op in (1.0, 0.5):
+            for flag in (True, False, None):
+                for tex_a in (True, False):
+                    lay = _engine_layers(rt, op, flag)
+                    lay["texAlpha"] = tex_a
+                    lay["specsize"] = SPECSIZE_L
+                    lay["sheet"]["specularSize"] = 30
+                    lay["sheet"]["blendType"] = k % 3
+                    if k % 4 == 0:
+                        lay["glow"] = DIFFUSE_RGBA
+                    if k % 5 == 0:
+                        info = texture_sheet.sheet_blend(dict(lay["sheet"], blendType=1 + k % 2))
+                        if info:
+                            lay["blend_info"] = info
+                    if k % 3 == 0:
+                        lay["alphaMask"] = True
+                    variants["m%d" % k] = lay
+                    k += 1
+    names = sorted(variants)
+    body = [tfr._attr_part(rig, 0.1 * i, nm, i % 2 == 0) for i, nm in enumerate(names[:12])]
+    body.append(tfr._attr_part(rig, 9.0, names[0], False))
+    att = [
+        ("WPN_%d" % i, [tfr._attr_part(rig, 3.0 + i, nm, i % 2 == 1)])
+        for i, nm in enumerate(names[12:])
+    ]
+    att.append(("WPN_reuse", [tfr._attr_part(rig, 7.0, names[1], True)]))
+    out = tmp_path / "engine_var.glb"
+    vg.write_glb(
+        body,
+        rig.manifest,
+        str(out),
+        str(rig.bind_npz),
+        textures=variants,
+        attachments=att,
+        asset_extras={"reconstruction": {"x": 1}},
+        rig=rig_mode,
+    )
+    _check(out, "write_glb_engine_variety_" + rig_mode)
+
+
 def test_write_glb_attachments_without_a_parts_record(tmp_path, rig, clean_env):
     out = tmp_path / "attach.glb"
     wpn = [("WPN_Bat", [(rig.V + np.float32(3.0),) + rig.parts[0][1:5] + ("bat",)])]
@@ -467,121 +595,141 @@ def test_rigged_skinned_materials(tmp_path, rig, clean_env, engine):
 
 GOLDEN = {
     "rigged_nodes_flat": {
-        "sha256": "bc72b1e63abf1581be239d6d2b46b1fdc58934b41d0af45849b200bb384f4951",
         "content": "23c5135faa839cf054a65b04279164a0d01f43fd86fe5495fd8eb753157b402d",
         "sums": [-3.467629666211587, -7.3350981482530395, 3.068107273410224, -3.5146233345717555],
         "scale": 70.36329295055207,
     },
     "rigged_nodes_hierarchy": {
-        "sha256": "addefb01db0940548ebbc7dc7407fc5d6916f8b6430584edc2772f920d97882c",
         "content": "ffe74feaf7dbfb2eba4d487f4c525ec7abc747ce4796b05bc38102b3d8928bff",
         "sums": [2.018109359443132, 1.190354400379727, 0.5297329212265331, 0.03844294109634161],
         "scale": 160.04818648116006,
     },
     "rigged_nodes_mirrored": {
-        "sha256": "19b14d79924ec31c74930fb588783f58609d763ad5e24e3f3c53430913049bb3",
         "content": "ae659c4de8b48b25b4c018fef9d626a89562b814891ff84e13cb4d64a6bfc019",
         "sums": [-6.430940036698621, -6.158840526936616, 4.976863569388249, 5.8409758092859345],
         "scale": 160.07687301970734,
     },
     "rigged_skinned": {
-        "sha256": "edfd3d1021b8443e8374eb2efac13c430a45b770344c81e26760bd584437edf8",
         "content": "fa71fc9a705296711041131445b8660b7a7d411c6c90ca90348975917adf3001",
         "sums": [-6.389887933440357, -10.875962694695144, 0.707118923959434, -4.265435023339689],
         "scale": 39.54755830564111,
     },
     "rigged_skinned_clips": {
-        "sha256": "392cdc79346a147edfa02919919ebeaba223735c17c2419f40c02c2027e92b78",
         "content": "a06de12d67c987f077476514ada813854d4ee00f7b280ad879fb47b5b6cf2b27",
         "sums": [-9.624698146281167, -15.85353626810476, 0.1915793060615647, -3.30850385151677],
         "scale": 92.27008153631775,
     },
     "rigged_skinned_engine": {
-        "sha256": "b660716b80d48bd7764edcc98817eb3a1c355ab28173ad4fecbd3dd6426ec6d6",
         "content": "3485796fa25eba2ba3e32f7ef2a1f1a060fe796e6af2b9526605a7bcdff22ac6",
         "sums": [-0.5129034334403575, -24.255506694695146, 4.850426923959434, -20.918425023339687],
         "scale": 60.258001305641116,
     },
     "rigged_skinned_plain": {
-        "sha256": "61552a7750a19cb878cb43fb093a42464b94da4a9c887fe2aef41083a12cd64d",
         "content": "20abd72c0569c1fd9cfa0d833058e679d27ab396bb183ee8332077de44344ac5",
         "sums": [-6.392677933440357, -10.884332694695146, 0.4330389239594339, -3.104375023339689],
         "scale": 38.12754830564111,
     },
     "rigged_static_engine": {
-        "sha256": "2cf70305b9454462f3ec11602433597c7fb20110da3e84a91844bd8a2c1f6bef",
         "content": "755d685333e4307cf3b6dd9af6e7fa3f52f0d9ca285127d75f4423e11bced1da",
         "sums": [2.6989578692203473, 11.779100903577714, -8.421646571538867, -3.51544088925767],
         "scale": 42.64775844361793,
     },
     "rigged_static_plain": {
-        "sha256": "c96724c2302eed3812fd9f867a3bd5d97710dc91afb4c0f3e76e6bdd09ed2b48",
         "content": "b757cdf605ccd858c980792d43382f34cb101ff38a9d0c2ea664e0dc8db249e5",
         "sums": [0.8619908692203468, -2.7413025964222846, 7.375002928461133, 0.2981221107423304],
         "scale": 22.03409894361794,
     },
+    "write_glb_attachment_materials_engine_flat": {
+        "content": "9f315d3e33fea1138980002ba390ffdcd4bccb7b0c2da87a47101ceaa448dcd1",
+        "sums": [-14.187869542439405, 22.490938341427345, -10.612314338581013, -0.9622211843440351],
+        "scale": 899.7081703982483,
+    },
+    "write_glb_attachment_materials_engine_hierarchy": {
+        "content": "5e552e13a0be27db29cfd3a353da2a4775970dea9a36d1e5b4693b4af9ac3247",
+        "sums": [-15.249305897383536, 22.51005435886056, -12.33342695304142, -1.0154814593390076],
+        "scale": 888.8278326175364,
+    },
+    "write_glb_attachment_materials_legacy_flat": {
+        "content": "9f315d3e33fea1138980002ba390ffdcd4bccb7b0c2da87a47101ceaa448dcd1",
+        "sums": [-14.187869542439405, 22.490938341427345, -10.612314338581013, -0.9622211843440351],
+        "scale": 899.7081703982483,
+    },
+    "write_glb_attachment_materials_legacy_hierarchy": {
+        "content": "5e552e13a0be27db29cfd3a353da2a4775970dea9a36d1e5b4693b4af9ac3247",
+        "sums": [-15.249305897383536, 22.51005435886056, -12.33342695304142, -1.0154814593390076],
+        "scale": 888.8278326175364,
+    },
     "write_glb_attachments": {
-        "sha256": "f5a026ab922cd1f91ffbc05f468cab234c863eafaa7befdc9cfb8e6941b13148",
         "content": "4f6660e239668447348afa56e65f09fb78718d6961abab02d8e667e01d0cd489",
         "sums": [-2.3474017603311044, 4.368203459906017, 5.545646673367137, -13.533553633171985],
         "scale": 174.91041271770848,
     },
     "write_glb_default": {
-        "sha256": "4af4343223afc23a417ffdcb23b606f57f4a064de1589ae708af7fbb9206dae8",
         "content": "fe7524f6e3becf5951efd6a78fefdc877f172e60b476a334226ddf1281f4ef13",
         "sums": [0.9743112418322676, -2.226383802676568, -8.127387607311732, -5.257583055503086],
         "scale": 90.63025601252009,
     },
     "write_glb_engine_face": {
-        "sha256": "a9e38563a0270251b7f2f937f4743b5f1ab3f3bb56e1574e8bb8442c377bb096",
         "content": "01b2e90e8fdbc9873219da1ca0cb23009c8e00775f49cebd76fb8f6bf66ad645",
         "sums": [4.831777129233279, -10.88258840587249, 15.00712375590815, 9.781776398304252],
         "scale": 249.57033059009473,
     },
     "write_glb_engine_face_neutral": {
-        "sha256": "a12c9137ede5c6b48f3401aadb385a26205f4366166d55de97f203e4409e4973",
         "content": "a708cbac388b05795a3fb593902e77c4e46ddedf6ff48966289895b9518183c0",
         "sums": [-0.5104112338690242, -28.31709202851956, -2.801216894969954, -5.013680687736366],
         "scale": 176.18261750909994,
     },
     "write_glb_engine_face_no_idle": {
-        "sha256": "182ae01e88f728bb878e0344db23f8ca6b2586244940d7f5e6487c09369b7f3f",
         "content": "ba1dff83ac3eee343a591fe867bb944c3fd29addc87e742762f4ff8607c0f0a4",
         "sums": [8.885582573559212, -22.547339671456335, 15.436011721250603, -5.787718289496505],
         "scale": 211.48029564247207,
     },
+    "write_glb_engine_variety_flat": {
+        "content": "3ca6f337f424af62b372ec87d14da30fdd7376dca9b8c91d4e58aed78c7f9d19",
+        "sums": [201.8096871991603, 204.6948338740467, 136.00478958625447, 774.9890816022211],
+        "scale": 11999.555685368054,
+    },
+    "write_glb_engine_variety_hierarchy": {
+        "content": "a8c265040c124dfaa7828db37849af42fccb16364a61ac524d8144712b713a02",
+        "sums": [201.27063630657753, 205.49461731983106, 135.6979010756052, 775.0118360169378],
+        "scale": 11989.806479303985,
+    },
+    "write_glb_everything_engine_flat": {
+        "content": "5004d835082e3510f1334afd9a071a853b73d8e021a601017290ef9108c10e78",
+        "sums": [1059.456577455916, 264.463410996647, 156.78129889857684, -754.459443147332],
+        "scale": 3272.410758216925,
+    },
+    "write_glb_everything_engine_hierarchy": {
+        "content": "e124bb37e947c11af9d627116764b6caa161e8fabcd8b01140fb43cfd9fa2583",
+        "sums": [61.16907948736021, 73.62694636923155, -235.274877409938, -307.5393491690705],
+        "scale": 3790.392784101768,
+    },
     "write_glb_everything_flat": {
-        "sha256": "65928af01187b307209525ee92787b4fc9a3fc744cbcee4bab75fb3307f2a1c4",
         "content": "5004d835082e3510f1334afd9a071a853b73d8e021a601017290ef9108c10e78",
         "sums": [1059.456577455916, 264.463410996647, 156.78129889857684, -754.459443147332],
         "scale": 3272.410758216925,
     },
     "write_glb_everything_mirrored": {
-        "sha256": "9fea70315444bac6f6256a5d0b3f1f5a916093d18ac87cda7dab27f7cbd4d2f5",
         "content": "73248ac27b6781e081b25dd4d6cfdb068b98453d44109567366605b78ba1df91",
         "sums": [135.2280940847665, -155.55467158852957, -300.2093996646346, -71.0164155722572],
         "scale": 3789.9813534581763,
     },
     "write_glb_everything_true": {
-        "sha256": "94aa567f1dafdb73c1dabde1fa5afad6d3eef143958a55b90011cd982bd8d09e",
         "content": "e124bb37e947c11af9d627116764b6caa161e8fabcd8b01140fb43cfd9fa2583",
         "sums": [61.16907948736021, 73.62694636923155, -235.274877409938, -307.5393491690705],
         "scale": 3790.392784101768,
     },
     "write_glb_flat": {
-        "sha256": "0f34853c8f1e0c17d08f471e193c074279fbd781dfcd390a21cd4e0b908bc90e",
         "content": "1cb2a593ec3c076e38aaca1501d532540b5f6cfef4865032264475a90f4490e9",
         "sums": [1.1244016118121496, -4.73578010679396, -9.098163232940854, -7.556055842410385],
         "scale": 100.90966916885893,
     },
     "write_glb_legacy_face_flat": {
-        "sha256": "930d4c24cbc4638a0e1a70a01eded0e2c5f3c4d4eaca2fd90c5e0acb6680ced4",
         "content": "54eccdc94b67d183f633d97ac3221f7e459c5c7e98dd2d696f27078dea605fa0",
         "sums": [-5.807558656017723, -8.454431517696074, -31.613055692811393, 19.25867635574887],
         "scale": 235.92535342030237,
     },
     "write_glb_legacy_face_hierarchy": {
-        "sha256": "34d71a4ee83c606b8db578d7e3664f12a7e82fe6f421eca027079027bf99f85c",
         "content": "02135669d03b5bc7e3bc745dc203d63fda2c4f3c0747c88a1e5ac4179cdffc72",
         "sums": [
             -2.6036014650472343,
@@ -592,37 +740,31 @@ GOLDEN = {
         "scale": 226.2984945855902,
     },
     "write_glb_mirrored": {
-        "sha256": "c665fe416015d02823dbc0592d7487feee73ae461db7ee138b42d40f8174df2a",
         "content": "2eec4e38a2ab3ae3b5db9afc2a13a5c22ac758b9a649ad0876187a926af902d1",
         "sums": [2.916663461828508, -1.1901925491301737, -9.27998404298126, -4.65195308239612],
         "scale": 90.68894234075238,
     },
     "write_glb_ragdoll": {
-        "sha256": "b0266f1bc353ef9efed25ea537f48b908b209f3974e9c1dffdfc32fdc7f3f2bb",
         "content": "8fdafdbf2e5dafeaf54173ae603b62a23d8ad9030e3a9efdf5cee9233388b38a",
         "sums": [-64.6909725109081, 424.0617293581257, -1267.451860866182, 19.668198892311466],
         "scale": 2773.501193713213,
     },
     "write_glb_textures_normal": {
-        "sha256": "024a7d9932538eb123f0fb1c91108aa5348e532495d72020fbf73fc2c76c645d",
         "content": "426bde0b8322242ec5634e0ce7eaf303133950fbb29b77a573f3c32bd21247a7",
         "sums": [1.6491212418322676, -1.7627338026765682, -7.914917607311732, -5.296293055503085],
         "scale": 88.5736060125201,
     },
     "write_glb_textures_plain": {
-        "sha256": "f5a7eda6e4c46ed2b742084fe08921d994c4f7faf0ad76b94a27c8003a70448c",
         "content": "8a3d8be093750c71e9d83cd689ef1e004a28923336ae431b37bc366a50799bce",
         "sums": [1.6491212418322676, -1.7627338026765682, -7.914917607311732, -5.296293055503085],
         "scale": 88.5736060125201,
     },
     "write_glb_vertex_attrs_0": {
-        "sha256": "8b9d6ffdc5f76d7d0744ceeb7a9e92593a4a93493a006e6d26e99fc894ccc192",
         "content": "9ec44f8c8c0a9f1bddf1a4f5ffadb259920586673ef37efc871a2f8a5dac755f",
         "sums": [-4.759902077815236, -2.8692965383952505, -1.5143534231923867, -5.40855382798977],
         "scale": 118.63005625141514,
     },
     "write_glb_vertex_attrs_1": {
-        "sha256": "dca569f992a6bf236831cfb76327cf2837a004f193b815e6e4fe8b63ff83bb83",
         "content": "470c0d47d4a96b42fcdcb2e1a61c3b97ce5dfc3af6d406d6d8c0c8e2da9a30b8",
         "sums": [4.939648325553859, -6.297665747232289, -12.370444041157526, -8.602257192500682],
         "scale": 169.94366564507345,
