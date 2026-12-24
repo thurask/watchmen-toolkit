@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+Tests that cover more, faster lookups in `characters`, two doc corrections. Exported output is
+unchanged.
+
+- **`characters` looks weapon models up in the run's model index.** `weapon_sets`,
+  `_tw_weapon_spec` and the `GrappringGun.model` lookup walked `extracted/` again for every
+  weapon whose stored path has another letter case than the export, on a file system that tells
+  letter case apart, and Nite Owl's gadget did so everywhere. The model taken is the same one
+  (`_model_named`: the first path by its characters, in the spelling that was asked for).
+- **A cached bake is tested once per run**, not once per character that shares the skeleton: its
+  clip is hashed and its `.npz` opened for the first character only. A clip changed between two
+  runs is baked again as before.
+- Measured on PC Part 1, before and after: a resumed run on Windows with nothing to write 8.5 s
+  and 5.1 s (medians of eight alternating pairs, faster in each); a cold run unchanged within
+  its spread (399 and 514 s before, 474 s after). The weapon lookups of its 80 variants on
+  Linux, over a tree of the same file names: 41.1 s and 0.2 s.
+- **Golden GLB cases** for the order in which an attachment's materials are made and for the
+  engine materials: 34 recorded cases (26 before).
+- **`GLB_GOLDEN_STRICT` is gone**, with the SHA-256 values it demanded. OpenBLAS picks its matrix
+  kernel by CPU and the kernels write other last bits into the node transforms, and the bytes of
+  a re-encoded PNG depend on the zlib build under Pillow, so no list of versions names an
+  environment in which they hold. The content hashes and sums are unchanged; the docstring of
+  `test_glb_golden` says what they guarantee and what they do not.
+- **Test files are named by subject** (74 of them were named by date or batch). Entries below
+  use the names of their time; `git log --follow` leads from one to the other.
+- The jiggle helpers of two test files are one module (`tests/jiggle_rig.py`), `notes` is in
+  `conftest.py`. Three tests that read source text run the code instead. The pinned `extract`
+  cases no longer depend on the test before them: three recorded logs held its skeleton-scan line.
+- Docs: `NAV_DATA.md` "Heights" no longer explains the 1.025 m offset of the navigation data with
+  a controller capsule that no shipped character uses; the explanation is open.
+  `re/jiggle.md` names the operation order of the cone-limit row in PhysXCore 2.8.1.58.
+
 ## 1.10.0 — 2026-12-23
 
 Two corrections of `anim_meta.json` and of the character GLBs that embed it: the clip a state

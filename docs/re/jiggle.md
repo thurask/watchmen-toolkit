@@ -130,6 +130,10 @@ Capture palettes, child relative to parent (6000 sampled frames each):
   inertia about the pivot is of order 0.012 kg·m² (0.8 m cube, 0.1 kg, lever 0.13 m — **[inferred]**), a rigid-spring reading gives a
   far stiffer system; how PhysX 2.8.1 treats a soft swing limit of value 0 next to a 45° one, and how its implicit spring behaves at
   h = 1/60, is not in the exe (it is in PhysXCore.dll: `findings/physx_d6.md`).
+- A bit-exact comparison with the running solver is not made. `jiggle_d6` follows PhysXCore 2.8.1.6 in float64. PhysXCore 2.8.1.58 (what a current PhysX System Software installs) forms the cone-limit row in another
+  operation order: `fy` and `fz` by two divisions instead of a reciprocal and two multiplications, the blended spring and damping as
+  `(S1·S2)/sum` instead of `(S2/sum)·S1` **[read from code]**. The row's spring and damping can differ by 1e-7 relative at most
+  **[inferred from the two forms]**: the floor for a comparison with a 2.8.1.58 capture (`physx_d6.md`, the cone limit).
 - Whether the addon force is applied on every substep when a frame takes several.
 - Per-slot AnimSlot speed and anything else upstream is unrelated to jiggle.
 

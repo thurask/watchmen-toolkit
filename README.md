@@ -1542,7 +1542,7 @@ What the test files pin:
   MTL's plain `Ns` against Blender's rule, the light-layer opacity of the
   sky pass alone and the one first-sheet reader.
 
-A checkout on its own reports 2,616 passed, 2 skipped, 2 deselected (2,618
+A checkout on its own reports 2,628 passed, 2 skipped, 2 deselected (2,630
 tests and the two opt-in validator tests; measured on Python 3.13.18 with the
 `regdump` extra installed, without which one more test of `test_names` is
 skipped for want of `capstone`); the comparison with the reference jiggle
@@ -1735,9 +1735,8 @@ the default, and `pinned` take the spring and damping from the game files.
   "Jiggle bones"); `anim_meta.json` and `sound_meta.json` built on Linux are
   byte-identical with the Windows ones (PC Part 2, PS3 Part 1; PC Part 2,
   PC Part 1, Xbox 360 Part 2).
-- The test suite without `test_clip_rate_and_exit_codes.py` ran on Windows-native
-  Python (Python 3.13.13, numpy 2.4.6) in both frames (measured); the
-  full test suite has not run on Windows.
+- The full test suite passes on Windows-native Python (Python 3.13.17, numpy
+  2.5.5, Pillow 13.0.0): 2,627 passed, 3 skipped, 2 deselected (measured).
 - The commands the export batch does not call ran once each on Windows
   against the PC Part 2 export (Python 3.13, measured), all with exit code 0
   and no WARNING line: `hash`, `fragment`, `savemeta`, `scriptdb`,
