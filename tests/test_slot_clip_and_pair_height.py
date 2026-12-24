@@ -1,10 +1,9 @@
-"""The clip a slot plays, the partner's height in a pair, and the scan counters.
+"""The clip a slot plays and the partner's height in a pair.
 
     slot      AnimSlot targetAnimation against the editor caption, in every reader
     height    placement.partner_height_offset_m: marker, default offset, a partner keyed at
               another height, both frames, no dependence on t, the Blender placer
     sidecar   sound_meta.json follows a rebuilt anim_meta.json
-    counters  the descriptor-scan line of extract / characters / faces
 
 Synthetic fragments and clips only."""
 
@@ -17,9 +16,7 @@ import pytest
 import anim_meta as am
 import anim_state_machine as asm
 import blender_place_pair as bpp
-import extract_log
 import face_rule
-import model_mesh
 import test_anim_meta as ta
 
 BLEND_CAPTION = "{pos %s, %s.animation}"
@@ -242,13 +239,3 @@ def test_sound_meta_is_written_again_after_the_animation_table(tmp_path, monkeyp
 
 
 # -------------------------------------------------------------- the counters
-def test_scan_line_counts_and_starts_again():
-    extract_log.scan_line()
-    model_mesh.find_descriptors(b"\0" * 64)
-    model_mesh.find_descriptors(b"\0" * 64)
-    extract_log.count(extract_log.SCAN_PAIRING)
-    extract_log.count(extract_log.SCAN_META)
-    line = extract_log.scan_line()
-    assert "find_descriptors 2 (1 to pair buffers the header lists, 1 as fallback)" in line
-    assert "buffers found by scan 0, model_meta_scanned 1" in line
-    assert "find_descriptors 0 (0 to pair" in extract_log.scan_line()

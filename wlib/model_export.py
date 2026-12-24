@@ -1,13 +1,11 @@
-"""One model asset to files: the mesh read where its header puts it, or by the
-descriptor scan for a header neither layout reads, written as OBJ + MTL and,
-with `--glb`, as a GLB (`decode_model`; its `status` dict says why a model
-has no GLB), and the `<name>.model.json` sidecar (`model_meta`,
-`model_meta_scanned`; `PARTS_NOTE`, `MORPH_CHANNEL_NOTE`).  `GlbOptions` holds
+"""One model asset to files: the mesh read where its header puts it, written as
+OBJ + MTL and, with `--glb`, as a GLB (`decode_model`; its `status` dict says why a model
+has no GLB), and the `<name>.model.json` sidecar (`model_meta`;
+`PARTS_NOTE`, `MORPH_CHANNEL_NOTE`).  `GlbOptions` holds
 the `--glb` switches the caller passes to `decode_model` (`glb_options`).
 """
 
 import dataclasses
-import itertools
 import os
 import struct
 import sys
@@ -248,73 +246,16 @@ def model_meta(header, model=None, order="<"):
     }
 
 
-def model_meta_reduced(header, order="<"):
-    """Sidecar content of a model whose header follows NEITHER layout of
-    parse_model_header (none in the six shipped sets, as the stand-alone
-    Part 1 layout is read too; geometry comes from the descriptor scan): what the
-    property bag at the start of the header states -- the LOD switch distances
-    and the bag itself -- with the parts that need the full header layout named
-    under "not_decoded" instead of being left out silently.  None when the
-    property bag does not read exactly (nothing is written then)."""
-    bag = model_header.model_property_bag(header, order)
-    if bag is None:
-        return None
-    info = model_header.model_lod_info(header, order) or {"lods": []}
-    return {
-        "format": "watchmen-model-meta/1",
-        "header_decoded": False,
-        "record_layout": bag["record_layout"],
-        "lod_count": None,
-        "lods": info["lods"],
-        "lod_note": "LOD i is drawn below max_distance (metres, scaled by the node and "
-        "level LOD factors); it fades out over fade_out past it; nothing is drawn past "
-        "the last LOD's distance.  These are the header's five distance slots: how many "
-        "LODs the model really has is not decoded for this header layout",
-        "properties": bag["properties"],
-        "not_decoded": [
-            "lod_count",
-            "not_exported.shadow_hull",
-            "not_exported.occluder",
-            "particle_surfaces",
-        ],
-        "not_decoded_note": "this header follows neither known ModelRes layout (Part 2, "
-        "stand-alone Part 1), so the engine-exact header path does not read it; the mesh "
-        "was found by the descriptor scan",
-    }
-
-
-def model_meta_scanned(header, order="<"):
-    """Sidecar of a model whose MESH came from the descriptor scan (the
-    header-driven path did not apply: decode_model).  Where the header itself
-    follows one of the two header layouts in this byte order it is the full
-    model_meta() with "header_decoded": true; otherwise model_meta_reduced().
-    "mesh_source": "descriptor scan" marks both."""
-    extract_log.count(extract_log.SCAN_META)
-    M = model_header.parse_model_header(header, order)
-    meta = model_meta(header, M, order) if M is not None else None
-    if meta is not None:
-        meta["header_decoded"] = True
-        # the scan does not know which part a buffer belongs to
-        meta["part_transforms_applied"] = False
-    else:
-        meta = model_meta_reduced(header, order)
-    if meta is not None:
-        meta["mesh_source"] = "descriptor scan"
-    return meta
-
-
 def _header_model_plan(header, stream, lod, order="<"):
-    """Render buffers of the requested LOD with exact stream offsets, or None when
-    the engine-exact header path does not apply to this model."""
-    if order == ">" and not model_header.console_header_decode():
-        return None
+    """-> ((the parsed header, the render buffers of the requested LOD with exact
+    stream offsets), None), or (None, why the model has no such plan)."""
     M = model_header.parse_model_header(header, order)
-    if M is None or not stream or model_header.model_stream_layout(M, stream, order) is None:
-        return None
+    if M is None or model_header.model_stream_layout(M, stream, order) is None:
+        return None, model_mesh.no_mesh_reason(header, stream, order)
     bufs = [b for b in model_header.select_model_buffers(M, lod) if b["format"] in (5, 6)]
     if not bufs:
-        return None
-    return M, bufs
+        return None, "the header lists no render buffer of vertex format 5 or 6 for LOD %s" % lod
+    return (M, bufs), None
 
 
 def _model_skipped(log, out_path, reason):
@@ -343,21 +284,18 @@ def decode_model(
     and the texture-list index of each submesh come from the file) on PC and on
     the consoles, in both header layouts.  `lod` picks the level of detail
     written: 0 (default) = the full-detail mesh, an int = that LOD, 'all' = every
-    LOD.  Shadow hulls and per-part proxy slabs are never written.  Anything the
-    header path rejects (a header of neither layout, a stream its buffers do not
-    tile exactly) takes the descriptor scan: strict VB search, then the single-run
-    _pick_vb scan.  With --glb, also emits a rigged + textured .glb for skinned
-    (stride-56) character models; header-decoded models get NORMAL, TANGENT,
+    LOD.  Shadow hulls and per-part proxy slabs are never written.  A header of
+    neither layout, or a stream its buffers do not tile exactly, is not decoded:
+    a WARNING says why and the result is False.  With --glb, also emits a rigged + textured .glb for skinned
+    (stride-56) character models, with NORMAL, TANGENT,
     COLOR_0 (buffers with the has_color flag) and sheet-driven materials in it,
     and rigid models a static .glb, unless `glb.attrs` is off.  `glb`: the
     --glb switches (GlbOptions); None writes no .glb.
 
     Nothing is left out silently.  With --glb, a model that gets NO .glb has
-    `"glb": {"written": false, "reason": ...}` in its .model.json, and a scan
-    decode that found fewer submeshes than the header lists (or could not pair
-    its materials) has "submeshes" under `not_decoded`.  `status` (a dict the
+    `"glb": {"written": false, "reason": ...}` in its .model.json.  `status` (a dict the
     caller passes) receives the same facts for the run summary: "glb" (True /
-    False / None without --glb), "glb_reason", "color_not_decoded", "partial";
+    False / None without --glb), "glb_reason", "color_not_decoded";
     and "not_written", only when an error kept an output from being written:
     the names of those files.
     `stored_name`: the archive's spelling of a model written under a canonical
@@ -388,8 +326,7 @@ def decode_model(
 class _Mesh:
     """What decode_model has decoded of one model: positions, normals and UVs
     (`have_n` / `have_u` False when a submesh has none), triangles, the submesh
-    spans `(base, count, tstart, tcount, stride)`, the descriptor index of each
-    submesh (empty for the single-buffer scan), the skin per submesh
+    spans `(base, count, tstart, tcount, stride)`, the skin per submesh
     (`have_skin` False when one has none) and the restored content
     (decode_mesh_vertices)."""
 
@@ -398,60 +335,12 @@ class _Mesh:
     U: list = dataclasses.field(default_factory=list)
     T: list = dataclasses.field(default_factory=list)
     subs: list = dataclasses.field(default_factory=list)
-    didx: list = dataclasses.field(default_factory=list)
     have_n: bool = True
     have_u: bool = True
     skin_i: list = dataclasses.field(default_factory=list)
     skin_w: list = dataclasses.field(default_factory=list)
     have_skin: bool = True
     restored: list = dataclasses.field(default_factory=list)
-
-
-def _model_order(header, stream, lod, order):
-    """-> (the header-driven plan or None, the byte order of the model): the
-    header's own order when it states one, else `order`, else the order that
-    finds more descriptors."""
-    ho = order or kapow_block.header_order(header)  # auto: the header states its order
-    hplan = _header_model_plan(header, stream, lod, ho or "<")
-    if hplan:
-        order = ho or "<"
-    elif order is None:
-        order = ho
-    if order is None:
-        # header without a readable class name: the order with MORE descriptors
-        # (a BE model can throw a stray false-positive LE descriptor, so "LE if
-        # non-empty" mis-detects those; a tie -- single-submesh models -- stays LE).
-        order = (
-            ">"
-            if len(model_mesh.find_descriptors(header, ">"))
-            > len(model_mesh.find_descriptors(header, "<"))
-            else "<"
-        )
-    return hplan, order
-
-
-def _scan_vertex_buffer(stream, off, nv, stride, ib, order):
-    """The first offset from `off` (within 64 KB) where a vertex buffer of the
-    descriptor passes the strict test, else the planar-decal test, else None."""
-    hi = len(stream) - nv * stride - ib
-    cand = off
-    while cand <= min(off + 65536, hi):
-        if (
-            model_mesh.is_finite_float(struct.unpack_from(order + "f", stream, cand)[0])
-            and model_mesh.vb_ok(stream, cand, nv, stride, ib, order)
-            and model_mesh.ib_ok(stream, cand, nv, stride, ib, order)
-        ):
-            return cand
-        cand += 1
-    # planar-decal fallback (strict scan exhausted)
-    cand = off
-    while cand <= min(off + 65536, hi):
-        if model_mesh.is_finite_float(
-            struct.unpack_from(order + "f", stream, cand)[0]
-        ) and model_mesh.vb_ok_flat(stream, cand, nv, stride, ib, order):
-            return cand
-        cand += 1
-    return None
 
 
 def _submesh_triangles(stream, ibo, ib, nv, base, order, strip):
@@ -470,19 +359,15 @@ def _submesh_triangles(stream, ibo, ib, nv, base, order, strip):
     ]
 
 
-def _decode_submeshes(stream, descs, hplan, part_xf, order, glb, log, out_path):
-    """The descriptor path: each descriptor's vertex buffer (where the header plan
-    puts it, else found by _scan_vertex_buffer), its vertices in model space, its
-    skin with `glb`, and its triangles."""
+def _decode_submeshes(stream, hplan, order, glb, log, out_path):
+    """Each buffer of the header plan: its vertices in model space, its skin with
+    `glb`, and its triangles."""
     mesh = _Mesh()
     be = order == ">"
-    off = 0
-    for di, (nv, stride, ib) in enumerate(descs):
-        vbo = hplan[1][di]["vb"] if hplan else None
-        if vbo is None:
-            vbo = _scan_vertex_buffer(stream, off, nv, stride, ib, order)
-        if vbo is None:
-            continue
+    part_xf = model_header.model_part_transforms(hplan[0])
+    formats = model_header.vertex_formats(order)
+    for di, b in enumerate(hplan[1]):
+        vbo, nv, stride, ib = (b[k] for k in ("vb", "vertex_count", "stride", "index_bytes"))
         base = len(mesh.V)
         _notes = []
         verts, norms, uvs = model_mesh.decode_mesh_vertices(
@@ -490,14 +375,12 @@ def _decode_submeshes(stream, descs, hplan, part_xf, order, glb, log, out_path):
         )
         for _n in _notes:
             log("      note: model %s submesh %d: %s" % (out_path.name, di, _n))
-        if part_xf is not None:  # part-local -> model space (not skinned buffers)
-            _b = hplan[1][di]
-            skinned_fmt = "joints" in model_header.vertex_formats(order).get(_b["format"], {})
-            xf = None if skinned_fmt else part_xf[_b["part"]]
-            verts = model_header.apply_part_transform(xf, verts)
-            norms = model_header.apply_part_transform(xf, norms, point=False)
+        # part-local -> model space (not skinned buffers)
+        xf = None if "joints" in formats.get(b["format"], {}) else part_xf[b["part"]]
+        verts = model_header.apply_part_transform(xf, verts)
+        norms = model_header.apply_part_transform(xf, norms, point=False)
         if glb is not None:
-            # pass the detected byte order: without it decode_skin would use
+            # pass the byte order: without it decode_skin would use
             # the PC layout, whose stride>=56 gate rejects every console
             # (stride-44) skinned submesh -> no console glb.
             si, sw = glb.rig.decode_skin(stream, vbo, nv, stride, order)
@@ -507,9 +390,8 @@ def _decode_submeshes(stream, descs, hplan, part_xf, order, glb, log, out_path):
                 mesh.skin_i.append(si)
                 mesh.skin_w.append(sw)
         tstart = len(mesh.T)
-        ibo = vbo + nv * stride
-        strip = bool(hplan) and hplan[1][di].get("primitive_type", 1) == 0
-        mesh.T.extend(_submesh_triangles(stream, ibo, ib, nv, base, order, strip))
+        strip = b.get("primitive_type", 1) == 0
+        mesh.T.extend(_submesh_triangles(stream, vbo + nv * stride, ib, nv, base, order, strip))
         mesh.V.extend(verts)
         if norms is None:
             mesh.have_n = False
@@ -520,123 +402,18 @@ def _decode_submeshes(stream, descs, hplan, part_xf, order, glb, log, out_path):
         else:
             mesh.U.extend(uvs)
         mesh.subs.append((base, len(mesh.V) - base, tstart, len(mesh.T) - tstart, stride))
-        mesh.didx.append(di)
-        off = ibo + ib
     return mesh
 
 
-def _decode_single_buffer(stream, descs, log, out_path, mesh):
-    """The single-buffer scan (model_mesh.pick_vertex_buffer) for a model whose
-    descriptors gave no triangle.  Replaces the geometry of `mesh` (its skin and
-    restore record stay as the descriptor path left them) and returns None, or
-    returns the reason nothing can be written."""
-    pick = model_mesh.pick_vertex_buffer(stream)
-    if pick is None:
-        return "no vertex buffer found (%d descriptor(s) in the header, %d stream bytes)" % (
-            len(descs),
-            len(stream),
-        )
-    off, stride, be, nv, idx = pick
-    if nv < 8:
-        return "the buffer scan found only %d vertices" % nv
-    _notes = []
-    verts, norms, uvs = model_mesh.decode_mesh_vertices(stream, off, nv, stride, be, None, _notes)
-    for _n in _notes:
-        log("      note: model %s: %s" % (out_path.name, _n))
-    ntri = len(idx) // 3
-    if ntri == 0:
-        return "the buffer scan found no triangles"
-    mesh.V = verts
-    mesh.have_n = norms is not None
-    mesh.have_u = uvs is not None
-    mesh.N = norms or []
-    mesh.U = uvs or []
-    mesh.T = [t for t in itertools.batched(idx[: ntri * 3], 3) if len(set(t)) == 3]
-    mesh.subs = [(0, len(mesh.V), 0, len(mesh.T), stride)]
-    mesh.didx = []  # no descriptors -> no per-submesh material records
-    return None
-
-
-def _materials_from_plan(hplan, didx):
+def _materials_from_plan(hplan):
     """The material of each submesh from its record's index into the model's
     texture list (FUN_00542541, array at record+0x18)."""
     tex = hplan[0]["textures"]
     materials = []
-    for k in didx:
-        ti = hplan[1][k]["tex_index"]
+    for k, b in enumerate(hplan[1]):
+        ti = b["tex_index"]
         ok = ti and ti[0] < len(tex)
         materials.append(material_refs.texture_ref(tex[ti[0]]) if ok else "submesh_%d" % k)
-    return materials
-
-
-def _materials_from_records(header, order, mats, didx):
-    """The material of each submesh from the submesh records' materialIndex, or
-    None when the records do not read."""
-    try:
-        smat = material_refs.submesh_materials(header, order)
-    except Exception:
-        smat = []
-    if not smat:
-        return None
-    return [
-        (
-            mats[smat[k][1]]
-            if k < len(smat) and smat[k][1] < len(mats)
-            else (mats[k] if k < len(mats) else "submesh_%d" % k)
-        )
-        for k in didx
-    ]
-
-
-def _materials_by_position(mats, mesh, status, log, out_path):
-    """The material list aligned to the submeshes in order; with fewer materials
-    than submeshes the rest get fallback names, with more none is assigned and
-    the model is marked partial."""
-    subs = mesh.subs
-    if len(mats) == len(subs):
-        return mats
-    if 0 < len(mats) < len(subs):
-        return list(mats) + ["submesh_%d" % k for k in range(len(mats), len(subs))]
-    materials = ["submesh_%d" % k for k in range(len(subs))]
-    if mats:
-        status["partial"] = (
-            "the header lists %d texture(s) but the scan gave %d submesh(es) and no "
-            "submesh records: no material assigned, the mesh is likely incomplete"
-            % (len(mats), len(subs))
-        )
-        # more textures than decoded submeshes and no submesh records to pair
-        # them: the buffer scan found fewer buffers than the model has
-        # (console Palm_Banana_01 / palm_banana_02: 1 of 3).  Say so.
-        log(
-            "      WARNING: model %s: no material assigned: the header lists %d textures (%s)"
-            " but %s gave %d submesh(es) and no submesh records, so the pairing is not"
-            " known; the mesh is likely incomplete"
-            % (
-                out_path.name,
-                len(mats),
-                ", ".join(str(m) for m in mats),
-                "the descriptor scan" if mesh.didx else "the single-buffer scan",
-                len(subs),
-            )
-        )
-    return materials
-
-
-def _pair_materials(header, hplan, mesh, order, status, log, out_path):
-    """The material name of each submesh: from the header plan's texture index,
-    else from the submesh records' materialIndex (positional pairing is WRONG
-    whenever one material covers several submeshes, see the submesh_materials
-    docstring; Rorschach trenchcoat; same pattern as char_lib._parts), else by
-    position."""
-    mats = material_refs.extract_materials(header)
-    paired = mesh.didx and len(mesh.didx) == len(mesh.subs)
-    materials = None
-    if hplan and paired:
-        materials = _materials_from_plan(hplan, mesh.didx)
-    if materials is None and mats and paired:
-        materials = _materials_from_records(header, order, mats, mesh.didx)
-    if materials is None:
-        materials = _materials_by_position(mats, mesh, status, log, out_path)
     return materials
 
 
@@ -647,7 +424,7 @@ def _not_written(status, out_path, suffix):
 
 
 def _sidecar_from_plan(header, stream, hplan, order, status, log, out_path):
-    """The .model.json content of a header-decoded model, or None."""
+    """The .model.json content, or None."""
     try:
         meta = model_meta(header, hplan[0], order)
         meta["part_transforms_applied"] = True
@@ -672,55 +449,6 @@ def _sidecar_from_plan(header, stream, hplan, order, status, log, out_path):
         _not_written(status, out_path, ".model.json")
         log("      ! model meta %s: %s" % (out_path.stem, ex))
     return meta
-
-
-def _sidecar_scanned(header, order, subs, status, log, out_path):
-    """The .model.json content of a scan-decoded model (the header, or at least
-    its property bag, still reads), or None."""
-    try:
-        meta = model_meta_scanned(header, order)
-        if meta is None:
-            log(
-                "      WARNING: model meta %s: property bag of the header not readable, "
-                "no .model.json" % out_path.stem
-            )
-        else:
-            # fewer submeshes than the header's full-detail render buffers: the
-            # scan missed some (console Palm_Banana_01: 1 of 3)
-            M2 = model_header.parse_model_header(header, order)
-            want = len(
-                [b for b in model_header.select_model_buffers(M2, 0) if b["format"] in (5, 6)]
-                if M2
-                else []
-            )
-            if want > len(subs) and not status["partial"]:
-                status["partial"] = (
-                    "the header lists %d full-detail render buffer(s), the scan found "
-                    "%d submesh(es)" % (want, len(subs))
-                )
-                log("      WARNING: model %s: incomplete: %s" % (out_path.name, status["partial"]))
-            if status["partial"]:
-                meta["not_decoded"] = list(meta.get("not_decoded") or []) + ["submeshes"]
-                meta["submeshes"] = {
-                    "decoded": len(subs),
-                    "header_render_buffers_lod0": want if M2 else None,
-                    "note": status["partial"],
-                }
-    except (TypeError, ValueError, struct.error) as ex:
-        meta = None
-        _not_written(status, out_path, ".model.json")
-        log("      ! model meta %s: %s" % (out_path.stem, ex))
-    return meta
-
-
-def _model_sidecar(header, stream, hplan, order, subs, status, log, out_path):
-    """The .model.json content (engine materials only), or None; written after
-    the GLB, whose fate it records."""
-    if hplan and obj_mtl.materials_mode() == "engine":
-        return _sidecar_from_plan(header, stream, hplan, order, status, log, out_path)
-    elif obj_mtl.materials_mode() == "engine":
-        return _sidecar_scanned(header, order, subs, status, log, out_path)
-    return None
 
 
 def _glb_skin_inputs(header, out_path, skin_i, skin_w):
@@ -750,17 +478,15 @@ def _glb_skin_inputs(header, out_path, skin_i, skin_w):
     return SI, SW, _is_body, pal, rig_nodes
 
 
-def _model_glb(header, stream, out_path, hplan, mesh, materials, tex_index, glb, lod, status, log):
+def _model_glb(header, stream, out_path, mesh, materials, tex_index, glb, lod, status, log):
     """The rigged + textured .glb (skinned character models; bind pose, the
     model's OWN skeleton: joint names, parents and rest pose from its header --
     fully file-derived; rig_glb.header_rig), or the static one with the
     per-vertex attributes.  Returns those attributes (None when not decoded)."""
     subs = mesh.subs
     skinned = bool(mesh.have_skin and mesh.skin_i and len(mesh.skin_i) == len(subs))
-    # per-vertex attributes need the header-driven decode: its buffers carry the
-    # has_color / has_alpha flags and the tangent frame at known offsets
     attrs = None
-    if hplan and glb.attrs and mesh.didx and len(mesh.didx) == len(subs):
+    if glb.attrs:
         try:
             attrs = glb.rig.mesh_vertex_attributes(header, stream, subs, lod)
         except Exception as ex:
@@ -820,14 +546,8 @@ def _model_glb(header, stream, out_path, hplan, mesh, materials, tex_index, glb,
     return attrs
 
 
-def _no_glb_reason(hplan, glb, attrs):
+def _no_glb_reason(glb, attrs):
     """Why a model got no .glb when nothing failed on the way."""
-    if not hplan:
-        return (
-            "the mesh came from the descriptor scan (the header-driven decode did "
-            "not apply) and has no skin: a static GLB is only written from the "
-            "header-driven decode"
-        )
     if not glb.attrs:
         return "--no-vertex-attrs: only skinned models get a GLB (the 1.3.0 output)"
     if attrs is None:
@@ -853,33 +573,26 @@ def _write_model_json(out_path, meta, stored_name, restored, status, log):
 
 
 def _decode_model(header, stream, out_path, tex_index, log, order, lod, status, stored_name, glb):
-    """decode_model's body: the mesh (header plan, descriptor scan or single-buffer
-    scan), its materials, the OBJ + MTL, the sidecar and the GLB."""
+    """decode_model's body: the mesh, its materials, the OBJ + MTL, the sidecar and the GLB."""
     if status is None:
         status = {}  # a caller that wants the facts passes its own dict
     status.clear()
-    status.update(glb=None, glb_reason=None, color_not_decoded=False, partial=None)
+    status.update(glb=None, glb_reason=None, color_not_decoded=False)
     if tex_index is None:
         tex_index = {}
     if not callable(log):
         log = lambda *a, **k: None
     if not stream:  # skeleton-only models and a few empty props: nothing to decode
         return _model_skipped(log, out_path, "empty stream: the model has no mesh data")
-    hplan, order = _model_order(header, stream, lod, order)
-    part_xf = None
-    if hplan:
-        descs = [(b["vertex_count"], b["stride"], b["index_bytes"]) for b in hplan[1]]
-        part_xf = model_header.model_part_transforms(hplan[0])
-    else:
-        descs = model_mesh.find_descriptors(header, order)
-    mesh = _decode_submeshes(stream, descs, hplan, part_xf, order, glb, log, out_path)
+    # the header states its order (every model of the six sets does)
+    order = order or kapow_block.header_order(header) or "<"
+    hplan, why = _header_model_plan(header, stream, lod, order)
+    if hplan is None:
+        return _model_skipped(log, out_path, why)
+    mesh = _decode_submeshes(stream, hplan, order, glb, log, out_path)
     if not mesh.T:
-        why = _decode_single_buffer(stream, descs, log, out_path, mesh)
-        if why is not None:
-            return _model_skipped(log, out_path, why)
-    if not mesh.T:
-        return _model_skipped(log, out_path, "every triangle of the scanned buffer is degenerate")
-    materials = _pair_materials(header, hplan, mesh, order, status, log, out_path)
+        return _model_skipped(log, out_path, "every triangle is degenerate or out of range")
+    materials = _materials_from_plan(hplan)
     obj_mtl.write_obj_mtl(
         out_path,
         out_path.stem,
@@ -892,7 +605,9 @@ def _decode_model(header, stream, out_path, tex_index, log, order, lod, status, 
         tex_index,
         log,
     )
-    meta = _model_sidecar(header, stream, hplan, order, mesh.subs, status, log, out_path)
+    meta = None
+    if obj_mtl.materials_mode() == "engine":  # written after the GLB, whose fate it records
+        meta = _sidecar_from_plan(header, stream, hplan, order, status, log, out_path)
     log(
         "      model %d verts %d tris %d submeshes%s -> %s"
         % (
@@ -905,13 +620,13 @@ def _decode_model(header, stream, out_path, tex_index, log, order, lod, status, 
     )
     if glb is not None:
         attrs = _model_glb(
-            header, stream, out_path, hplan, mesh, materials, tex_index, glb, lod, status, log
+            header, stream, out_path, mesh, materials, tex_index, glb, lod, status, log
         )
         if not status["glb"]:
             # never silent: say in the sidecar why this model has no .glb
             status["glb"] = False
             if status["glb_reason"] is None:  # by design
-                status["glb_reason"] = _no_glb_reason(hplan, glb, attrs)
+                status["glb_reason"] = _no_glb_reason(glb, attrs)
             else:
                 _not_written(status, out_path, ".glb")
             if meta is not None:

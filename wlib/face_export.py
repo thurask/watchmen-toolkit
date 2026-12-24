@@ -19,7 +19,6 @@ import os
 import struct
 import sys
 import glob
-import extract_log
 from wutil import load_npz
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -157,5 +156,4 @@ def export(extract_out, outdir, budget=None):
             rc = 1
             continue
         ce.record_glb_options(out, outdir, opts)
-    print(extract_log.scan_line())
     return rc

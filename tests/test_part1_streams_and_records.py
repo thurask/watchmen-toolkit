@@ -12,8 +12,7 @@ here).  What each section pins, and the data it was read from:
   3. property bags    .grass / .detailmesh / .pb in the older layout decode to
                       what the typed file of the same asset gives
   4. texture sheets   texture_sheet / texture_sheets / extract_specular
-  5. model sidecar    property bag, LOD distances behind a long string, the
-                      sidecar of a scan-decoded model
+  5. model sidecar    property bag, LOD distances behind a long string
 """
 
 import json
@@ -26,7 +25,6 @@ import kapow_json
 import kapow_props as kp
 import extract_driver
 import kapow_block
-import model_export
 import model_header
 import texture_carve
 import texture_sheet
@@ -562,18 +560,3 @@ def test_lods_survive_an_animation_path_in_the_bag(typed):
     h = _model_bag("<", typed, "/art/props/common/curtains/TWM_Curtain_5M_01.animation")
     info = model_header.model_lod_info(h, "<")
     assert info is not None and len(info["lods"]) == 5 and info["lods"][1]["max_distance"] == 60.0
-
-
-def test_sidecar_of_a_scan_decoded_model_names_what_is_not_decoded():
-    h = _model_bag(">", False)
-    assert model_header.parse_model_header(h, ">") is None  # not the Part 2 header layout
-    meta = model_export.model_meta_scanned(h, ">")
-    assert meta["format"] == "watchmen-model-meta/1" and meta["header_decoded"] is False
-    assert meta["mesh_source"] == "descriptor scan" and meta["record_layout"] == "untyped"
-    assert meta["lod_count"] is None and len(meta["lods"]) == 5
-    assert "lod_count" in meta["not_decoded"] and "particle_surfaces" in meta["not_decoded"]
-    assert meta["properties"]["lodFadeOut01"] == 5.0
-    json.dumps(meta)
-    # a header whose bag does not read: no sidecar rather than a guessed one
-    assert model_export.model_meta_scanned(h[:60], ">") is None
-    assert model_header.model_property_bag(b"\x08\0\0\0ModelRes", "<") is None

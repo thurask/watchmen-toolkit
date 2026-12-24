@@ -26,16 +26,16 @@ import model_mesh
 import pin_golden
 import skeleton_records
 import test_audio_v2 as ta
+import skinned_model
 import test_formats_v2 as tf
 import test_fullextract as tfe
 import test_parser_fields as tp1
 import test_part1_streams_and_records as tpp
 import test_part1_model_header as tm
 import test_raw_formats as pr
-import test_skin_slots_and_material_pairing as tv
 import test_adpcm_and_ogg as tva
 import test_extract_end_to_end as e2e
-from conftest import build_clip_header, class_name_record
+from conftest import build_clip_header
 
 TABLE = pin_golden.Table("extract_run_paths")
 PC_STANDALONE = (0xEFD1E8BB).to_bytes(4, "little") + (1).to_bytes(4, "little")
@@ -52,14 +52,14 @@ def _textures():
 
 def _archive(tmp_path):
     crate, crate_px, glass = _textures()
-    mh, ms = tv.skinned_model("<", [(i % 5, 0, 0, 0) for i in range(8)])
+    mh, ms = skinned_model.build("<", [(i % 5, 0, 0, 0) for i in range(8)])
     sh, ss = tm.build("<", "part2")
 
     a = e2e._Block()
     a.add("/art/x/Crate.bmp", "Texture", crate, crate_px)
     a.add("/art/x/Glass.bmp", "Texture", glass, e2e._dxt3(0x8, e2e.BLUE, 4))
     a.add("/art/x/NoStream.bmp", "Texture", glass)
-    a.add("/art/chars/Body.model", "modelRes", class_name_record("<") + mh, ms)
+    a.add("/art/chars/Body.model", "modelRes", mh, ms)
     a.add("/art/props/Crate.model", "modelRes", sh, ss)
     a.add("/art/props/Empty.model", "modelRes", sh, b"")
     a.add("/sounds/sfx/Beep.wav", "sound", ta.sound_header(ch=1, rate=22050, data=ta.ramp(64, 1)))

@@ -180,7 +180,7 @@ def test_decode_model_notes_the_model_and_the_console(tmp_path, monkeypatch):
     def boom(*a, **k):
         raise ValueError("vertex format 99")
 
-    monkeypatch.setattr(model_header, "console_header_decode", boom)  # the plan's first step
+    monkeypatch.setattr(model_header, "parse_model_header", boom)  # the plan's first step
     monkeypatch.setenv("WATCHMEN_CONSOLE", "ps3")
     with pytest.raises(ValueError, match="vertex format 99") as ei:
         model_export.decode_model(b"\0" * 12, b"\0" * 40, tmp_path / "Crate.obj", order=">")

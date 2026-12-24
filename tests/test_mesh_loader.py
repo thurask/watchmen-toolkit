@@ -1,12 +1,9 @@
 """The one character mesh loader (wlib/mesh_loader.py), the half-float rule and
 the numpy vertex decoder.
 
-    header path   a model whose header parses and whose buffers consume the
-                  stream exactly is read from the header (the scan is never
-                  called); a buffer the header lists without a geometry
-                  descriptor (a triangle strip) is decoded as a strip
-    fallback      a model without a usable header is scanned, and every
-                  scanned submesh is logged
+    pieces        every render buffer of format 5 / 6 is read where the header puts
+                  it, a triangle strip as a strip, with the texture its own record
+                  names
     failures      a triangle naming a vertex the buffer lacks marks the piece
                   not decoded; degenerate triangles are counted and logged; a
                   palette name without a bind slot is logged and stated in the
@@ -56,16 +53,6 @@ def _lines(capsys):
     return capsys.readouterr().out.splitlines()
 
 
-@pytest.fixture
-def no_scan(monkeypatch):
-    """The descriptor scan raises: a test using it proves the header path ran."""
-
-    def boom(*a, **k):
-        raise AssertionError("the descriptor scan ran")
-
-    monkeypatch.setattr(ml, "_scan_one", boom)
-
-
 @pytest.fixture(autouse=True)
 def _fresh_notes():
     char_lib.dropped_pieces(reset=True)
@@ -76,16 +63,15 @@ def _fresh_notes():
 
 
 # ---------------------------------------------------------------------------
-# header path / fallback
+# pieces
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "bo, console, stride", [("<", None, 44), (">", "x360", 32), (">", "ps3", 32)]
 )
-def test_the_header_path_is_used_when_the_header_applies(no_scan, capsys, bo, console, stride):
+def test_each_buffer_is_read_where_the_header_puts_it(capsys, bo, console, stride):
     h, s = tm.build(bo, "part2", console=console)
     subs, rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False)
-    assert [sb["path"] for sb in subs] == ["header"] * 3
-    assert rep["header"] == rep["submeshes"] == 3 and rep["scanned"] == 0
+    assert rep["submeshes"] == len(subs) == 3
     assert [sb["stride"] for sb in subs] == [stride] * 3
     # part-local, as stored (Body z 0, BodyLow z 2, Spine z 1)
     assert np.allclose(subs[0]["V"], [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)])
@@ -93,47 +79,12 @@ def test_the_header_path_is_used_when_the_header_applies(no_scan, capsys, bo, co
     assert subs[0]["T"].tolist() == [[0, 1, 2], [0, 2, 3]]
     assert np.allclose(subs[0]["UV"], [(0, 0), (1, 0), (1, 1), (0, 1)])
     assert subs[0]["vb"] == 0 and all(sb["primitive"] == "triangle_list" for sb in subs)
-    assert "scanned" not in capsys.readouterr().out
-
-
-def test_the_header_path_gives_what_the_scan_gives(monkeypatch):
-    """Same vertices, UVs, triangles and offsets from both paths."""
-    h, s = tm.build("<", "part2")
-    by_header, _ = ml.load_submeshes(h, s, "M", skin=False, attrs=False, log=None)
-    monkeypatch.setattr(ml, "_header_path", lambda mh, ms, order: (None, "test"))
-    by_scan, rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False, log=None)
-    assert rep["scanned"] == 3 and [sb["path"] for sb in by_scan] == ["flat"] * 3  # planar quads
-    for a, b in zip(by_header, by_scan):
-        assert a["vb"] == b["vb"] and a["material"] == b["material"]
-        for k in ("V", "UV", "T"):
-            assert np.array_equal(a[k], b[k])
-
-
-def test_a_model_without_a_usable_header_is_scanned_and_logged(capsys):
-    hdr, stream = tv.skinned_model("<", [(i % 5, 0, 0, 0) for i in range(8)], names=tv.MESH_NODES)
-    subs, rep = ml.load_submeshes(hdr, stream, "Body")
-    assert rep["scanned"] == 1 and rep["header"] == 0 and subs[0]["path"] == "scan"
-    out = capsys.readouterr().out
-    assert (
-        "  note: Body sub0: header path not applicable (the header does not parse as a "
-        "ModelRes); scanned" in out
-    )
-    assert rep["scan_reasons"] == ["the header does not parse as a ModelRes"]
-
-
-def test_the_console_scan_switch_is_named_as_the_reason(monkeypatch, capsys):
-    monkeypatch.setenv("WATCHMEN_CONSOLE_MODELS", "scan")
-    h, s = tm.build(">", "part2", console="x360")
-    subs, rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False)
-    assert rep["scanned"] == 3 and len(subs) == 3
-    assert "header path not applicable (WATCHMEN_CONSOLE_MODELS=scan); scanned" in (
-        capsys.readouterr().out
-    )
+    assert capsys.readouterr().out == ""
 
 
 @pytest.mark.parametrize("order", ["<", ">"])
 @pytest.mark.parametrize("name", ["Box " * 20, "4 M27", "150North_Piece_01_mesh", ""])
-def test_a_piece_takes_the_texture_of_its_own_record_whatever_its_name(no_scan, order, name):
+def test_a_piece_takes_the_texture_of_its_own_record_whatever_its_name(order, name):
     """Names over 48 bytes and names that start with a digit are common in the
     environment and prop models (Scaffold_Corner_01, SOR_Sidewalk_01)."""
     h, s = skinned_model.build(
@@ -146,10 +97,10 @@ def test_a_piece_takes_the_texture_of_its_own_record_whatever_its_name(no_scan, 
     )
     subs, rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False)
     assert [sb["material"] for sb in subs] == ["rope", "steel", "wood"]
-    assert rep["header"] == rep["submeshes"] == 3
+    assert rep["submeshes"] == 3
 
 
-def test_a_console_texture_path_keeps_its_one_leading_slash(no_scan):
+def test_a_console_texture_path_keeps_its_one_leading_slash():
     """A path of 46 characters: the last byte of its big-endian length is 0x2F, a '/'."""
     path = "/art/characters/bikers/textures/Head_Beard.bmp"
     assert struct.pack(">I", len(path) + 1)[-1:] == b"/"
@@ -158,7 +109,7 @@ def test_a_console_texture_path_keeps_its_one_leading_slash(no_scan):
     assert sb["material"] == "Head_Beard" and sb["material"].path == path
 
 
-def test_an_occluder_is_not_a_piece(no_scan, capsys):
+def test_an_occluder_is_not_a_piece(capsys):
     """The occlusion mesh of a node is a triangle list of format 5 like a drawn buffer."""
     h, s = tf._lod_model()
     assert model_header.parse_model_header(h)["parts"][0]["occluder"]
@@ -167,24 +118,21 @@ def test_an_occluder_is_not_a_piece(no_scan, capsys):
     assert capsys.readouterr().out == ""
 
 
-def test_a_strip_buffer_is_decoded_as_a_strip(no_scan):
-    """A strip has no geometry descriptor (the descriptor's last word is the
-    primitive type, find_descriptors wants 1): the header alone knows it."""
+def test_a_strip_buffer_is_decoded_as_a_strip():
     h, s = tm.build("<", "part2")
     k = h.rindex(_DESC)  # Spine's buffer
     h = h[:k] + struct.pack("<6I", 8, 4, 5, 8, 12, 0) + h[k + len(_DESC) :]
-    assert len(model_mesh.find_descriptors(h, "<")) == 2
     subs, rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False)
     assert rep["strips"] == 1 and len(subs) == 3
     spine = subs[2]
-    assert spine["primitive"] == "triangle_strip" and spine["path"] == "header"
+    assert spine["primitive"] == "triangle_strip"
     # indices 0 1 2 0 2 3 as a strip: (0,1,2), (0,2,1), [2,0,2 repeats], (3,2,0)
     assert spine["T"].tolist() == [[0, 1, 2], [0, 2, 1], [3, 2, 0]]
     # read as a list it would have been (0,1,2), (0,2,3)
     assert np.allclose(spine["V"][:, 2], 1.0)
 
 
-def test_a_triangle_naming_a_missing_vertex_drops_the_piece(no_scan, capsys):
+def test_a_triangle_naming_a_missing_vertex_drops_the_piece(capsys):
     h, s = tm.build("<", "part2")
     M = model_header.parse_model_header(h, "<")
     model_header.model_stream_layout(M, s, "<")
@@ -200,7 +148,7 @@ def test_a_triangle_naming_a_missing_vertex_drops_the_piece(no_scan, capsys):
     )
 
 
-def test_degenerate_triangles_are_counted_and_logged(no_scan, capsys):
+def test_degenerate_triangles_are_counted_and_logged(capsys):
     h, s = tm.build("<", "part2")
     M = model_header.parse_model_header(h, "<")
     model_header.model_stream_layout(M, s, "<")
@@ -218,7 +166,7 @@ def test_degenerate_triangles_are_counted_and_logged(no_scan, capsys):
 # palette and skin
 # ---------------------------------------------------------------------------
 def test_palette_remap_is_the_rotate_by_one_list_of_names_with_a_slot(capsys):
-    hdr, _ = tv.skinned_model("<", [(0, 0, 0, 0)] * 8, names=tv.MESH_NODES)
+    hdr, _ = skinned_model.build("<", [(0, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     remap, lost = ml.palette_remap(hdr, "<", tv.PALETTE, "Body")
     assert remap.tolist() == tv.EXPECTED_REMAP
     # 'GamePivot' comes before names with a slot (the list is shortened there);
@@ -237,7 +185,7 @@ def test_palette_remap_is_the_rotate_by_one_list_of_names_with_a_slot(capsys):
 def test_the_after_list_note_is_logged_once_per_model_and_glb(capsys):
     """A model loaded again (an outfit, an alternative part) does not repeat the
     note; the warning of a name inside the list is repeated every time."""
-    hdr, _ = tv.skinned_model("<", [(0, 0, 0, 0)] * 8, names=tv.MESH_NODES)
+    hdr, _ = skinned_model.build("<", [(0, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     for _ in range(2):
         ml.palette_remap(hdr, "<", tv.PALETTE, "Body")
     out = capsys.readouterr().out
@@ -251,7 +199,7 @@ def test_the_after_list_note_is_logged_once_per_model_and_glb(capsys):
 def test_a_palette_name_without_a_slot_reaches_the_glb_extras(tmp_path, capsys):
     # palette indices 1..4 only: index 0 is the one 'Dummy01' (after the list) changes
     joints = [(1 + i % 4, 0, 0, 0) for i in range(8)]
-    hdr, stream = tv.skinned_model("<", joints, names=tv.MESH_NODES)
+    hdr, stream = skinned_model.build("<", joints, names=tv.MESH_NODES)
     base = tc._write_model(tmp_path, "Body", hdr, stream)
     parts = char_lib.load_parts([base], tv.PALETTE)
     assert len(parts) == 1
@@ -259,13 +207,13 @@ def test_a_palette_name_without_a_slot_reaches_the_glb_extras(tmp_path, capsys):
     assert names == [{"model": "Body", "name": "GamePivot", "where": ml.MID_LIST}]
     nd = ce.not_decoded_extras([parts], palette_names=names)["not_decoded"]
     assert nd["palette_names"] == names
-    assert "palette_names" not in ce.not_decoded_extras([parts])["not_decoded"]
+    assert ce.not_decoded_extras([parts]) is None
     assert char_lib.dropped_palette_names(reset=True) == names
     assert char_lib.dropped_palette_names() == []
 
 
 def test_a_weighted_index_0_is_flagged_when_a_name_after_the_list_has_no_slot(tmp_path, capsys):
-    hdr, stream = tv.skinned_model("<", [(0, 0, 0, 0)] * 8, names=tv.MESH_NODES)
+    hdr, stream = skinned_model.build("<", [(0, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     base = tc._write_model(tmp_path, "Body", hdr, stream)
     char_lib.load_parts([base], tv.PALETTE)
     out = capsys.readouterr().out
@@ -311,7 +259,7 @@ def _skin(stream, vi, joints, weights, stride=56):
 
 
 def test_an_influence_outside_the_palette_is_logged_and_its_weight_dropped(tmp_path, capsys):
-    hdr, stream = tv.skinned_model("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
+    hdr, stream = skinned_model.build("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     stream = _skin(stream, 3, (1, 7, 0, 0), (0.5, 0.5, 0, 0))
     base = tc._write_model(tmp_path, "Body", hdr, stream)
     (part,) = char_lib.load_parts([base], tv.PALETTE)
@@ -332,7 +280,7 @@ def test_a_zero_weight_influence_outside_the_palette_is_a_note_not_a_problem(tmp
     an index inside the palette, and the log has no '!' line for it."""
     import extract_log
 
-    hdr, stream = tv.skinned_model("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
+    hdr, stream = skinned_model.build("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     ref = tc._write_model(tmp_path, "Ref", hdr, stream)
     (want,) = char_lib.load_parts([ref], tv.PALETTE)
     capsys.readouterr()
@@ -368,7 +316,7 @@ def test_a_zero_weight_influence_outside_the_palette_is_a_note_not_a_problem(tmp
 
 
 def test_a_vertex_weighted_only_outside_the_palette_drops_its_piece(tmp_path, capsys):
-    hdr, stream = tv.skinned_model("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
+    hdr, stream = skinned_model.build("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     stream = _skin(stream, 5, (8, 0, 0, 0), (1, 0, 0, 0))
     base = tc._write_model(tmp_path, "Body", hdr, stream)
     assert char_lib.load_parts([base], tv.PALETTE) == []
@@ -382,13 +330,12 @@ def test_a_rigid_piece_in_a_skinned_list_is_stated_not_raised(tmp_path, capsys):
     hdr, stream = tc.console_rigid_model()
     base = tc._write_model(tmp_path, "Prop", hdr, stream)
     assert char_lib.load_parts([base], tv.PALETTE) == []
-    (d,) = char_lib.dropped_pieces()
-    assert d["reason"] == char_lib.NO_SKIN
+    assert [d["reason"] for d in char_lib.dropped_pieces()] == [char_lib.NO_SKIN] * 3
 
 
 def test_variant_glb_drops_an_outside_index_too(monkeypatch):
     """variant_glb.load_parts clamped twice (to the remap, then to the bind)."""
-    hdr, stream = tv.skinned_model("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
+    hdr, stream = skinned_model.build("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     stream = _skin(stream, 2, (2, 9, 0, 0), (0.25, 0.75, 0, 0))
     monkeypatch.setattr(
         naz_archive,
@@ -405,7 +352,7 @@ def test_variant_glb_drops_an_outside_index_too(monkeypatch):
 # ---------------------------------------------------------------------------
 # callers
 # ---------------------------------------------------------------------------
-def test_the_weapon_attachment_reads_the_header(no_scan, tmp_path):
+def test_the_weapon_attachment_reads_the_header(tmp_path):
     h, s = tm.build("<", "part2")
     base = tc._write_model(tmp_path, "Club", h, s)
     bind = str(tmp_path / "bind.npz")
@@ -416,7 +363,9 @@ def test_the_weapon_attachment_reads_the_header(no_scan, tmp_path):
 
 
 def test_one_unreadable_block_is_logged_and_the_walk_goes_on(monkeypatch, capsys):
-    hdr, stream = tv.skinned_model("<", [(i % 5, 0, 0, 0) for i in range(8)], names=tv.MESH_NODES)
+    hdr, stream = skinned_model.build(
+        "<", [(i % 5, 0, 0, 0) for i in range(8)], names=tv.MESH_NODES
+    )
     blocks = [("/Levels/A/Bad.block", {"h": b"bad", "s": b""}), ("/L/Good", {"h": b"H", "s": b"S"})]
     monkeypatch.setattr(naz_archive, "iter_blocks", lambda naz, streams=True: iter(blocks))
 
@@ -447,7 +396,7 @@ def test_an_interrupt_during_the_walk_is_not_swallowed(monkeypatch):
 
 
 def test_mesh_arrays_reads_the_body_through_the_loader(capsys):
-    hdr, stream = tv.skinned_model(
+    hdr, stream = skinned_model.build(
         "<", [(i % 5, 0, 0, 0) for i in range(8)], names=tv.MESH_NODES, nsub=2
     )
     V, SI, SW, T, subs = ml.mesh_arrays(hdr, stream, "Body")

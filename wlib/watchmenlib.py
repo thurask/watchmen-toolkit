@@ -26,7 +26,6 @@ if _HERE not in sys.path:
 import extract_driver  # noqa: E402
 import kapow_block  # noqa: E402
 import material_refs  # noqa: E402
-import model_mesh  # noqa: E402
 import naz_archive  # noqa: E402
 import extract_skeletons as _es  # skeleton .model record parsing  # noqa: E402
 import rig_glb as _rig  # skin indices/weights decode  # noqa: E402
@@ -259,10 +258,6 @@ def extract_block(header, stream=None):
 
 
 # ---- assets -----------------------------------------------------------------
-def model_descriptors(mb):
-    return model_mesh.find_descriptors(mb)
-
-
 def model_materials(mb):
     return material_refs.extract_materials(mb)
 

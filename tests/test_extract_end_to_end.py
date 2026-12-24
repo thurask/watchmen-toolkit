@@ -26,14 +26,14 @@ import audio_decode
 import extract_driver
 import naz_archive
 import test_audio_v2 as ta
+import skinned_model
 import test_formats_v2 as tf
 import test_fullextract as tfe
 import test_parser_fields as tp1
 import test_part1_streams_and_records as tpp
 import test_part1_model_header as tm
-import test_skin_slots_and_material_pairing as tv
 import test_adpcm_and_ogg as tva
-from conftest import build_clip_header, class_name_record, parse_glb
+from conftest import build_clip_header, parse_glb
 
 RED, GREEN, BLUE = 0xF800, 0x07E0, 0x001F
 
@@ -79,10 +79,10 @@ def _archive(tmp_path):
     b.add("/art/x/Crate.bmp", "Texture", tex1, _dxt1(RED, 4) + _bc5(200, 60, 4))
     tex3 = tf._tex_header([({0: tf._tex_desc(8, 8, 6, 1, alpha=1)}, "/data/art/x/Glass.bmp")])
     b.add("/art/x/Glass.bmp", "Texture", tex3, _dxt3(0x8, BLUE, 4))
-    # a skinned body model (leg bones in its node table; scan path: no exact layout)
+    # a skinned body model (leg bones in its node table)
     joints = [(i % 5, 0, 0, 0) for i in range(8)]
-    mh, ms = tv.skinned_model("<", joints)
-    b.add("/art/chars/Body.model", "modelRes", class_name_record("<") + mh, ms)
+    mh, ms = skinned_model.build("<", joints)
+    b.add("/art/chars/Body.model", "modelRes", mh, ms)
     # a rigid model in the exact Part 2 header layout (static GLB with its vertex attributes)
     sh, ss = tm.build("<", "part2")
     b.add("/art/props/Crate.model", "modelRes", sh, ss)

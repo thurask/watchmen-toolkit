@@ -129,7 +129,7 @@ def _check(case, header, stream, kw):
     lines = []
     subs, rep = mesh_loader.load_submeshes(header, stream, "M", log=lines.append, **kw)
     snap = {
-        "pieces": [{k: _plain(v) for k, v in sb.items() if k != "path"} for sb in subs],
+        "pieces": [{k: _plain(v) for k, v in sb.items()} for sb in subs],
         "report": {k: rep[k] for k in REPORT},
         "log": lines,
         "not_decoded": char_lib.dropped_pieces(),

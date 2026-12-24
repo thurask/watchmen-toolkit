@@ -24,8 +24,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "console_colour_unknown": {
@@ -54,8 +53,7 @@
   "status": {
    "color_not_decoded": true,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "eyelash_no_synth": {
@@ -71,8 +69,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "eyelash_restored": {
@@ -88,8 +85,23 @@
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
+  }
+ },
+ "fewer_materials_than_submeshes": {
+  "files": {
+   "m.model.model.json": "3d966df661ebb5064160f0c22a89b39fb9efed7a22200c31989950505b787c0b",
+   "m.model.mtl": "52c9405e5b7cff8bcba70affbc3c52ee1c79ee518ee422df7d5b1c38efe31dfd",
+   "m.model.obj": "60308ddc77c08cf636acad4cd3223f0a363af0d38276c82ff81a6ec96368f930"
+  },
+  "log": [
+   "      model 24 verts 18 tris 3 submeshes +mtl -> m.model.obj"
+  ],
+  "return": true,
+  "status": {
+   "color_not_decoded": false,
+   "glb": null,
+   "glb_reason": null
   }
  },
  "header_lod0": {
@@ -105,8 +117,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_lod0_glb": {
@@ -134,8 +145,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_lod1": {
@@ -151,8 +161,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_lod_all": {
@@ -168,8 +177,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_part1_glb": {
@@ -197,8 +205,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_part2_attributes_fail": {
@@ -218,8 +225,7 @@
    "glb_reason": "vertex attributes not decoded: mesh_vertex_attributes fails here",
    "not_written": [
     "m.model.glb"
-   ],
-   "partial": null
+   ]
   }
  },
  "header_part2_glb": {
@@ -247,8 +253,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_part2_glb_writer_fails": {
@@ -268,8 +273,7 @@
    "glb_reason": "the GLB writer failed: build_rigged_glb fails here",
    "not_written": [
     "m.model.glb"
-   ],
-   "partial": null
+   ]
   }
  },
  "header_part2_legacy_materials": {
@@ -296,8 +300,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_part2_no_vertex_attrs": {
@@ -313,8 +316,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": false,
-   "glb_reason": "--no-vertex-attrs: only skinned models get a GLB (the 1.3.0 output)",
-   "partial": null
+   "glb_reason": "--no-vertex-attrs: only skinned models get a GLB (the 1.3.0 output)"
   }
  },
  "header_part2_stored_name": {
@@ -330,8 +332,7 @@
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "header_x360_part1_glb": {
@@ -359,80 +360,83 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
- "scan_console_complete_glb": {
-  "files": {
-   "m.model.model.json": "6387baa1b1849481959c5b0afe74155d7229dc7e343fe571fedd885632ffa037",
-   "m.model.mtl": "30a9cb91afb78748c4fcbb90ce407771b2cff15f0060229c0e1e9a526ec19b3e",
-   "m.model.obj": "5673e8b5449c71dd462730ecb39798085204f1bb378a2980d42ce6a94ef5224d"
-  },
-  "log": [
-   "      model 12 verts 4 tris 3 submeshes +mtl -> m.model.obj"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": false,
-   "glb_reason": "the mesh came from the descriptor scan (the header-driven decode did not apply) and has no skin: a static GLB is only written from the header-driven decode",
-   "partial": null
-  }
- },
- "scan_console_missing_a_submesh_glb": {
-  "files": {
-   "m.model.model.json": "1caeb761ad8afdf9e4d5e6236095169ccc5b93d4dc4722a9b40643acb5a6c0c4",
-   "m.model.mtl": "de812ba0d9a3a59a5de04a813f84c67a3388db7f6f98140cb0c6a2ed134bf5f0",
-   "m.model.obj": "37764cbd1efd726a1d488ae674dea4935639210e6393e64736955fcc93d87319"
-  },
-  "log": [
-   "      WARNING: model m.model.obj: incomplete: the header lists 2 full-detail render buffer(s), the scan found 1 submesh(es)",
-   "      model 4 verts 2 tris 1 submeshes +mtl -> m.model.obj"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": false,
-   "glb_reason": "the mesh came from the descriptor scan (the header-driven decode did not apply) and has no skin: a static GLB is only written from the header-driven decode",
-   "partial": "the header lists 2 full-detail render buffer(s), the scan found 1 submesh(es)"
-  }
- },
- "scan_fewer_materials_than_submeshes": {
-  "files": {
-   "m.model.mtl": "8ba0868409597919222db4ded26909e8c9567dd6541fcb0cf420546e537f2856",
-   "m.model.obj": "f80aac93465cc83d7680e0d47b9dfc3db47696270bf42395e0418912c009b233"
-  },
-  "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
-   "      model 24 verts 18 tris 3 submeshes +mtl -> m.model.obj"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": null,
-   "glb_reason": null,
-   "partial": null
-  }
- },
- "scan_material_records": {
+ "planar_console_glb": {
   "files": {
    "m.model.glb": {
-    "content": "b338077521bdb2e2048af16b4b0280d2e05a49354b688b886d915b327a375c32",
-    "scale": 165.35812527949741,
-    "sha256": "8cba3588d6db670316801253f841fcc4a9c1adbe8efbd5d6c493e5ccbfd76431",
+    "content": "d6ee2fa22724332c6008f2327f7f8347da120ac968128bdf0b391ad329e24099",
+    "scale": 180.6745873766391,
+    "sha256": "467cb489a3e0191118a2c7ef3ca2614d532039245f427702f30fcb49c78fcec1",
     "sums": [
-     -7.433805442229426,
-     3.5858607935742937,
-     4.579510319922603,
-     1.443834340950874
+     -3.385137000481638,
+     -3.6512407518549033,
+     -6.142370457470433,
+     -9.19021771455359
     ]
    },
+   "m.model.model.json": "19bb9ced25ceeab6e4e2036efcb0a1be1663a31d5d3a3316b7eb16edc8472b11",
+   "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
+   "m.model.obj": "73fdded280bda4c5a3b643f93a8630784beed4d9997711e50040b314569abad8"
+  },
+  "log": [
+   "      model 8 verts 6 tris 1 submeshes -> m.model.obj",
+   "      rigged glb (12 joints, bind pose) -> m.model.glb"
+  ],
+  "return": true,
+  "status": {
+   "color_not_decoded": false,
+   "glb": true,
+   "glb_reason": null
+  }
+ },
+ "planar_pc_glb": {
+  "files": {
+   "m.model.glb": {
+    "content": "d6ee2fa22724332c6008f2327f7f8347da120ac968128bdf0b391ad329e24099",
+    "scale": 180.6745873766391,
+    "sha256": "467cb489a3e0191118a2c7ef3ca2614d532039245f427702f30fcb49c78fcec1",
+    "sums": [
+     -3.385137000481638,
+     -3.6512407518549033,
+     -6.142370457470433,
+     -9.19021771455359
+    ]
+   },
+   "m.model.model.json": "19bb9ced25ceeab6e4e2036efcb0a1be1663a31d5d3a3316b7eb16edc8472b11",
+   "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
+   "m.model.obj": "73fdded280bda4c5a3b643f93a8630784beed4d9997711e50040b314569abad8"
+  },
+  "log": [
+   "      model 8 verts 6 tris 1 submeshes -> m.model.obj",
+   "      rigged glb (12 joints, bind pose) -> m.model.glb"
+  ],
+  "return": true,
+  "status": {
+   "color_not_decoded": false,
+   "glb": true,
+   "glb_reason": null
+  }
+ },
+ "shared_material": {
+  "files": {
+   "m.model.glb": {
+    "content": "5647ac9c8a00d15eb85ebc36ec47765cca028b88d114fe797fb5b71c05dc22df",
+    "scale": 231.45884194368463,
+    "sha256": "f6be56f73d7d08b7e40fd55400db836798173f46a5d3f29595c881d39b86cfbc",
+    "sums": [
+     -1.4755085899196136,
+     -5.354721588027876,
+     -13.04884984018098,
+     -9.016931845527994
+    ]
+   },
+   "m.model.model.json": "cb55027387fe782f51486cfe54d8c9fdff19f7615b18826124f547e6675d2901",
    "m.model.mtl": "034c55d3c3ee94a538e5dd7b4ed9ae059055f057bd9054cbbe89af042276d65d",
-   "m.model.obj": "42c3621c470f9fc96883c0c325eed79ee366b436d1ebb26b2ed165bf3089d02f"
+   "m.model.obj": "b20695fb95a90fdea9baf121feb2cf27c4029716ff9169cb9cd86d2e3a6527a2"
   },
   "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
    "      model 16 verts 12 tris 2 submeshes +mtl -> m.model.obj",
    "      rigged glb (12 joints, bind pose) -> m.model.glb"
   ],
@@ -440,144 +444,27 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
- "scan_materials_by_position": {
+ "skinned_console_glb": {
   "files": {
    "m.model.glb": {
-    "content": "44dd466be32fdd3f119d3b4fab5538e7adc98b263f775c010e0ad315273f18b4",
-    "scale": 168.31613527949742,
-    "sha256": "b10577c2e2620d6623c1ffe1c7879e9e8c3523268b06ebcc75e24de8786b7131",
+    "content": "d6ee2fa22724332c6008f2327f7f8347da120ac968128bdf0b391ad329e24099",
+    "scale": 184.38745232529175,
+    "sha256": "6f35321c9ab2e38616f2c9cd61acd59e3ad32a9c7229a60f60ada07cd896a5f6",
     "sums": [
-     -8.104735442229424,
-     3.233900793574294,
-     3.105800319922606,
-     0.32911434095087366
+     -2.7399433743609523,
+     -3.377181003339416,
+     -6.232258382238463,
+     -9.205369915788884
     ]
    },
-   "m.model.mtl": "8ba0868409597919222db4ded26909e8c9567dd6541fcb0cf420546e537f2856",
-   "m.model.obj": "eb520be2a26ad28d61a2d65a67a2c78335aaa219ec62d91a8d2a638561db7bcc"
-  },
-  "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
-   "      model 16 verts 12 tris 2 submeshes +mtl -> m.model.obj",
-   "      rigged glb (12 joints, bind pose) -> m.model.glb"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": true,
-   "glb_reason": null,
-   "partial": null
-  }
- },
- "scan_more_materials_than_submeshes": {
-  "files": {
-   "m.model.glb": {
-    "content": "946fae2833d2b91184088a7f5360c66607b3043927354e4e97a4034754b7393a",
-    "scale": 148.15163548972268,
-    "sha256": "3e9b387a61455a82b5a2a20a2af94e9a298c6422fbc9ec81dcf5a7515bdde198",
-    "sums": [
-     0.06946199930779562,
-     0.004006093219064616,
-     -3.9080638857561834,
-     1.3972116995134436
-    ]
-   },
-   "m.model.mtl": "2cff8978bb4efa8917b77980537ea5d1800103a4a6ac91b1539dcefffa49d347",
-   "m.model.obj": "dd9b7b09a5794a9acce95b9826df30ba7ded876feab2a1278692b475da5c7b30"
-  },
-  "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
-   "      model 8 verts 6 tris 1 submeshes +mtl -> m.model.obj",
-   "      rigged glb (12 joints, bind pose) -> m.model.glb"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": true,
-   "glb_reason": null,
-   "partial": null
-  }
- },
- "scan_planar_be_glb": {
-  "files": {
-   "m.model.glb": {
-    "content": "932cd7acc4cb1fb3abd1a95657843daf9c54b3ce155bbc0dbf913fa35ea1816a",
-    "scale": 6.223842019186915,
-    "sha256": "166ee3e634044b99b779d51a51b9b438d5f60691091f13e99591d80b702319c5",
-    "sums": [
-     0.19086280527234076,
-     0.3772907835070789,
-     -0.8217735806035997,
-     0.4876155959375203
-    ]
-   },
+   "m.model.model.json": "19bb9ced25ceeab6e4e2036efcb0a1be1663a31d5d3a3316b7eb16edc8472b11",
    "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
-   "m.model.obj": "7bdb3a14c989e7f007b29835bedbec1308cb197179afaeb5125d8c972c69a43c"
+   "m.model.obj": "9dc11e2ea723fa8ef0fb703e97d5bacea0ec71c6e2ab35f8519f77b64a8d1d4c"
   },
   "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
-   "      model 6 verts 4 tris 1 submeshes -> m.model.obj",
-   "      static glb (8 joints, bind pose) -> m.model.glb"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": true,
-   "glb_reason": null,
-   "partial": null
-  }
- },
- "scan_planar_le_glb": {
-  "files": {
-   "m.model.glb": {
-    "content": "932cd7acc4cb1fb3abd1a95657843daf9c54b3ce155bbc0dbf913fa35ea1816a",
-    "scale": 6.223842019186915,
-    "sha256": "166ee3e634044b99b779d51a51b9b438d5f60691091f13e99591d80b702319c5",
-    "sums": [
-     0.19086280527234076,
-     0.3772907835070789,
-     -0.8217735806035997,
-     0.4876155959375203
-    ]
-   },
-   "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
-   "m.model.obj": "7bdb3a14c989e7f007b29835bedbec1308cb197179afaeb5125d8c972c69a43c"
-  },
-  "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
-   "      model 6 verts 4 tris 1 submeshes -> m.model.obj",
-   "      static glb (8 joints, bind pose) -> m.model.glb"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": true,
-   "glb_reason": null,
-   "partial": null
-  }
- },
- "scan_skinned_be_glb": {
-  "files": {
-   "m.model.glb": {
-    "content": "e4da9d6a2df806468a446de88d9c008f74693b941173ca4fc62c725e714e3605",
-    "scale": 148.15163548972268,
-    "sha256": "07afec81cf09e634f73878fa504fecc367109ead9d53234cb737107d20fcbf7e",
-    "sums": [
-     0.06946199930779562,
-     0.004006093219064616,
-     -3.9080638857561834,
-     1.3972116995134436
-    ]
-   },
-   "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
-   "m.model.obj": "995be82c3bffb883ff27c1732c2f8a28361e028451b538e1b6dd4aa8c29d0731"
-  },
-  "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
    "      model 8 verts 6 tris 1 submeshes -> m.model.obj",
    "      rigged glb (12 joints, bind pose) -> m.model.glb"
   ],
@@ -585,85 +472,63 @@
   "status": {
    "color_not_decoded": false,
    "glb": true,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
- "scan_skinned_le_glb": {
+ "skinned_no_glb_option": {
   "files": {
-   "m.model.glb": {
-    "content": "e4da9d6a2df806468a446de88d9c008f74693b941173ca4fc62c725e714e3605",
-    "scale": 148.15163548972268,
-    "sha256": "07afec81cf09e634f73878fa504fecc367109ead9d53234cb737107d20fcbf7e",
-    "sums": [
-     0.06946199930779562,
-     0.004006093219064616,
-     -3.9080638857561834,
-     1.3972116995134436
-    ]
-   },
+   "m.model.model.json": "19bb9ced25ceeab6e4e2036efcb0a1be1663a31d5d3a3316b7eb16edc8472b11",
    "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
-   "m.model.obj": "995be82c3bffb883ff27c1732c2f8a28361e028451b538e1b6dd4aa8c29d0731"
+   "m.model.obj": "9dc11e2ea723fa8ef0fb703e97d5bacea0ec71c6e2ab35f8519f77b64a8d1d4c"
   },
   "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
-   "      model 8 verts 6 tris 1 submeshes -> m.model.obj",
-   "      rigged glb (12 joints, bind pose) -> m.model.glb"
-  ],
-  "return": true,
-  "status": {
-   "color_not_decoded": false,
-   "glb": true,
-   "glb_reason": null,
-   "partial": null
-  }
- },
- "scan_skinned_no_glb_option": {
-  "files": {
-   "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
-   "m.model.obj": "995be82c3bffb883ff27c1732c2f8a28361e028451b538e1b6dd4aa8c29d0731"
-  },
-  "log": [
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
    "      model 8 verts 6 tris 1 submeshes -> m.model.obj"
   ],
   "return": true,
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
- "single_buffer_glb": {
+ "skinned_pc_glb": {
   "files": {
+   "m.model.glb": {
+    "content": "d6ee2fa22724332c6008f2327f7f8347da120ac968128bdf0b391ad329e24099",
+    "scale": 184.38745232529175,
+    "sha256": "6f35321c9ab2e38616f2c9cd61acd59e3ad32a9c7229a60f60ada07cd896a5f6",
+    "sums": [
+     -2.7399433743609523,
+     -3.377181003339416,
+     -6.232258382238463,
+     -9.205369915788884
+    ]
+   },
+   "m.model.model.json": "19bb9ced25ceeab6e4e2036efcb0a1be1663a31d5d3a3316b7eb16edc8472b11",
    "m.model.mtl": "4944c856c6d909c875365527184dffa75fca8c236e446c1ae828a15260fff025",
-   "m.model.obj": "6cd380ac9920d6e8d54d0832feb43001706169fb32f18255aaba91f74f40b75f"
+   "m.model.obj": "9dc11e2ea723fa8ef0fb703e97d5bacea0ec71c6e2ab35f8519f77b64a8d1d4c"
   },
   "log": [
-   "      WARNING: model m.model.obj: no material assigned: the header lists 3 textures (bananatree, banana_leaf_02, leaf_03) but the single-buffer scan gave 1 submesh(es) and no submesh records, so the pairing is not known; the mesh is likely incomplete",
-   "      WARNING: model meta m.model: property bag of the header not readable, no .model.json",
-   "      model 9 verts 2 tris 1 submeshes -> m.model.obj"
+   "      model 8 verts 6 tris 1 submeshes -> m.model.obj",
+   "      rigged glb (12 joints, bind pose) -> m.model.glb"
   ],
   "return": true,
   "status": {
    "color_not_decoded": false,
-   "glb": false,
-   "glb_reason": "the mesh came from the descriptor scan (the header-driven decode did not apply) and has no skin: a static GLB is only written from the header-driven decode",
-   "partial": "the header lists 3 texture(s) but the scan gave 1 submesh(es) and no submesh records: no material assigned, the mesh is likely incomplete"
+   "glb": true,
+   "glb_reason": null
   }
  },
  "skip_degenerate_triangles": {
   "files": {},
   "log": [
-   "      WARNING: model m.model.obj: not decoded: every triangle of the scanned buffer is degenerate"
+   "      WARNING: model m.model.obj: not decoded: every triangle is degenerate or out of range"
   ],
   "return": false,
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
  "skip_empty_stream": {
@@ -675,47 +540,31 @@
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
- "skip_few_vertices": {
+ "skip_header_not_read": {
   "files": {},
   "log": [
-   "      WARNING: model m.model.obj: not decoded: the buffer scan found only 4 vertices"
+   "      WARNING: model m.model.obj: not decoded: the header does not read as a ModelRes of either layout"
   ],
   "return": false,
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  },
- "skip_no_triangles": {
+ "skip_stream_not_tiled": {
   "files": {},
   "log": [
-   "      WARNING: model m.model.obj: not decoded: the buffer scan found no triangles"
+   "      WARNING: model m.model.obj: not decoded: the header's buffers do not consume the stream exactly"
   ],
   "return": false,
   "status": {
    "color_not_decoded": false,
    "glb": null,
-   "glb_reason": null,
-   "partial": null
-  }
- },
- "skip_no_vertex_buffer": {
-  "files": {},
-  "log": [
-   "      WARNING: model m.model.obj: not decoded: no vertex buffer found (0 descriptor(s) in the header, 64 stream bytes)"
-  ],
-  "return": false,
-  "status": {
-   "color_not_decoded": false,
-   "glb": null,
-   "glb_reason": null,
-   "partial": null
+   "glb_reason": null
   }
  }
 }

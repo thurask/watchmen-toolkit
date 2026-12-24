@@ -377,8 +377,6 @@ class RunReport:
     glb_none: dict = dataclasses.field(default_factory=dict)
     # models whose vertex colours are not decoded
     col_none: list = dataclasses.field(default_factory=list)
-    # models decoded incompletely (fewer submeshes than the header lists)
-    mdl_partial: list = dataclasses.field(default_factory=list)
 
 
 class ExtractRun:
@@ -1147,7 +1145,6 @@ class ExtractRun:
         glb_yes = 0
         glb_none = {}  # reason -> [model names]: decoded models that got no .glb (--glb)
         col_none = []  # models whose vertex colours are not decoded
-        mdl_partial = []  # models decoded incompletely (fewer submeshes than the header lists)
         _platform_before = model_mesh.CONSOLE_PLATFORM
         for header, stream, out_path, mo, mplat in model_jobs:
             try:
@@ -1175,8 +1172,6 @@ class ExtractRun:
                         glb_none.setdefault(_st.get("glb_reason") or "not written", []).append(_mn)
                     if _st.get("color_not_decoded"):
                         col_none.append(_mn)
-                    if _st.get("partial"):
-                        mdl_partial.append(_mn)
                     rep.failed_outputs += _st.get("not_written", ())
                 else:
                     mdl_none.append(out_path.name[: -len(".obj")])
@@ -1186,7 +1181,7 @@ class ExtractRun:
                 log("      ! model %s: %s" % (out_path.name, ex))
         model_mesh.set_console_platform(_platform_before)
         rep.mdl_none, rep.glb_yes, rep.glb_none = mdl_none, glb_yes, glb_none
-        rep.col_none, rep.mdl_partial = col_none, mdl_partial
+        rep.col_none = col_none
 
     def text(self):
         """text/: every text asset the block pass collected, in every language."""
@@ -1257,7 +1252,7 @@ class ExtractRun:
             failed_outputs.append("model GLBs (rig_glb not importable)")
         tex_repeats, misc, raw_only = rep.tex_repeats, rep.misc, rep.raw_only
         mdl_none, glb_yes, glb_none = rep.mdl_none, rep.glb_yes, rep.glb_none
-        col_none, mdl_partial = rep.col_none, rep.mdl_partial
+        col_none = rep.col_none
         log("\nDONE  (%d assets across %d blocks)" % (n_assets, len(blocks)))
         log("  files       : %d" % stats["files"])
         log(
@@ -1306,11 +1301,6 @@ class ExtractRun:
                         ", ".join(sorted(_nms)[:12]) + (" ..." if len(_nms) > 12 else ""),
                     )
                 )
-        if mdl_partial:
-            log(
-                '  WARNING: %d model(s) decoded incompletely ("submeshes" under not_decoded in'
-                " their .model.json): %s" % (len(mdl_partial), ", ".join(sorted(mdl_partial)))
-            )
         if col_none:
             log(
                 "  note: vertex colours not decoded for %d model(s) (not_decoded: COLOR_0 in"
@@ -1357,7 +1347,6 @@ class ExtractRun:
                 % (len(name_run.renamed), extract_paths.names_module().RUN_FILE)
             )
         log("  audio       : %d" % stats["aud"])
-        log(extract_log.scan_line())
         log("  output      : %s" % opts.out)
         if failed_blocks:
             log(

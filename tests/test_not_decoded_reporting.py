@@ -8,8 +8,7 @@ inferred is shown like a fact.
                       is counted as raw only
     models            with --glb, a decoded model that gets no .glb says why in its
                       .model.json ("glb": {"written": false, "reason"}) and the run
-                      summary counts them per reason; a scan decode that found fewer
-                      submeshes than the header lists has "submeshes" under not_decoded
+                      summary counts them per reason
     inferred names    the five Part 1 property names whose spelling is inferred are
                       listed in the fragment JSON that uses them
     output names      the blocks are taken in case-insensitive order, so the spelling a
@@ -28,7 +27,6 @@ import kapow_json as kj
 import kapow_props
 import extract_driver
 import model_export
-import model_mesh
 import obj_mtl
 import texture_carve
 
@@ -139,7 +137,7 @@ def test_model_with_a_glb_has_no_glb_marker(tmp_path, glb_on):
     meta, st, logs = _decode(tmp_path, *pm.build("<", "part2"), glb=glb_on)
     assert (tmp_path / "m.glb").exists()
     assert "glb" not in meta and "not_decoded" not in meta
-    assert st["glb"] is True and st["glb_reason"] is None and st["partial"] is None
+    assert st["glb"] is True and st["glb_reason"] is None
 
 
 def test_model_without_glb_says_why_in_its_sidecar(tmp_path, glb_on):
@@ -156,31 +154,6 @@ def test_without_glb_option_the_sidecar_has_no_marker(tmp_path, monkeypatch):
     assert "glb" not in meta and st["glb"] is None
     # a caller that passes no dict gets the same result
     assert model_export.decode_model(*pm.build("<", "part2"), tmp_path / "n.obj") is True
-
-
-def test_scan_decode_that_misses_submeshes_is_marked(tmp_path, glb_on, monkeypatch):
-    """Console Palm_Banana_01 before the header decode: one of three submeshes."""
-    monkeypatch.setenv("WATCHMEN_CONSOLE_MODELS", "scan")
-    h, s = pm.build(">", "part2", console="x360")
-    full = model_mesh.find_descriptors(h, ">")
-    monkeypatch.setattr(model_mesh, "find_descriptors", lambda hd, o: full[:1] if o == ">" else [])
-    meta, st, logs = _decode(tmp_path, h, s, glb=glb_on)
-    assert meta["mesh_source"] == "descriptor scan" and meta["not_decoded"] == ["submeshes"]
-    assert (
-        meta["submeshes"]["decoded"] == 1 and meta["submeshes"]["header_render_buffers_lod0"] == 2
-    )
-    assert st["partial"] and "2 full-detail render buffer(s)" in st["partial"]
-    assert sum("WARNING: model m.obj: incomplete" in l for l in logs) == 1
-    # a scan-decoded model without a skin gets no GLB, and says so
-    assert meta["glb"]["written"] is False and "descriptor scan" in meta["glb"]["reason"]
-
-
-def test_complete_scan_decode_is_not_marked_partial(tmp_path, monkeypatch):
-    monkeypatch.setenv("WATCHMEN_CONSOLE_MODELS", "scan")
-    monkeypatch.setattr(obj_mtl, "write_obj_mtl", lambda *a: None)
-    meta, st, logs = _decode(tmp_path, *pm.build(">", "part2", console="x360"))
-    assert meta["mesh_source"] == "descriptor scan"
-    assert "not_decoded" not in meta and "submeshes" not in meta and st["partial"] is None
 
 
 def test_extract_summary_counts_models_without_glb(tmp_path, monkeypatch, capsys):
@@ -205,9 +178,8 @@ def test_extract_summary_counts_models_without_glb(tmp_path, monkeypatch, capsys
         rock = out_path.name.startswith("Rock")
         status.update(
             glb=not rock,
-            glb_reason="the mesh came from the descriptor scan" if rock else None,
+            glb_reason="the vertex attributes could not be paired" if rock else None,
             color_not_decoded=out_path.name == "Rock.model.obj",
-            partial="1 of 3" if out_path.name == "Rock~b.model.obj" else None,
         )
         return True
 
@@ -219,10 +191,9 @@ def test_extract_summary_counts_models_without_glb(tmp_path, monkeypatch, capsys
     log = capsys.readouterr().out
     assert '  model GLBs  : 1  (2 decoded model(s) WITHOUT a .glb; "glb" in their' in log
     assert (
-        "  note: no GLB for 2 model(s): the mesh came from the descriptor scan: "
+        "  note: no GLB for 2 model(s): the vertex attributes could not be paired: "
         "Rock.model, Rock~b.model"
     ) in log
-    assert "  WARNING: 1 model(s) decoded incompletely" in log and "Rock~b.model" in log
     assert "  note: vertex colours not decoded for 1 model(s)" in log
 
 

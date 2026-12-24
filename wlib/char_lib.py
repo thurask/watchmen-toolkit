@@ -10,7 +10,6 @@ docs/ENGINE_CONSTANTS.md).
 import os
 import sys
 import glob
-import struct
 import numpy as np
 from wutil import load_npz
 
@@ -312,40 +311,23 @@ def header_order(header):
     return kapow_block.header_order(header)
 
 
-def model_order(mh, ms=None, name=None, log=print):
-    """Byte order of a .model header: header_order(); only when the header does not
-    say (never on the six shipped sets: 5,490 of 5,490 models say) the mesh
-    descriptors decide -- a set that overruns the stream `ms` does not count, the
-    larger set wins, a tie stays little-endian -- and that is logged."""
-    import model_mesh
-
+def model_order(mh, name=None, log=print):
+    """Byte order of a .model header: header_order(), else little-endian, which is
+    logged (every model of the six shipped sets says: 5,490 of 5,490)."""
     o = header_order(mh)
     if o is not None:
         return o
-    n = {}
-    for bo in ("<", ">"):
-        d = model_mesh.find_descriptors(mh, bo)
-        if ms is not None and sum(nv * st + ib for nv, st, ib in d) > len(ms):
-            d = []
-        n[bo] = len(d)
-    o = ">" if n[">"] > n["<"] else "<"
     if log is not None:
         log(
-            "  WARNING: %s: byte order not stated by the header; %s-endian %s from the mesh "
-            "descriptors (little %d, big %d)"
-            % (
-                name or "model",
-                "big" if o == ">" else "little",
-                "assumed (tie)" if n["<"] == n[">"] else "taken",
-                n["<"],
-                n[">"],
-            )
+            "  WARNING: %s: byte order not stated by the header; little-endian assumed"
+            % (name or "model")
         )
-    return o
+    return "<"
 
 
 #: mesh pieces a loader could not decode since the last dropped_pieces(reset=True):
-#: [{model, submesh, vertices, stride, index_bytes, byte_order, reason}]
+#: [{model, submesh, vertices, stride, index_bytes, byte_order, reason}]; a model
+#: that is not decoded at all has submesh None and no buffer sizes
 _DROPPED = []
 
 
@@ -369,6 +351,22 @@ def note_dropped(model, submesh, nv, stride, ib, order, reason, log=print):
     return rec
 
 
+def note_model_dropped(model, order, reason, log=print):
+    """Record (and log, one line) a model none of whose pieces is in the output."""
+    rec = {
+        "model": os.path.basename(model),
+        "submesh": None,
+        "byte_order": "big" if order == ">" else "little",
+        "reason": reason,
+    }
+    _DROPPED.append(rec)
+    if log is not None:
+        log(
+            "  WARNING: %s (%s-endian) NOT exported: %s" % (rec["model"], rec["byte_order"], reason)
+        )
+    return rec
+
+
 def dropped_pieces(reset=False):
     """The pieces noted since the last reset, each (model, submesh) once."""
     seen, out = set(), []
@@ -382,28 +380,7 @@ def dropped_pieces(reset=False):
     return out
 
 
-def flat_buffer(ms, off, nv, stride, ib, order):
-    """Stream offset of a PLANAR submesh's vertex buffer (one flat axis: the eye
-    card of Large_Head_2), searched only after the strict scan found nothing --
-    the fallback model_export.decode_model uses (vb_ok_flat).  None when
-    there is none.  (Large_Head_2 submesh 3: 69803, the offset the header-driven
-    layout of the PC file gives.)"""
-    import model_mesh
-
-    c = off
-    while c <= min(off + 65536, len(ms) - nv * stride - ib):
-        if (
-            model_mesh.is_finite_float(struct.unpack_from(order + "f", ms, c)[0])
-            and model_mesh.vb_ok_flat(ms, c, nv, stride, ib, order)
-            and model_mesh.ib_ok(ms, c, nv, stride, ib, order)
-        ):
-            return c
-        c += 1
-    return None
-
-
-NO_BUFFER = "no vertex buffer with a valid index buffer found in the stream"
-NO_TRIANGLES = "the buffer found holds no valid triangle"
+NO_TRIANGLES = "the buffer holds no valid triangle"
 NO_SKIN = "the piece has no skin (a vertex format without joints) in a skinned part list"
 
 #: palette names (nodes of a model) without a slot in the bind that move a
@@ -445,8 +422,7 @@ def load_parts(models, bn, sheets=None):
     texture sheets a variant selects (characters_export.variant_sheets); a part
     with such a texture gets a material of its own (sheet_ref).
 
-    The pieces come from mesh_loader.load_submeshes (the model header, the
-    descriptor scan only as a logged fallback); the skin from
+    The pieces come from mesh_loader.load_submeshes; the skin from
     mesh_loader.palette_remap / remap_skin.  A palette name without a bind slot
     is logged and noted (dropped_palette_names); a piece with a skin influence
     the palette does not cover keeps its other weights, and a vertex left
@@ -465,10 +441,7 @@ def load_parts(models, bn, sheets=None):
                 base + ".model"
             )  # decides the console colour order
             name = os.path.basename(base)
-            # byte order: console (X360/PS3) model headers/streams are big-endian.
-            # The header says which (model_order); counting descriptors per order ties
-            # on single-submesh models and picks a false little-endian one.
-            order = model_order(mh, ms, name)
+            order = model_order(mh, name)  # big-endian on the consoles; the header says
             remap, lost = ml.palette_remap(mh, order, bn, name)
             note_palette_names(name, [d for d in lost if d["where"] == ml.MID_LIST])
             sel = (sheets or {}).get(name.lower())

@@ -1,11 +1,9 @@
 """Console (big-endian) characters: byte order taken from the model header, the
-ragdoll rig on Xbox 360 / PS3, mesh pieces that a tie in the old descriptor-count
-rule dropped, and the gaps that are now stated (log line + asset.extras marker)
+ragdoll rig on Xbox 360 / PS3, single-piece console models, and the gaps that are now stated (log line + asset.extras marker)
 instead of silent.
 
 Measured on the six exported sets (2026-10-05): 5,490 of 5,490 model headers open
-with [u32 length][class name] in exactly one byte order; the count rule picked the
-wrong order on 87 (Part 2) / 156 (Part 1) console models.  Everything here is
+with [u32 length][class name] in exactly one byte order.  Everything here is
 synthetic and offline; the big-endian fixtures are built in this file.
 """
 
@@ -22,9 +20,10 @@ import characters_export as ce
 import ragdoll_rig as rr
 import variant_glb as vg
 import kapow_block
-import model_mesh
 import naz_archive
 
+import skinned_model
+import test_part1_model_header as tm
 import test_ragdoll_rig as trr
 import test_skin_slots_and_material_pairing as tv
 from conftest import class_name_record
@@ -34,39 +33,14 @@ from conftest import class_name_record
 # ---------------------------------------------------------------------------
 
 
-def _false_descriptor(order, nv=3000, ib=600):
-    """A descriptor that parses in `order` only and needs far more stream than
-    any fixture here has (0xFF framing: see test_skin_slots_and_material_pairing.skinned_model)."""
-    return b"\xff" * 4 + struct.pack(order + "6I", 0, nv, 6, 0, ib, 1) + b"\xff" * 8
+def console_skinned_model():
+    """Big-endian single-submesh skinned model, like Heavies_Sunglasses."""
+    return skinned_model.build(">", [(i % 5, 0, 0, 0) for i in range(8)], names=tv.MESH_NODES)
 
 
-def console_skinned_model(with_class=True, false_le=True, nv=8):
-    """Big-endian single-submesh skinned model whose header ALSO holds one stray
-    little-endian descriptor: the two orders tie 1 : 1, as on the real
-    Heavies_Sunglasses / Heavies_Chains1 / Biker_Medium_Sunglass."""
-    joints = [(i % 5, 0, 0, 0) for i in range(nv)]
-    hdr, stream = tv.skinned_model(">", joints, names=tv.MESH_NODES, nv=nv)
-    if false_le:
-        hdr += _false_descriptor("<")
-    if with_class:
-        hdr = class_name_record(">") + hdr
-    return hdr, stream
-
-
-def console_rigid_model(nv=6):
-    """Big-endian rigid prop (G=5, stride 32) with the same tie: WPN_2x4_2H."""
-    tris = [(i, i + 1, i + 2) for i in range(nv - 2)]
-    ib = len(tris) * 6
-    hdr = (
-        class_name_record(">") + b"\xff" * 4 + struct.pack(">6I", 0, nv, 5, 0, ib, 1) + b"\xff" * 8
-    )
-    hdr += _false_descriptor("<")
-    vb = bytearray()
-    for i in range(nv):
-        rec = bytearray(32)
-        struct.pack_into(">3f", rec, 0, 0.1 + 0.05 * i, 0.2 + 0.07 * (i % 3), 0.3 + 0.11 * (i % 5))
-        vb += rec
-    return hdr, bytes(vb) + b"".join(struct.pack(">3H", *t) for t in tris)
+def console_rigid_model():
+    """Big-endian rigid prop (vertex format 5), like WPN_2x4_2H: three pieces."""
+    return tm.build(">", "part2", console="x360")
 
 
 def _write_model(tmp_path, name, hdr, stream):
@@ -134,34 +108,22 @@ def test_header_order_is_read_from_the_class_name_length(order):
     assert rr.byte_order(class_name_record(order) + b"\0" * 64) == order
 
 
+def test_model_order_without_a_class_name_is_little_endian_and_logged(capsys):
+    assert char_lib.model_order(console_skinned_model()[0], "X") == ">"
+    assert capsys.readouterr().out == ""
+    assert char_lib.model_order(b"\x9a" * 64, "Blank.model") == "<"
+    assert capsys.readouterr().out == (
+        "  WARNING: Blank.model: byte order not stated by the header; little-endian assumed\n"
+    )
+
+
 def test_header_order_is_none_when_the_header_does_not_say():
     assert char_lib.header_order(b"") is None
     assert char_lib.header_order(struct.pack("<I", 6) + b"\x9a\x99\x19\x3f" * 8) is None
 
 
-def test_the_fixture_ties_the_old_descriptor_count_rule():
-    """The condition of the bug: one descriptor in each order."""
-    hdr, stream = console_skinned_model()
-    le, be = model_mesh.find_descriptors(hdr, "<"), model_mesh.find_descriptors(hdr, ">")
-    assert len(le) == len(be) == 1
-    assert sum(nv * st + ib for nv, st, ib in le) > len(stream)  # the false one overruns
-    assert char_lib.model_order(hdr, stream, "X") == ">"
-
-
-def test_model_order_without_a_class_name_rejects_overrunning_descriptors(capsys):
-    hdr, stream = console_skinned_model(with_class=False)
-    assert char_lib.header_order(hdr) is None
-    assert char_lib.model_order(hdr, stream, "Loose.model") == ">"
-    out = capsys.readouterr().out
-    assert "Loose.model" in out and "byte order not stated by the header" in out
-    assert "big-endian taken" in out and "little 0, big 1" in out
-    # nothing to go on: little-endian, and the log says it is an assumption
-    assert char_lib.model_order(b"\x9a" * 64, b"", "Blank.model") == "<"
-    assert "assumed (tie)" in capsys.readouterr().out
-
-
 # ---------------------------------------------------------------------------
-# bug 2: pieces dropped on a tie
+# bug 2: single-piece console models
 # ---------------------------------------------------------------------------
 
 
@@ -194,48 +156,36 @@ def test_variant_glb_load_parts_keeps_it_too(monkeypatch):
     assert len(parts) == 1 and len(parts[0][0]) == 8
 
 
-def test_weapon_attachment_keeps_a_single_submesh_console_prop(tmp_path):
+def test_weapon_attachment_reads_a_console_prop(tmp_path):
     hdr, stream = console_rigid_model()
-    assert (
-        len(model_mesh.find_descriptors(hdr, "<"))
-        == len(model_mesh.find_descriptors(hdr, ">"))
-        == 1
-    )
     base = _write_model(tmp_path, "2x4_2H", hdr, stream)
     bind = str(tmp_path / "bind.npz")
     np.savez(bind, Rb=np.stack([np.eye(3)] * 2), tb=np.array([[0.0, 0, 0], [1.0, 2.0, 3.0]]))
     parts = ce._weapon_attach_parts(base, 1, bind, ["Root", "Attach RHand"])
-    assert len(parts) == 1
+    assert len(parts) == 3
     V, SI, SW, T = parts[0][:4]
-    assert V.shape == (6, 3) and len(T) == 4
-    assert np.allclose(V[0], [1.1, 2.2, 3.3], atol=1e-6)  # on the attach bone
+    assert V.shape == (4, 3) and len(T) == 2
+    assert np.allclose(V[0], [1.0, 2.0, 3.0], atol=1e-6)  # on the attach bone
     assert (SI == 1).all() and np.allclose(SW[:, 0], 1.0)
 
 
-def test_a_piece_that_cannot_be_decoded_is_logged_and_listed(tmp_path, capsys):
-    hdr, stream = console_skinned_model(false_le=False)
-    base = _write_model(tmp_path, "Broken", hdr, b"\xff" * len(stream))  # no valid buffer
+@pytest.mark.parametrize(
+    "breaks, reason",
+    [
+        (lambda h, s: (h, s + b"\0"), "the header's buffers do not consume the stream exactly"),
+        (lambda h, s: (h, b""), "no stream"),
+        (lambda h, s: (h[:200], s), "the header does not read as a ModelRes of either layout"),
+    ],
+)
+def test_a_model_that_cannot_be_decoded_is_logged_and_listed(breaks, reason, tmp_path, capsys):
+    base = _write_model(tmp_path, "Broken", *breaks(*console_skinned_model()))
     char_lib.dropped_pieces(reset=True)
     assert char_lib.load_parts([base], tv.PALETTE) == []
     assert char_lib.load_parts([base], tv.PALETTE) == []  # an outfit loads it again
     out = capsys.readouterr().out
-    assert (
-        out.count("WARNING: Broken: submesh 0 (8 vertices, stride 44, 36 index bytes, big-endian)")
-        == 2
-    )
-    assert "NOT exported: " + char_lib.NO_BUFFER in out
+    assert out.count("  WARNING: Broken (big-endian) NOT exported: %s\n" % reason) == 2
     got = char_lib.dropped_pieces(reset=True)
-    assert got == [
-        {
-            "model": "Broken",
-            "submesh": 0,
-            "vertices": 8,
-            "stride": 44,
-            "index_bytes": 36,
-            "byte_order": "big",
-            "reason": char_lib.NO_BUFFER,
-        }
-    ]
+    assert got == [{"model": "Broken", "submesh": None, "byte_order": "big", "reason": reason}]
     assert char_lib.dropped_pieces() == []
 
 
@@ -401,7 +351,7 @@ def test_not_decoded_marker_is_absent_when_nothing_is_missing():
 
 
 def test_not_decoded_marker_lists_attributes_ragdoll_and_pieces():
-    dropped = [{"model": "X", "submesh": 1, "reason": char_lib.NO_BUFFER}]
+    dropped = [{"model": "X", "submesh": 1, "reason": char_lib.NO_TRIANGLES}]
     nd = ce.not_decoded_extras(
         [[_part(3, False), _part(3, True)], [_part(5, False)]],
         "Medium_Skeleton.model: why",
@@ -413,40 +363,3 @@ def test_not_decoded_marker_lists_attributes_ragdoll_and_pieces():
     assert nd["ragdoll"] == {"reason": "Medium_Skeleton.model: why"}
     assert nd["pieces"] == dropped
     json.dumps(nd)  # plain data: goes into asset.extras.watchmen
-
-
-def test_console_parts_carry_no_attributes_and_pc_parts_are_untouched(tmp_path):
-    """The marker's premise: buffer_vertex_attrs gives nothing for a big-endian
-    buffer (documented limit), so a console piece is a plain tuple."""
-    hdr, stream = console_skinned_model()
-    base = _write_model(tmp_path, "P", hdr, stream)
-    parts = char_lib.load_parts([base], tv.PALETTE)
-    assert getattr(parts[0], "attrs", None) is None
-    assert ce.not_decoded_extras([parts])["not_decoded"]["vertex_attributes"]["pieces_without"] == 1
-
-
-@pytest.mark.parametrize("order", ["<", ">"])
-def test_a_planar_piece_is_found_by_the_flat_fallback(order, tmp_path, capsys):
-    """Large_Head_2 submesh 3 (an eye card, flat in x) was dropped on every
-    platform: the strict scan wants three non-degenerate axes."""
-    nv, stride = 6, tv.STRIDE[order]
-    tris = [(i, i + 1, i + 2) for i in range(nv - 2)]
-    ib = len(tris) * 6
-    hdr = class_name_record(order) + tv.build_model_header(tv.synthetic_nodes(tv.MESH_NODES), order)
-    hdr += b"\xff" * 4 + struct.pack(order + "6I", 0, nv, 6, 0, ib, 1) + b"\xff" * 8
-    vb = bytearray()
-    for i in range(nv):
-        rec = bytearray(stride)
-        struct.pack_into(order + "3f", rec, 0, 0.0988, 0.43 + 0.01 * i, 0.02 * (i % 3) - 0.02)
-        vb += rec
-    stream = bytes(vb) + b"".join(struct.pack(order + "3H", *t) for t in tris)
-    assert not model_mesh.vb_ok(stream, 0, nv, stride, ib, order)
-    assert char_lib.flat_buffer(stream, 0, nv, stride, ib, order) == 0
-    base = _write_model(tmp_path, "Large_Head_2", hdr, stream)
-    char_lib.dropped_pieces(reset=True)
-    parts = char_lib.load_parts([base], tv.PALETTE)
-    assert len(parts) == 1 and len(parts[0][0]) == nv and len(parts[0][3]) == len(tris)
-    assert np.allclose(np.asarray(parts[0][0])[:, 0], 0.0988)
-    assert char_lib.dropped_pieces() == [] and "NOT exported" not in capsys.readouterr().out
-    # a line (two flat axes) is still not a mesh
-    assert char_lib.flat_buffer(b"\0" * len(stream), 0, nv, stride, ib, order) is None

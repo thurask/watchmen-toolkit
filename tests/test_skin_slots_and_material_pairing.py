@@ -43,85 +43,28 @@ import variant_glb as vg
 import kapow_block
 import material_refs
 import model_export
-import model_mesh
+import model_header
 import naz_archive
+import skinned_model
 from conftest import build_clip_header, build_model_header, rot_vector, synthetic_nodes
+from skinned_model import STRIDE
 
 import watchmenlib as wl  # a broken facade (missing table, bad import) is an error
 
 REPO = Path(__file__).resolve().parent.parent
 WLIB = REPO / "wlib"
 
-# ---------------------------------------------------------------------------
-# Synthetic skinned ModelRes (header + stream) in either byte order
-# ---------------------------------------------------------------------------
-
-#: Console (BE) skinned vertex stride is 44 and PC (LE) is 56 -- find_descriptors
-#: maps the same G=6 descriptor to a different stride per byte order, and
-#: rig_glb.decode_skin reads the skin channel at a different offset for each.
-STRIDE = {"<": 56, ">": 44}
-
-
-def skinned_model(order, joints, names=None, nv=8, nsub=1, materials=None, piece_mats=None):
-    """-> (header, stream) for a skinned model with `nsub` identical submeshes.
-
-    header : synthetic node table (conftest layout) [+ texture path strings
-             + per-piece [name][u32 1][u32 matIndex] records] + one geometry
-             descriptor per submesh [0][nv][6][0][idxBytes][1].
-    stream : per submesh, nv vertices of the platform stride followed by the
-             u16 index buffer.  Vertex i is bound 100% to joints[i][0].
-
-    Each descriptor is framed with 0xFF bytes: a lone all-small descriptor
-    surrounded by zeros also parses in the OTHER byte order three bytes away
-    (`00 00 00 08` reads as LE 8 at p+3), which would make the count-based
-    autodetect a coin toss.  Real headers are not zero-padded like that.
-    """
-    be = order == ">"
-    stride = STRIDE[order]
-    tris = [(i, i + 1, i + 2) for i in range(nv - 2)]
-    ib = len(tris) * 6
-    hdr = bytearray(build_model_header(synthetic_nodes(names), order))
-    if materials:
-        for m in materials:
-            raw = ("/textures/%s.dds" % m).encode("ascii") + b"\0"
-            hdr += struct.pack(order + "I", len(raw)) + raw
-    for k in range(nsub):
-        if piece_mats is not None:
-            raw = ("Piece%d" % k).encode("ascii") + b"\0"
-            hdr += struct.pack(order + "I", len(raw)) + raw
-            hdr += struct.pack(order + "2I", 1, piece_mats[k])
-        hdr += b"\xff" * 4 + struct.pack(order + "6I", 0, nv, 6, 0, ib, 1) + b"\xff" * 8
-    vb = bytearray()
-    for i in range(nv):
-        rec = bytearray(stride)
-        x, y, z = 0.1 + 0.05 * i, 0.2 + 0.07 * (i % 3), 0.3 + 0.11 * (i % 5)
-        struct.pack_into(order + "3f", rec, 0, x, y, z)
-        j0, j1, j2, j3 = joints[i]
-        if be:  # BLENDINDICES D3DCOLOR u32 BE @+32 -> quad = bytes [33,34,35,32]
-            rec[32], rec[33], rec[34], rec[35] = j3, j0, j1, j2
-            rec[36:44] = struct.pack(">4e", 1.0, 0.0, 0.0, 0.0)
-        else:  # PC: D3DCOLOR ubyte4 @+44 read BGRA -> quad = bytes [46,45,44,47]
-            rec[44], rec[45], rec[46], rec[47] = j2, j1, j0, j3
-            rec[48:56] = struct.pack("<4e", 1.0, 0.0, 0.0, 0.0)
-        vb += rec
-    ibuf = b"".join(struct.pack(order + "3H", *t) for t in tris)
-    return bytes(hdr), (bytes(vb) + ibuf) * nsub
-
 
 @pytest.mark.parametrize("order", ["<", ">"])
-def test_synthetic_model_is_unambiguous_and_carvable(order):
-    """Baseline for this file: the synthetic model parses the way a real one does.
-
-    Without this the tests below could pass vacuously (a model that yields no
-    descriptors produces no skin calls to inspect).
-    """
+def test_the_made_up_model_reads_like_a_real_one(order):
+    """Without this the tests below could pass vacuously (a model that yields no
+    submesh produces no skin calls to inspect)."""
     joints = [(i % 5, 0, 0, 0) for i in range(8)]
-    hdr, stream = skinned_model(order, joints)
-    other = ">" if order == "<" else "<"
-    assert model_mesh.find_descriptors(hdr, order) == [(8, STRIDE[order], 36)]
-    assert model_mesh.find_descriptors(hdr, other) == []
-    assert model_mesh.vb_ok(stream, 0, 8, STRIDE[order], 36, order)
-    assert model_mesh.ib_ok(stream, 0, 8, STRIDE[order], 36, order)
+    hdr, stream = skinned_model.build(order, joints)
+    (b,) = model_header.model_stream_layout(
+        model_header.parse_model_header(hdr, order), stream, order
+    )
+    assert (b["vertex_count"], b["stride"], b["index_bytes"], b["vb"]) == (8, STRIDE[order], 36, 0)
     si, sw = rig_glb.decode_skin(stream, 0, 8, STRIDE[order], order)
     assert si[:, 0].tolist() == [j[0] for j in joints]
     assert np.allclose(sw[:, 0], 1.0)
@@ -166,7 +109,7 @@ def test_decode_model_passes_detected_byte_order_to_decode_skin(tmp_path, rig_st
     `--glb` on an X360/PS3 naz silently produced no skinned GLB at all.
     """
     joints = [(i % 5, 0, 0, 0) for i in range(8)]
-    hdr, stream = skinned_model(order, joints)
+    hdr, stream = skinned_model.build(order, joints)
     assert (
         model_export.decode_model(
             hdr, stream, tmp_path / "m.obj", glb=model_export.GlbOptions(rig_stub)
@@ -188,7 +131,7 @@ def test_console_model_yields_a_skinned_glb(tmp_path, rig_stub):
     vertex records (BE D3DCOLOR quad), not a byte-swapped reading.
     """
     joints = [((i * 3) % 5, 0, 0, 0) for i in range(8)]
-    hdr, stream = skinned_model(">", joints)
+    hdr, stream = skinned_model.build(">", joints)
     assert (
         model_export.decode_model(
             hdr, stream, tmp_path / "m.obj", glb=model_export.GlbOptions(rig_stub)
@@ -214,7 +157,7 @@ def test_facade_decode_skin_forwards_order():
     decode a console skin at all (TypeError on the fifth argument).
     """
     joints = [(i % 5, 1, 2, 3) for i in range(8)]
-    _hdr, stream = skinned_model(">", joints)
+    _hdr, stream = skinned_model.build(">", joints)
     si, sw = wl.decode_skin(stream, 0, 8, 44, ">")
     assert si is not None, "BE stride-44 skin must decode through the facade"
     assert si[:, 0].tolist() == [j[0] for j in joints]
@@ -265,7 +208,7 @@ class _Entry:
 
 
 def _run_load_parts(monkeypatch, order, joints):
-    hdr, stream = skinned_model(order, joints, names=MESH_NODES)
+    hdr, stream = skinned_model.build(order, joints, names=MESH_NODES)
     # load_parts walks the archive one block at a time (iter_blocks, 1.5.0)
     monkeypatch.setattr(
         naz_archive,
@@ -307,7 +250,7 @@ def test_load_parts_drops_only_truly_unknown_bones(monkeypatch):
     reached, none reached from an unknown name.
     """
     joints = [(i % 5, 0, 0, 0) for i in range(8)]
-    hdr, _ = skinned_model("<", joints, names=MESH_NODES)
+    hdr, _ = skinned_model.build("<", joints, names=MESH_NODES)
     assert len(pmn.parse(hdr)[0]) - 1 == len(MESH_NODES), "mesh table really has 7 named nodes"
     parts = _run_load_parts(monkeypatch, "<", joints)
     SI = parts[0][1]
@@ -318,8 +261,8 @@ def test_load_parts_drops_only_truly_unknown_bones(monkeypatch):
 def test_load_parts_autodetects_big_endian_models(monkeypatch):
     """A console (BE) part must decode to the same skin as its PC twin.
 
-    load_parts was hardcoded little-endian in 1.1.0: on a BE header
-    find_descriptors('<') finds nothing, so the part silently vanished.
+    load_parts was hardcoded little-endian in 1.1.0: a BE header read that way
+    gives no submesh, so the part silently vanished.
     """
     joints = [(i % 5, 0, 0, 0) for i in range(8)]
     le = _run_load_parts(monkeypatch, "<", joints)
@@ -344,11 +287,10 @@ def test_decode_model_pairs_materials_by_record_not_position(tmp_path):
     materialIndex like char_lib does.
     """
     joints = [(0, 0, 0, 0)] * 8
-    hdr, stream = skinned_model(
+    hdr, stream = skinned_model.build(
         "<", joints, nsub=2, materials=["coat_a", "coat_b"], piece_mats=[1, 1]
     )
     assert material_refs.extract_materials(hdr) == ["coat_a", "coat_b"]
-    assert material_refs.submesh_materials(hdr, "<") == [("Piece0", 1), ("Piece1", 1)]
     out = tmp_path / "m.obj"
     assert model_export.decode_model(hdr, stream, out) is True
     usemtl = [ln.split()[1] for ln in out.read_text().splitlines() if ln.startswith("usemtl ")]

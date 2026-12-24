@@ -1,6 +1,6 @@
 """The ModelRes header: the vertex formats and strides (`VERTEX_STRIDES`,
-`VERTEX_FORMATS`; console `CONSOLE_VERTEX_STRIDES` / `CONSOLE_VERTEX_FORMATS`,
-`console_header_decode`), one MeshBuffer record (`read_meshbuffer`) and its
+`VERTEX_FORMATS`; console `CONSOLE_VERTEX_STRIDES` / `CONSOLE_VERTEX_FORMATS`),
+one MeshBuffer record (`read_meshbuffer`) and its
 triangles (`index_triangles`, `PRIMITIVE_NAMES`), the header in both layouts
 (`parse_model_header`, `MODEL_LAYOUTS`, `model_header_layout_hint`) and the
 stream it describes (`model_stream_layout`), the property bag and the LOD
@@ -97,13 +97,6 @@ CONSOLE_VERTEX_FORMATS = {
 #: blob, PC and console (data: the only sizes that tile the console streams)
 _STREAM_RECORDS = {"<": (40, 0x44), ">": (48, 0x50)}
 _VOLUME_FLOATS = {5: 3, 6: 1, 7: 2}  # box / sphere / capsule (FUN_00524b23)
-
-
-def console_header_decode():
-    """False when WATCHMEN_CONSOLE_MODELS=scan: console (big-endian) models are
-    then decoded by the descriptor scan, not from their header.  Default:
-    header-driven."""
-    return os.environ.get("WATCHMEN_CONSOLE_MODELS", "header").strip().lower() != "scan"
 
 
 def vertex_strides(order="<"):
@@ -289,8 +282,7 @@ def _parse_model_header_as(header, order, layout):
 
 def parse_model_header(header, order="<", layout=None):
     """ModelRes header -> dict, or None when the blob follows neither header
-    layout (truncated data, a foreign blob): callers then fall back to the
-    descriptor scan.
+    layout (truncated data, a foreign blob): the model is then not decoded.
 
     {"type", "textures": [path], "texture_flags", "pivotbooks", "bbox_min",
      "bbox_max", "parts": [{name, pos, quat, f1, parent, lods: [[submesh]],
@@ -359,7 +351,7 @@ def model_stream_layout(model, stream, order="<"):
 def check_lod(lod):
     """`lod` as decode_model / select_model_buffers accept it: 'all' / None or an
     int >= 0.  ValueError otherwise (a negative LOD would select no buffer and
-    silently drop the model onto the descriptor scan)."""
+    leave the model without output)."""
     if lod in (None, "all"):
         return lod
     if isinstance(lod, bool) or not isinstance(lod, int) or lod < 0:

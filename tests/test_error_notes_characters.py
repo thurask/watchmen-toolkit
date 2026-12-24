@@ -230,11 +230,11 @@ def test_rigid_model_failure_names_model_order_and_platform(monkeypatch, tmp_pat
     def bad(*a, **k):
         raise struct.error("unpack_from requires a buffer of at least 64 bytes")
 
-    monkeypatch.setattr(char_lib, "model_order", lambda mh, ms=None, name=None, log=print: ">")
+    monkeypatch.setattr(char_lib, "model_order", lambda mh, name=None, log=print: ">")
     monkeypatch.setattr(mesh_loader, "load_submeshes", bad)
     monkeypatch.delenv("WATCHMEN_CONSOLE", raising=False)
     with pytest.raises(struct.error) as ei:
-        ce._rigid_parts(str(base), np.eye(3), np.zeros(3), 0, "%s_sub%d", positional=True)
+        ce._rigid_parts(str(base), np.eye(3), np.zeros(3), 0, "%s_sub%d")
     assert notes(ei.value) == (
         "model %s.model (12 header bytes, 40 stream bytes, big-endian (Xbox 360 / PS3), "
         "platform console not known)" % base
@@ -254,7 +254,7 @@ def test_variant_mesh_failure_names_model_archive_and_platform(monkeypatch):
     monkeypatch.setattr(
         kapow_block, "extract_block", lambda h, s: [(entry, b"\0" * 20, b"\0" * 64)]
     )
-    monkeypatch.setattr(char_lib, "model_order", lambda mh, ms=None, name=None, log=print: ">")
+    monkeypatch.setattr(char_lib, "model_order", lambda mh, name=None, log=print: ">")
     monkeypatch.setattr(mesh_loader, "palette_remap", lambda *a, **k: ({}, []))
 
     def bad(*a, **k):

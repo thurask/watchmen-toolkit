@@ -194,13 +194,6 @@ def test_parse_model_header_names_the_two_fields_and_keeps_the_old_keys():
     assert sm["shadow_id"] == sm["u28"] == 1
 
 
-def test_scan_decoded_sidecar_says_the_transforms_were_not_applied():
-    h, _s = tm.build(">", "part1")
-    meta = model_export.model_meta_scanned(h, ">")
-    assert meta["mesh_source"] == "descriptor scan"
-    assert meta["part_transforms_applied"] is False and meta["parts"][1]["moved"] is True
-
-
 # ---------------------------------------------------------------------------
 # particle surfaces
 # ---------------------------------------------------------------------------

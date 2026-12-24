@@ -15,7 +15,6 @@ import sys
 import glob
 import numpy as np
 import clip_index
-import extract_log
 from wutil import default_naz, load_npz, order_name, platform_name
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1596,7 +1595,6 @@ def _export_run(
                     record_glb_options(out, outdir, opts)
     if kept:
         print("  kept %d existing GLB(s) written with these options" % kept)
-    print(extract_log.scan_line())
     return pending
 
 
@@ -2218,10 +2216,10 @@ def _weapon_attach_parts(model_base, slot, bind, bn, offset=None):
         Ro = _q2m_conj(q)
         M = Rb @ Ro
         t = Rb @ np.asarray(p, float) + tbb
-    return _rigid_parts(model_base, M, t, slot, "%s_sub%d", positional=True)
+    return _rigid_parts(model_base, M, t, slot, "%s_sub%d")
 
 
-def _rigid_parts(model_base, M, t, slot, fallback_name, positional):
+def _rigid_parts(model_base, M, t, slot, fallback_name):
     """Every piece of `model_base` (mesh_loader.load_submeshes, no skin) moved
     rigidly into the body's bind space (V' = M V + t, its normal / tangent frame
     turned by M) with all weight on bind slot `slot`."""
@@ -2234,9 +2232,7 @@ def _rigid_parts(model_base, M, t, slot, fallback_name, positional):
     ms = _read_bytes(model_base + ".model.stream")
     plat = model_mesh.console_platform_for(model_base + ".model")  # the console colour order
     name = os.path.basename(model_base)
-    # the header states the byte order (the descriptor-count rule tied on
-    # single-submesh console models: WPN_2x4_2H was lost on Xbox 360 / PS3)
-    order = _cl.model_order(mh, ms, name)
+    order = _cl.model_order(mh, name)
     try:
         subs, _rep = ml.load_submeshes(
             mh,
@@ -2245,7 +2241,6 @@ def _rigid_parts(model_base, M, t, slot, fallback_name, positional):
             order=order,
             platform=plat,
             fallback_name=fallback_name,
-            positional=positional,
             skin=False,
         )
     except (ValueError, KeyError, IndexError, struct.error) as ex:
@@ -2386,7 +2381,7 @@ def _rigid_attach_parts(model_base, bone, bind, bn):
     Rb, tbb = bv["Rb"][bidx], bv["tb"][bidx]
     M = Rb @ np.linalg.inv(R[hi])
     t = tbb - M @ tb[hi]
-    return _rigid_parts(model_base, M, t, bidx, "head_sub%d", positional=False)
+    return _rigid_parts(model_base, M, t, bidx, "head_sub%d")
 
 
 def _icp_refine(A, B, M, t, iters=7):

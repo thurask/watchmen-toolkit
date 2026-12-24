@@ -35,6 +35,7 @@ import script_database as sdb
 import skeleton_records as sr
 import terrain_asset as ta
 import text_assets as txt
+import test_part1_model_header as tm
 from conftest import notes
 
 
@@ -258,23 +259,18 @@ def test_bake_failure_names_the_clip(tmp_path, monkeypatch):
 
 
 def test_mesh_loader_failure_names_the_model_and_submesh(monkeypatch):
-    import material_refs
-    import model_mesh
-
-    monkeypatch.setattr(model_mesh, "find_descriptors", lambda mh, order: [(3, 56, 6)])
-    monkeypatch.setattr(material_refs, "extract_materials", lambda mh: [])
-    monkeypatch.setattr(material_refs, "submesh_materials", lambda mh, order: [])
-    monkeypatch.setattr(mesh_loader, "_header_path", lambda mh, ms, order: (None, "test"))
+    import rig_glb
 
     def broken(*a):
         raise struct.error("unpack requires a buffer of 4 bytes")
 
-    monkeypatch.setattr(mesh_loader, "_scan_one", broken)
+    monkeypatch.setattr(rig_glb, "decode_skin", broken)
+    header, stream = tm.build(">", "part2", console="x360")
     with pytest.raises(struct.error, match="unpack requires") as ei:
-        mesh_loader.load_submeshes(b"", b"", "Body", order=">", platform="x360", log=None)
+        mesh_loader.load_submeshes(header, stream, "Body", platform="x360", log=None)
     note = notes(ei.value)
     assert note == (
-        "mesh_loader: model 'Body' submesh 0 of 1 (big-endian (Xbox 360 / PS3), platform x360)"
+        "mesh_loader: model 'Body' submesh 0 of 3 (big-endian (Xbox 360 / PS3), platform x360)"
     )
 
 

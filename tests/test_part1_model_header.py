@@ -175,6 +175,15 @@ def _node(bo, layout, name, parent, pos, lods=(), shadow=False, vols=(), console
     return h, s
 
 
+def _shadow_only():
+    """A model whose only buffer is a shadow hull."""
+    h = _str("ModelRes", "<") + _bag("<", True)
+    h += struct.pack("<IBIB", 0, 0, 0xFFFFFFFF, 0) + struct.pack("<II", 0, 0)
+    h += struct.pack("<6f", 0, 0, 0, 1, 1, 1) + struct.pack("<II", 0, 0)
+    a, b = _node("<", "part2", "Hull", -1, (0, 0, 0), shadow=True)
+    return h + struct.pack("<I", 1) + a + bytes(24), b
+
+
 def _object(bo, typed, owner, name, keys, extra=()):
     types = _types()
     props = [("name", "string", name)]
@@ -301,24 +310,6 @@ def test_sidecar_of_a_part1_header_is_complete_and_says_its_layout(bo):
     assert {k: v for k, v in m1.items() if k != "header_layout"} == m2
     assert list(m2)[:2] == ["format", "lod_count"]  # the Part 2 sidecar is unchanged
     json.dumps(m1)
-
-
-def test_scan_decoded_console_part1_model_gets_the_full_sidecar():
-    """Xbox 360 Part 1: the mesh still comes from the descriptor scan, the header
-    is read (it was the reduced sidecar with lod_count null and five LOD slots)."""
-    h, _s = build(">", "part1")
-    meta = model_export.model_meta_scanned(h, ">")
-    assert meta["header_decoded"] is True and meta["mesh_source"] == "descriptor scan"
-    assert meta["header_layout"] == "part1" and meta["lod_count"] == 2 and len(meta["lods"]) == 2
-    assert "not_decoded" not in meta
-
-
-def test_header_of_neither_layout_keeps_the_reduced_sidecar_with_its_marker():
-    h = _str("ModelRes", "<") + _bag("<", False) + bytes(40)
-    assert model_header.parse_model_header(h, "<") is None
-    meta = model_export.model_meta_scanned(h, "<")
-    assert meta["header_decoded"] is False and meta["lod_count"] is None
-    assert "lod_count" in meta["not_decoded"] and "neither" in meta["not_decoded_note"]
 
 
 # ---------------------------------------------------------------------------
@@ -569,6 +560,25 @@ def test_console_colour_is_not_guessed_when_the_model_does_not_show_the_order(
 
 
 @pytest.mark.parametrize("console", ["x360", "ps3"])
+def test_a_model_the_header_does_not_describe_is_not_decoded_and_says_why(console, tmp_path):
+    h, s = build(">", "part2", console=console)
+    neither = _str("ModelRes", ">") + _bag(">", False) + bytes(40)
+    for header, stream, lod, why in (
+        (h, s + b"\0", 0, "the header's buffers do not consume the stream exactly"),
+        (neither, s, 0, "the header does not read as a ModelRes of either layout"),
+        (*_shadow_only(), "all", "the header lists no render buffer of vertex format 5 or 6"),
+    ):
+        logs = []
+        out = tmp_path / "m.obj"
+        assert model_export.decode_model(header, stream, out, log=logs.append, lod=lod) is False
+        assert len(logs) == 1 and logs[0].startswith(
+            "      WARNING: model m.obj: not decoded: " + why
+        )
+        assert not list(tmp_path.iterdir())
+    assert model_mesh.decode_model_mesh(h, s + b"\0") is None
+
+
+@pytest.mark.parametrize("console", ["x360", "ps3"])
 def test_console_character_piece_gets_its_vertex_attributes(console):
     h, s = build(">", "part1", console=console)
     b = model_header.model_stream_layout(model_header.parse_model_header(h, ">"), s, ">")[3]
@@ -578,25 +588,3 @@ def test_console_character_piece_gets_its_vertex_attributes(console):
     assert np.allclose(at["tangent"][0], [1, 0, 0], atol=2e-3)
     assert np.allclose(at["bitangent"][0], [0, 1, 0], atol=2e-3)
     assert vg.buffer_vertex_attrs(h, s, ">", b["vb"] + 4, b["vertex_count"], b["stride"]) is None
-
-
-def test_console_stream_that_does_not_tile_falls_back_to_the_scan_sidecar(tmp_path, monkeypatch):
-    monkeypatch.setattr(obj_mtl, "write_obj_mtl", lambda *a: None)
-    h, s = build(">", "part2", console="ps3")
-    assert model_export._header_model_plan(h, s + b"\0", 0, ">") is None
-    assert model_mesh.decode_model_mesh(h, s + b"\0") is None
-
-
-def test_console_models_can_be_sent_back_to_the_scan(monkeypatch):
-    h, s = build(">", "part2", console="x360")
-    b = model_header.model_stream_layout(model_header.parse_model_header(h, ">"), s, ">")[0]
-    assert model_header.console_header_decode() is True
-    monkeypatch.setenv("WATCHMEN_CONSOLE_MODELS", "scan")
-    assert model_header.console_header_decode() is False
-    assert (
-        model_export._header_model_plan(h, s, 0, ">") is None
-        and model_mesh.decode_model_mesh(h, s) is None
-    )
-    assert vg.buffer_vertex_attrs(h, s, ">", b["vb"], b["vertex_count"], b["stride"]) is None
-    # PC models are not affected by the switch
-    assert model_mesh.decode_model_mesh(*build("<", "part1")) is not None

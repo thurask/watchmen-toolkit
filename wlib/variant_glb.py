@@ -256,12 +256,10 @@ _LAYOUT_CACHE = {}
 
 
 def buffer_vertex_attrs(mh, ms, order, vbo, nv, stride, platform=None):
-    """Per-vertex attributes for the vertex buffer the descriptor scan located at
-    stream offset `vbo` -- taken from the header-driven decode
-    (model_header.parse_model_header + model_stream_layout), so nothing is
-    guessed: the buffer must be a format 5/6 render buffer whose computed
-    offset, vertex count and stride equal the scan's.  None otherwise (a buffer
-    the header does not account for).
+    """Per-vertex attributes of the vertex buffer at stream offset `vbo`
+    (model_header.parse_model_header + model_stream_layout).  It must be a format
+    5/6 render buffer of the header with this offset, vertex count and stride;
+    None otherwise.
 
     platform: the console of a big-endian model ("x360" / "ps3"; None = what
     model_mesh.console_platform gives).  It decides the colour byte order
@@ -271,8 +269,6 @@ def buffer_vertex_attrs(mh, ms, order, vbo, nv, stride, platform=None):
     has_color / has_alpha False for every buffer of the model, like the static
     model path."""
     if order not in ("<", ">") or ms is None:
-        return None
-    if order == ">" and not model_header.console_header_decode():
         return None
     # the stream is part of the key: the Xbox 360 and PS3 copies of a model share
     # the header and the stream length and differ in the colour bytes
@@ -366,7 +362,7 @@ def load_parts(mesh_names, palette_names, naz=None):
             continue
         # per-part skin-index remap (each part mesh has its OWN bone list); the
         # header states the byte order (char_lib.model_order)
-        order = _cl.model_order(mh, ms, nm)
+        order = _cl.model_order(mh, nm)
         remap, lost = ml.palette_remap(mh, order, palette_names, nm)
         _cl.note_palette_names(nm, [d for d in lost if d["where"] == ml.MID_LIST])
         try:

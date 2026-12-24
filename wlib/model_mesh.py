@@ -1,9 +1,7 @@
 """Model mesh decoding: a ModelRes stream's vertex and index buffers as
 arrays, read where the header puts them (`decode_model_mesh`,
 `decode_mesh_vertices`, `decode_vertex_attributes`, `gltf_tangents`,
-`half_to_float`) or found by the descriptor scan for a header neither layout
-reads (`find_descriptors`, `pick_vertex_buffer`, `vb_ok`, `ib_ok`); the console
-platform and vertex-colour byte order (`console_platform`,
+`half_to_float`); the console platform and vertex-colour byte order (`console_platform`,
 `set_console_platform`, `detect_console_platform`, `console_platform_for`,
 `console_color_order`, `CONSOLE_COLOR_ORDERS`); and the restored eyelash UVs
 (`LASH_RESTORE`, `lash_strips`, `lash_restored_uvs`, `lash_is_restored`).
@@ -22,198 +20,10 @@ import numpy as np
 _WLIB = os.path.dirname(os.path.abspath(__file__))
 if _WLIB not in sys.path:
     sys.path.append(_WLIB)
-import extract_log  # noqa: E402
 import kapow_block  # noqa: E402
 import material_refs  # noqa: E402
 import model_header  # noqa: E402
 import naz_archive  # noqa: E402
-
-
-def is_finite_float(v):
-    if v != v or abs(v) == float("inf"):
-        return False
-    return v == 0.0 or (1e-9 < abs(v) < 1e4)
-
-
-def _vb_run(buf, off, stride, be):
-    fmt = ">3f" if be else "<3f"
-    n = 0
-    while off + (n + 1) * stride + 12 <= len(buf):
-        x, y, z = struct.unpack_from(fmt, buf, off + n * stride)
-        if not (is_finite_float(x) and is_finite_float(y) and is_finite_float(z)):
-            break
-        n += 1
-    return n
-
-
-def _read_ib(stream, io_off, nv, be):
-    """u16 index list starting at io_off, stopping at the first index >= nv
-    (that's the per-face surface table / next record)."""
-    fmt = ">H" if be else "<H"
-    idx = []
-    o = io_off
-    while o + 2 <= len(stream):
-        v = struct.unpack_from(fmt, stream, o)[0]
-        if v >= nv:
-            break
-        idx.append(v)
-        o += 2
-    return idx
-
-
-def pick_vertex_buffer(stream):
-    """Choose (off, stride, be, nv, idx). PREFER the interpretation that has a
-    REAL index buffer right after the VB (>=4 tris, all indices < nv, using >=50%
-    of the verts) -- this rejects false-positive float runs and picks the right
-    endian/stride. FALL BACK to the longest sane vertex run (the original
-    behaviour) when nothing has a valid IB, so this never decodes fewer meshes
-    than before. Returns None only when there is no sane vertex run at all."""
-    valid = []  # (tris, nv, pack) -- a real VB+IB pair
-    anyrun = []  # (nv, pack)        -- any sane vertex run (fallback)
-    for be in (False, True):
-        for stride in (44, 56, 32, 40, 48, 52, 60, 64):
-            o = 0
-            while o < len(stream) - stride * 4:
-                nv = _vb_run(stream, o, stride, be)
-                if nv >= 8:
-                    idx = _read_ib(stream, o + nv * stride, nv, be)
-                    pack = (o, stride, be, nv, idx)
-                    anyrun.append((nv, pack))
-                    tris = len(idx) // 3
-                    if tris >= 4 and len(idx) >= 12 and (max(idx) >= nv * 0.5):
-                        valid.append((tris, nv, pack))
-                    o += max(1, nv) * stride
-                else:
-                    o += 4
-    if valid:
-        valid.sort(key=lambda c: (c[0], c[1]), reverse=True)
-        return valid[0][2]
-    if anyrun:
-        anyrun.sort(key=lambda c: c[0], reverse=True)
-        return anyrun[0][1]
-    return None
-
-
-def find_descriptors(header, order="<"):
-    """Deterministic per-submesh geometry descriptors:
-    [flag][vertexCount][G][flag][idxBytes][1], flag in {0,8}, G 5=rigid/44 6=skin/56.
-    Integers are in block byte order (LE PC / BE X360+PS3).  The consoles use
-    SMALLER vertex strides for the same G: rigid G=5 -> 32B (PC 44), skinned
-    G=6 -> 44B (PC 56): the console layout packs normal/tangents as 11:11:10
-    u32s instead of half3s (verified vs PC ground truth)."""
-    extract_log.count(extract_log.SCAN_CALL)
-    out = []
-    last = -100
-    n = len(header)
-    for p in range(0, n - 24):
-        fa = material_refs.u32_at(header, p, order)
-        nv = material_refs.u32_at(header, p + 4, order)
-        G = material_refs.u32_at(header, p + 8, order)
-        fb = material_refs.u32_at(header, p + 12, order)
-        ib = material_refs.u32_at(header, p + 16, order)
-        one = material_refs.u32_at(header, p + 20, order)
-        if (
-            G in (5, 6)
-            and fa == fb
-            and fa in (0, 8)
-            and one == 1
-            and 3 <= nv <= 300000
-            and 6 <= ib <= 8000000
-            and ib % 2 == 0
-        ):
-            if p - last >= 24:
-                if order == ">":
-                    out.append((nv, 32 if G == 5 else 44, ib))
-                else:
-                    out.append((nv, 44 if G == 5 else 56, ib))
-                last = p
-    return out
-
-
-def ib_ok(stream, vbo, nv, stride, ib, order="<", maxdeg=0.4):
-    """True if the index buffer at vbo forms mostly NON-degenerate triangles
-    (< maxdeg repeated-index). A false-positive VB offset (positions look sane so
-    it passes vb_ok) typically lands ~4 bytes before the real one and yields a
-    ~50% repeated-index IB, while every real submesh is ~0%. Used to make the VB
-    search prefer the real offset (the X360 TwilightLadyHair and the
-    rorschachspots decals need it)."""
-    ibo = vbo + nv * stride
-    nt = ib // 6
-    if nt == 0 or ibo + ib > len(stream):
-        return True
-    deg = 0
-    for t in range(nt):
-        a, b, c = struct.unpack_from(order + "3H", stream, ibo + t * 6)
-        if len({a, b, c}) < 3:
-            deg += 1
-    return deg <= maxdeg * nt
-
-
-def vb_ok(stream, vbo, nv, stride, ib, order="<"):
-    """STRICT carve validation: every index in range AND positions finite/bounded/
-    non-degenerate (all 3 axis spans > eps). Rejects false offsets that squish a
-    submesh flat (a check without the span test accepts those)."""
-    ibo = vbo + nv * stride
-    if ibo + ib > len(stream):
-        return False
-    for t in range(ib // 6):
-        a, b, c = struct.unpack_from(order + "3H", stream, ibo + t * 6)
-        if not (a < nv and b < nv and c < nv):
-            return False
-    mnx = mny = mnz = 1e30
-    mxx = mxy = mxz = -1e30
-    for j in range(nv):
-        x, y, z = struct.unpack_from(order + "3f", stream, vbo + j * stride)
-        if not (is_finite_float(x) and is_finite_float(y) and is_finite_float(z)):
-            return False
-        if x < mnx:
-            mnx = x
-        if x > mxx:
-            mxx = x
-        if y < mny:
-            mny = y
-        if y > mxy:
-            mxy = y
-        if z < mnz:
-            mnz = z
-        if z > mxz:
-            mxz = z
-    return min(mxx - mnx, mxy - mny, mxz - mnz) > 1e-4
-
-
-def vb_ok_flat(stream, vbo, nv, stride, ib, order="<"):
-    """FALLBACK for planar decals (signs/graffiti: legit meshes with one flat
-    axis; 56 models in the batch sweep).  Same checks as vb_ok but only
-    requires TWO non-degenerate axes.  Only use when the strict scan found
-    nothing -- relaxing the primary gate shifts 174 offsets on good models
-    (validated; the strictness is load-bearing)."""
-    ibo = vbo + nv * stride
-    if ibo + ib > len(stream):
-        return False
-    for t in range(ib // 6):
-        a, b, c = struct.unpack_from(order + "3H", stream, ibo + t * 6)
-        if not (a < nv and b < nv and c < nv):
-            return False
-    mnx = mny = mnz = 1e30
-    mxx = mxy = mxz = -1e30
-    for j in range(nv):
-        x, y, z = struct.unpack_from(order + "3f", stream, vbo + j * stride)
-        if not (is_finite_float(x) and is_finite_float(y) and is_finite_float(z)):
-            return False
-        if x < mnx:
-            mnx = x
-        if x > mxx:
-            mxx = x
-        if y < mny:
-            mny = y
-        if y > mxy:
-            mxy = y
-        if z < mnz:
-            mnz = z
-        if z > mxz:
-            mxz = z
-    spans = sorted((mxx - mnx, mxy - mny, mxz - mnz))
-    return spans[1] > 1e-4
 
 
 def _dec1110(u):
@@ -769,8 +579,8 @@ def decode_model_mesh(header, stream, lod=0, kinds=("render",), order=None, part
     measured for render buffers, applied to shadow hulls and occluders by the
     same rule, which is inferred for them).  part_space=True returns them as
     stored.  Each submesh carries "part_moved".
-    Returns None when the header path does not apply (use decode_model's scan
-    fallback), else
+    Returns None when the header reads in neither layout or its buffers do not
+    consume the stream exactly (no_mesh_reason says which), else
     {"model": parse_model_header dict, "order", "submeshes": [ {name, kind, part,
       lod, format, stride, vertex_count, index_bytes, primitive_type (0 strip,
       1 list), material (texture stem or None), texture (path or None),
@@ -788,8 +598,6 @@ def decode_model_mesh(header, stream, lod=0, kinds=("render",), order=None, part
     ["COLOR_0"]."""
     if order is None:
         order = kapow_block.header_order(header) or "<"
-    if order == ">" and not model_header.console_header_decode():
-        return None
     M = model_header.parse_model_header(header, order)
     if M is None or stream is None or model_header.model_stream_layout(M, stream, order) is None:
         return None
@@ -857,6 +665,15 @@ def decode_model_mesh(header, stream, lod=0, kinds=("render",), order=None, part
     if not_decoded:
         out["not_decoded"] = not_decoded
     return out
+
+
+def no_mesh_reason(header, stream, order):
+    """Why decode_model_mesh returns None for this model."""
+    if not stream:
+        return "no stream"
+    if model_header.parse_model_header(header, order) is None:
+        return "the header does not read as a ModelRes of either layout"
+    return "the header's buffers do not consume the stream exactly"
 
 
 def half_to_float(u):

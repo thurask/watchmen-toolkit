@@ -1,8 +1,8 @@
 """`model_export.decode_model` through the paths a six-set export does not take,
 and the main ones it does, pinned to the output as it stands
-(`tests/data/model_export_paths.json`, see `pin_golden`): the descriptor scan
-(strict and planar), the single-buffer scan and each of its skip reasons, the
-three material pairings, the scanned sidecar, the console colour note, the
+(`tests/data/model_export_paths.json`, see `pin_golden`): both header layouts and
+byte orders, skinned and planar pieces, the material of each record, the reasons
+a model is not decoded, the console colour note, the
 eyelash restore and its switch, `--no-vertex-attrs`, legacy materials, no
 `--glb`, the LOD choice, the stored name and both GLB failure branches.
 
@@ -13,20 +13,19 @@ each case sets only what it names.
 
 import dataclasses
 import os
-import struct
 
 import pytest
 
 import model_export
+import model_header
 import model_mesh
 import rig_glb
 import pin_golden
+import skinned_model
 import test_formats_v2 as tf
 import test_output_names_and_sidecars as ps
 import test_part1_model_header as pm
 import test_console_vertex_colour as tcc
-import test_skin_slots_and_material_pairing as tv
-from conftest import class_name_record
 from test_lash_restore import lash_model  # noqa: F401  (fixture)
 
 TABLE = pin_golden.Table("model_export_paths")
@@ -60,48 +59,26 @@ def _glb(kind):
     return dataclasses.replace(g, rig=_BrokenRig(kind))
 
 
-def _palm(mp, nv=9, idx=(0, 1, 2, 3, 4, 5)):
-    """A big-endian header listing three textures and no descriptor; the
-    single-buffer scan is fixed to one buffer of `nv` vertices and `idx`."""
-    hdr = ps._cls("ModelRes") + b"".join(
-        struct.pack(">I", len(p) + 1) + p + b"\0"
-        for p in (b"/art/t/bananatree.bmp", b"/art/t/banana_leaf_02.bmp", b"/art/t/leaf_03.bmp")
-    )
-    verts = [(float(i), 0.0, float(i % 3)) for i in range(nv)]
-    mp.setattr(model_mesh, "pick_vertex_buffer", lambda s: (0, 32, True, nv, list(idx)))
-    mp.setattr(
-        model_mesh, "decode_mesh_vertices", lambda s, off, n, stride, be, *a: (verts, None, None)
-    )
-    return hdr, b"\1" * 400
+def _skinned(order="<", **kw):
+    return skinned_model.build(order, JOINTS, **kw)
 
 
 def _planar(order):
-    """One skinned submesh flat in x: only the planar-decal scan finds it."""
-    nv, stride = 6, tv.STRIDE[order]
-    tris = [(i, i + 1, i + 2) for i in range(nv - 2)]
-    ib = len(tris) * 6
-    hdr = class_name_record(order) + tv.build_model_header(tv.synthetic_nodes(tv.MESH_NODES), order)
-    hdr += b"\xff" * 4 + struct.pack(order + "6I", 0, nv, 6, 0, ib, 1) + b"\xff" * 8
-    vb = bytearray()
-    for i in range(nv):
-        rec = bytearray(stride)
-        struct.pack_into(order + "3f", rec, 0, 0.0988, 0.43 + 0.01 * i, 0.02 * (i % 3) - 0.02)
-        vb += rec
-    return hdr, bytes(vb) + b"".join(struct.pack(order + "3H", *t) for t in tris)
+    """One skinned submesh flat in x, like the eye card of Large_Head_2."""
+    points = [(0.0988, 0.43 + 0.01 * i, 0.02 * (i % 3) - 0.02) for i in range(8)]
+    return _skinned(order, points=points)
 
 
-def _console_scan(mp, keep=None):
-    """The console model read by the descriptor scan ($WATCHMEN_CONSOLE_MODELS=scan),
-    the scan cut to its first `keep` descriptors."""
-    h, s = pm.build(">", "part2", console="x360")
-    if keep is not None:
-        full = model_mesh.find_descriptors(h, ">")
-        mp.setattr(model_mesh, "find_descriptors", lambda hd, o: full[:keep] if o == ">" else [])
-    return h, s
+def _longer(model):
+    return model[0], model[1] + b"\0"
 
 
-def _skinned(order="<", **kw):
-    return tv.skinned_model(order, JOINTS, **kw)
+def _degenerate():
+    """A model of one LOD-0 buffer with every index 0."""
+    h, s = _skinned()
+    M = model_header.parse_model_header(h, "<")
+    (b,) = model_header.model_stream_layout(M, s, "<")
+    return h, s[: b["ib"]] + bytes(b["index_bytes"]) + s[b["ib"] + b["index_bytes"] :]
 
 
 #: case -> (mp -> (header, stream)), decode_model keywords, environment
@@ -144,47 +121,25 @@ CASES = {
         {"glb": "on"},
         {"WATCHMEN_CONSOLE": "ps3"},
     ),
-    "scan_skinned_le_glb": (lambda mp: _skinned("<"), {"glb": "on"}, {}),
-    "scan_skinned_be_glb": (lambda mp: _skinned(">"), {"glb": "on"}, {}),
-    "scan_skinned_no_glb_option": (lambda mp: _skinned("<"), {}, {}),
-    "scan_material_records": (
+    "skinned_pc_glb": (lambda mp: _skinned("<"), {"glb": "on"}, {}),
+    "skinned_console_glb": (lambda mp: _skinned(">"), {"glb": "on"}, {"WATCHMEN_CONSOLE": "ps3"}),
+    "skinned_no_glb_option": (lambda mp: _skinned("<"), {}, {}),
+    "shared_material": (
         lambda mp: _skinned(nsub=2, materials=["coat_a", "coat_b"], piece_mats=[1, 1]),
         {"glb": "on"},
         {},
     ),
-    "scan_materials_by_position": (
-        lambda mp: _skinned(nsub=2, materials=["coat_a", "coat_b"]),
-        {"glb": "on"},
-        {},
-    ),
-    "scan_fewer_materials_than_submeshes": (
+    "fewer_materials_than_submeshes": (
         lambda mp: _skinned(nsub=3, materials=["coat_a", "coat_b"]),
         {},
         {},
     ),
-    "scan_more_materials_than_submeshes": (
-        lambda mp: _skinned(nsub=1, materials=["coat_a", "coat_b", "coat_c"]),
-        {"glb": "on"},
-        {},
-    ),
-    "scan_planar_le_glb": (lambda mp: _planar("<"), {"glb": "on"}, {}),
-    "scan_planar_be_glb": (lambda mp: _planar(">"), {"glb": "on"}, {}),
-    "scan_console_complete_glb": (
-        lambda mp: _console_scan(mp),
-        {"glb": "on"},
-        {"WATCHMEN_CONSOLE_MODELS": "scan"},
-    ),
-    "scan_console_missing_a_submesh_glb": (
-        lambda mp: _console_scan(mp, keep=1),
-        {"glb": "on"},
-        {"WATCHMEN_CONSOLE_MODELS": "scan"},
-    ),
-    "single_buffer_glb": (lambda mp: _palm(mp), {"glb": "on", "order": ">"}, {}),
+    "planar_pc_glb": (lambda mp: _planar("<"), {"glb": "on"}, {}),
+    "planar_console_glb": (lambda mp: _planar(">"), {"glb": "on"}, {"WATCHMEN_CONSOLE": "x360"}),
     "skip_empty_stream": (lambda mp: (ps._cls("ModelRes"), b""), {}, {}),
-    "skip_no_vertex_buffer": (lambda mp: (ps._cls("ModelRes"), b"\0" * 64), {"order": ">"}, {}),
-    "skip_few_vertices": (lambda mp: _palm(mp, nv=4), {"order": ">"}, {}),
-    "skip_no_triangles": (lambda mp: _palm(mp, idx=()), {"order": ">"}, {}),
-    "skip_degenerate_triangles": (lambda mp: _palm(mp, idx=(0, 0, 1, 2, 2, 2)), {"order": ">"}, {}),
+    "skip_header_not_read": (lambda mp: (ps._cls("ModelRes"), b"\0" * 64), {"order": ">"}, {}),
+    "skip_stream_not_tiled": (lambda mp: _longer(pm.build("<", "part2")), {}, {}),
+    "skip_degenerate_triangles": (lambda mp: _degenerate(), {}, {}),
 }
 
 

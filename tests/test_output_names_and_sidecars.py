@@ -6,8 +6,6 @@
                       bytes gets `<stem>~<block>.<ext>` and a log line
     model summary     a model that gives no output is named with the reason; the
                       summary counts written models, not block entries
-    materials         a scanned model whose header lists more textures than the scan
-                      found buffers says that no material was assigned
     skeleton scan     non-finite probe positions are skipped explicitly and reported
                       in one line (no numpy RuntimeWarning)
     jiggle cache      the solver's cache key is versioned and the loop flag is part
@@ -38,8 +36,6 @@ import extract_driver
 import extract_paths
 import model_export
 import model_header
-import model_mesh
-import obj_mtl
 import texture_carve
 
 import test_feature_seams as fs
@@ -308,37 +304,8 @@ def test_decode_model_says_why_nothing_was_written(tmp_path):
         model_export.decode_model(_cls("ModelRes"), b"\0" * 64, out, {}, lines.append, order=">")
         is False
     )
-    assert len(lines) == 1 and "not decoded: no vertex buffer found (0 descriptor(s)" in lines[0]
+    assert len(lines) == 1 and "not decoded: the header does not read as a ModelRes" in lines[0]
     assert not out.exists()
-
-
-def test_scanned_model_with_more_textures_than_buffers_logs_the_missing_material(
-    tmp_path, monkeypatch
-):
-    """Console Palm_Banana_01: the header lists three textures, the single-buffer scan
-    finds one buffer and there are no submesh records to pair them."""
-    hdr = _cls("ModelRes") + b"".join(
-        struct.pack(">I", len(p) + 1) + p + b"\0"
-        for p in (b"/art/t/bananatree.bmp", b"/art/t/banana_leaf_02.bmp", b"/art/t/leaf_03.bmp")
-    )
-    verts = [(float(i), 0.0, float(i % 3)) for i in range(9)]
-    monkeypatch.setattr(
-        model_mesh, "pick_vertex_buffer", lambda s: (0, 32, True, 9, [0, 1, 2, 3, 4, 5])
-    )
-    monkeypatch.setattr(
-        model_mesh, "decode_mesh_vertices", lambda s, off, nv, stride, be, *a: (verts, None, None)
-    )
-    written = {}
-    monkeypatch.setattr(obj_mtl, "write_obj_mtl", lambda *a: written.update(mats=a[7]))
-    lines = []
-    out = tmp_path / "Palm_Banana_01.model.obj"
-    assert model_export.decode_model(hdr, b"\1" * 400, out, {}, lines.append, order=">")
-    assert written["mats"] == ["submesh_0"]
-    note = [x for x in lines if "no material assigned" in x]
-    assert len(note) == 1 and "Palm_Banana_01.model.obj" in note[0]
-    assert "the header lists 3 textures (bananatree, banana_leaf_02, leaf_03)" in note[0]
-    assert "the single-buffer scan gave 1 submesh(es)" in note[0]
-    assert "+mtl" not in [x for x in lines if " submeshes" in x][0]
 
 
 # --------------------------------------------------------------- skeleton scan

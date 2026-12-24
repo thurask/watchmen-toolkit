@@ -42,8 +42,7 @@
    "  jiggle_d6: 2 clips [large]",
    "  note: TwilightLady/TwilightLady: no NORMAL / TANGENT / COLOR_0 on 4 of 4 mesh pieces (the header does not locate the buffer)",
    "  WARNING: TwilightLady/TwilightLady: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again",
-   "  kept 1 existing GLB(s) written with these options",
-   "  descriptor scan: find_descriptors 0 (0 to pair buffers the header lists, 0 as fallback), buffers found by scan 0, model_meta_scanned 0"
+   "  kept 1 existing GLB(s) written with these options"
   ],
   "trace": [
    [
@@ -4032,8 +4031,7 @@
    "  jiggle_d6: 2 clips [large]",
    "  note: TwilightLady/TwilightLady: no NORMAL / TANGENT / COLOR_0 on 4 of 4 mesh pieces (the header does not locate the buffer)",
    "  WARNING: TwilightLady/TwilightLady: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again",
-   "  kept 1 existing GLB(s) written with these options",
-   "  descriptor scan: find_descriptors 0 (0 to pair buffers the header lists, 0 as fallback), buffers found by scan 0, model_meta_scanned 0"
+   "  kept 1 existing GLB(s) written with these options"
   ],
   "trace": [
    [
@@ -7922,8 +7920,7 @@
    "  jiggle_d6: 2 clips [large]",
    "  note: TwilightLady/TwilightLady: no NORMAL / TANGENT / COLOR_0 on 4 of 4 mesh pieces (the header does not locate the buffer)",
    "  WARNING: TwilightLady/TwilightLady: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again",
-   "  kept 1 existing GLB(s) written with these options",
-   "  descriptor scan: find_descriptors 0 (0 to pair buffers the header lists, 0 as fallback), buffers found by scan 0, model_meta_scanned 0"
+   "  kept 1 existing GLB(s) written with these options"
   ],
   "trace": [
    [
@@ -11945,8 +11942,7 @@
    "  jiggle_d6: 2 clips [large]",
    "  note: TwilightLady/TwilightLady: no NORMAL / TANGENT / COLOR_0 on 4 of 4 mesh pieces (the header does not locate the buffer)",
    "  WARNING: TwilightLady/TwilightLady: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again",
-   "  kept 1 existing GLB(s) written with these options",
-   "  descriptor scan: find_descriptors 0 (0 to pair buffers the header lists, 0 as fallback), buffers found by scan 0, model_meta_scanned 0"
+   "  kept 1 existing GLB(s) written with these options"
   ],
   "trace": [
    [
@@ -15851,8 +15847,7 @@
    "  WARNING: jiggle: clip_bad not jiggled (ValueError: no jiggle here)",
    "  jiggle_d6: 2 clips [large]",
    "  note: Thug/Thug_A: no NORMAL / TANGENT / COLOR_0 on 3 of 3 mesh pieces (the header does not locate the buffer)",
-   "  WARNING: Thug/Thug_A: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again",
-   "  descriptor scan: find_descriptors 0 (0 to pair buffers the header lists, 0 as fallback), buffers found by scan 0, model_meta_scanned 0"
+   "  WARNING: Thug/Thug_A: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again"
   ],
   "trace": [
    [
@@ -16588,8 +16583,7 @@
    "  jiggle_d6: 2 clips [large]",
    "  note: TwilightLady/TwilightLady: no NORMAL / TANGENT / COLOR_0 on 4 of 4 mesh pieces (the header does not locate the buffer)",
    "  WARNING: TwilightLady/TwilightLady: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again",
-   "  kept 1 existing GLB(s) written with these options",
-   "  descriptor scan: find_descriptors 0 (0 to pair buffers the header lists, 0 as fallback), buffers found by scan 0, model_meta_scanned 0"
+   "  kept 1 existing GLB(s) written with these options"
   ],
   "trace": [
    [
@@ -20001,8 +19995,7 @@
    "  jiggle_d6: 2 clips [large]",
    "  note: TwilightLady/TwilightLady: no NORMAL / TANGENT / COLOR_0 on 4 of 4 mesh pieces (the header does not locate the buffer)",
    "  WARNING: TwilightLady/TwilightLady: 1 clip(s) without jiggle; the GLB is not recorded as current, a rerun writes it again",
-   "  kept 1 existing GLB(s) written with these options",
-   "  descriptor scan: find_descriptors 0 (0 to pair buffers the header lists, 0 as fallback), buffers found by scan 0, model_meta_scanned 0"
+   "  kept 1 existing GLB(s) written with these options"
   ],
   "trace": [
    [
