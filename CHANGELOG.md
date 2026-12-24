@@ -29,6 +29,13 @@ unchanged.
 - The jiggle helpers of two test files are one module (`tests/jiggle_rig.py`), `notes` is in
   `conftest.py`. Three tests that read source text run the code instead. The pinned `extract`
   cases no longer depend on the test before them: three recorded logs held its skeleton-scan line.
+- **Three large functions are split by what their parts do**: `characters_export.face_attach`,
+  `characters_export.discover` and `level_meta._section_graph`. `face_attach` no longer parses the
+  head model's nodes beside its bind file; nothing used the result.
+- What those three and `level_meta._label` return is recorded on made-up input that reaches every
+  branch (`test_face_attach_paths`, `test_discover_paths`, `test_level_label_paths`,
+  `test_level_graph_paths`; the level tests share `tests/level_tree.py`). `_label` stays one
+  function: it is a flat table from class to text.
 - Docs: `NAV_DATA.md` "Heights" no longer explains the 1.025 m offset of the navigation data with
   a controller capsule that no shipped character uses; the explanation is open.
   `re/jiggle.md` names the operation order of the cone-limit row in PhysXCore 2.8.1.58.

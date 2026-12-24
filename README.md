@@ -1542,7 +1542,7 @@ What the test files pin:
   MTL's plain `Ns` against Blender's rule, the light-layer opacity of the
   sky pass alone and the one first-sheet reader.
 
-A checkout on its own reports 2,628 passed, 2 skipped, 2 deselected (2,630
+A checkout on its own reports 2,643 passed, 2 skipped, 2 deselected (2,645
 tests and the two opt-in validator tests; measured on Python 3.13.18 with the
 `regdump` extra installed, without which one more test of `test_names` is
 skipped for want of `capstone`); the comparison with the reference jiggle
