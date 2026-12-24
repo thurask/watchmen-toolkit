@@ -1214,17 +1214,20 @@ def run_characters(exout, outdir, naz, jiggle_model=None):
 def write_sound_meta(extract_out, outdir):
     """OUT_DIR/sound_meta.json next to the anim_meta.json that `characters`
     writes (a sidecar: sounds are not per clip, and the table would grow
-    anim_meta.json by half).  Kept when it is already there in this format; a
+    anim_meta.json by half).  Kept when it is already there in this format and not
+    older than anim_meta.json, whose main clips it copies; a
     failure is reported, not fatal -- the glbs do not depend on it."""
     path = os.path.join(outdir, "sound_meta.json")
+    am = os.path.join(outdir, "anim_meta.json")
     try:
         import sound_meta
 
-        if os.path.exists(path):
+        if os.path.exists(path) and not (
+            os.path.exists(am) and os.path.getmtime(am) > os.path.getmtime(path)
+        ):
             with open(path, encoding="utf-8") as fh:
                 if json.load(fh).get("format") == sound_meta.FORMAT:
                     return path
-        am = os.path.join(outdir, "anim_meta.json")
         meta = sound_meta.build(extract_out, anim=am if os.path.exists(am) else None)
         if not meta["definitions"]:
             return None  # an extract without sound fragments
