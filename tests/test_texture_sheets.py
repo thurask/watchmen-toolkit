@@ -211,7 +211,7 @@ def test_blend_states_of_every_type():
     assert (sky["src"], sky["dst"], sky["op"], sky["pass"]) == ("one", "one", "add", "sky")
     assert texture_sheet.sheet_blend(dict(renderType=7, blendType=2))["op"] == "subtract"
     # "Standard with blending", SkyBox and Sprite blend; Standard / FallOff only
-    # with an opacity below 0.99 (tests/test_p1_materials.py)
+    # with an opacity below 0.99 (tests/test_alpha_and_grade_rules.py)
     assert texture_sheet.sheet_blend(dict(renderType=0, blendType=1)) is None
     assert texture_sheet.sheet_blend(dict(renderType=10, blendType=2)) is None
     assert texture_sheet.sheet_blend({}) is None and texture_sheet.sheet_blend(None) is None

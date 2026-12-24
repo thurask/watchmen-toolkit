@@ -20,7 +20,7 @@ import extract_driver
 import kapow_block
 import model_export
 
-import test_p2_part1 as tp1
+import test_part1_streams_and_records as tp1
 from conftest import class_name_record
 
 

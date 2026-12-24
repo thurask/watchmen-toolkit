@@ -92,5 +92,5 @@ empty in almost every node: 29 surfaces in 19 of the 738 distinct PC Part 2 mode
 2. `wlib/jiggle_d6.py: joint_frames` is kept only as the legacy input of `mode='aniso'` (with its `jointframes_v2_*` cache); it is not
    needed by `mode='engine'`.
 3. Docs use "node collision volumes", not "EmbeddedJointNode joint records"; types 4/5 are closed.
-4. `test_v120_regressions.py` case 9 builds its synthetic region in the engine layout
+4. `test_skin_slots_and_material_pairing.py` case 9 builds its synthetic region in the engine layout
    (`[type][base=0][type data][pos x3][quat x4][blobLen][blob] [n1=0][n2=0]`).

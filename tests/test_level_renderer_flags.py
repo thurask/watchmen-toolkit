@@ -7,13 +7,13 @@ cube a placement gets from them, culling boxes.
 * models[].opacity / cast_shadow are the node flags of the renderer;
 * `culling` lists the CullingBox nodes with their box (0x7111b9).
 
-Synthetic fragments only (the builders of test_p1_level)."""
+Synthetic fragments only (the builders of test_level_models_and_path_objects)."""
 
 import pytest
 
 import level_meta as lm
 
-import test_p1_level as tl
+import test_level_models_and_path_objects as tl
 from conftest import write_bytes
 
 ID = tl.ID

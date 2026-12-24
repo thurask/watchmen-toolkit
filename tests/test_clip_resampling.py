@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 import bake_v4
-import test_p6_anim as tpa
-import test_s5_code_findings as ts5
+import test_bake_pose_and_clip_rules as tpa
+import test_engine_rules as ts5
 from conftest import rotation_angle_deg
 
 ID = (0.0, 0.0, 0.0, 1.0)

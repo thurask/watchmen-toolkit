@@ -8,8 +8,8 @@ every kind of asset the extractor decodes.
 
 The archive is read one block at a time (1.5.0), --quiet leaves stdout empty
 and every output kind is checked against what was put in.  Builders are those
-of test_p1_formats, test_p2_part1, test_formats_v2, test_v120_regressions,
-test_p2_console_chars, test_p3_part1_model, test_audio_v2, test_v150_audio and
+of test_parser_fields, test_part1_streams_and_records, test_formats_v2, test_skin_slots_and_material_pairing,
+test_console_characters, test_part1_model_header, test_audio_v2, test_adpcm_and_ogg and
 test_fullextract.
 """
 
@@ -28,11 +28,11 @@ import naz_archive
 import test_audio_v2 as ta
 import test_formats_v2 as tf
 import test_fullextract as tfe
-import test_p1_formats as tp1
-import test_p2_part1 as tpp
-import test_p3_part1_model as tm
-import test_v120_regressions as tv
-import test_v150_audio as tva
+import test_parser_fields as tp1
+import test_part1_streams_and_records as tpp
+import test_part1_model_header as tm
+import test_skin_slots_and_material_pairing as tv
+import test_adpcm_and_ogg as tva
 from conftest import build_clip_header, class_name_record, parse_glb
 
 RED, GREEN, BLUE = 0xF800, 0x07E0, 0x001F
@@ -177,7 +177,7 @@ def test_extract_every_asset_kind(tmp_path, capsys):
 
 def test_extract_reads_the_synthetic_archive_one_block_at_a_time(tmp_path, monkeypatch):
     """The streaming path: no archive entry is kept once its block is done."""
-    from test_v150_streaming import _Tracked
+    from test_block_streaming import _Tracked
 
     naz, _pcm, _packets = _archive(tmp_path)
     real_read = naz_archive.naz_read

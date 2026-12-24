@@ -324,7 +324,7 @@ def test_rsx_unswizzle_leaves_what_it_cannot_untile():
 
 
 def test_ps3_l8_layer_is_unswizzled(tmp_path):
-    from test_p2_x360_textures import _desc, _header, _ps3_seg
+    from test_console_textures import _desc, _header, _ps3_seg
 
     w, h = 16, 8
     linear = bytes((y * 16 + x) & 255 for y in range(h) for x in range(w))
@@ -339,7 +339,7 @@ def test_ps3_l8_layer_is_unswizzled(tmp_path):
 
 
 def test_x360_dxt1_layer_with_known_pixels(tmp_path):
-    from test_p2_x360_textures import _desc, _dxt1, _header, _rgb, _x360_tile
+    from test_console_textures import _desc, _dxt1, _header, _rgb, _x360_tile
 
     cols = [0xF800, 0x07E0, 0x001F, 0xFFFF] * 16  # 8 x 8 blocks of four colours
     lin = _dxt1(cols, 8, 8)

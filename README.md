@@ -1431,20 +1431,20 @@ change a decoder, this is what tells you whether you changed its output.
 
 What the test files pin:
 
-- `tests/test_v120_regressions.py`: the byte-order plumbing, the
+- `tests/test_skin_slots_and_material_pairing.py`: the byte-order plumbing, the
   skinning-slot fallback, the material pairing and the CLI/import contracts.
 - `test_anim_meta`, `test_names`, `test_formats_v2`, `test_phys_v2`,
-  `test_interp_v2`, `test_anim_meta_v2`, `test_followup`: the animation
+  `test_interp_v2`, `test_anim_meta_v2`, `test_state_machine_rules`: the animation
   metadata, names, formats, physics and interpolation rules, on synthetic
   fixtures. `test_slot_clip_and_pair_height`: the clip a slot plays against
   its caption, and the height of a pair's partner.
 - `test_jiggle_solver`, `test_jiggle_default`, `test_vcolor`,
   `test_face_rule`, `test_texture_lookup`, `test_texture_sheets`,
   `test_parts_and_face2`, `test_outfits_integration`, `test_materials_v2`,
-  `test_ragdoll_rig`, `test_audio_v2`, `test_wave2_integration`,
+  `test_ragdoll_rig`, `test_audio_v2`, `test_cached_table_face_format`,
   `test_combat_meta`, `test_fx_meta`, `test_level_meta`, `test_text_assets`,
   `test_particle_asset`, `test_particlemeta`, `test_nav_data`,
-  `test_feature_seams`, `test_realdata_r5`, `test_fullextract`,
+  `test_feature_seams`, `test_twilight_lady_weapon`, `test_fullextract`,
   `test_frame`: the jiggle models, vertex colours, face rule, texture
   lookup and sheets, outfits, materials, ragdoll, audio, combat / fx /
   level / text / particle / navigation tables, the full extract and the
@@ -1453,27 +1453,45 @@ What the test files pin:
   `test_jiggle_solver` needs a 1.3.0 tree (`$WATCHMEN_TK130`, or `../tk130`
   next to the checkout), one in `test_jiggle_default` a development
   snapshot that was never released (`$WATCHMEN_TK140`, `../tk140`).
-- The six `test_p1_*` files: the engine rules. The eight `test_p2_*` files:
-  Parts 1 and 2 on all platforms. The four `test_p3_*` files: the raw
-  formats, the Part 1 header and the console models, whose big-endian and
-  older-layout fixtures are built in the tests. The two `test_p3t_*` files:
-  the script database and the builtins table. The two `test_p4_*` files:
-  the terrain placement and the `scriptdb` command. `test_p5_console_colour`:
-  the console vertex colours. The fifteen `test_p6_*` files: the sweep of
-  the open points, `test_p6_docs` of the documentation audit among them.
+- The engine rules: `test_blend_idle_and_pair_rules`,
+  `test_combat_damage_rules`, `test_parser_fields`,
+  `test_table_revision_and_spellings`, `test_level_models_and_path_objects`,
+  `test_alpha_and_grade_rules`.
+- Parts 1 and 2 on all platforms: `test_console_sound_headers`,
+  `test_console_characters`, `test_console_textures`,
+  `test_console_vertex_colour`, `test_fragment_json`,
+  `test_part1_streams_and_records`, `test_part1_model_header`,
+  `test_byte_order_and_record_layouts`, `test_output_names_and_sidecars`,
+  `test_table_and_memo_reuse`. The big-endian and older-layout fixtures are
+  built in the tests.
+- `test_raw_formats`: fonts, scenes, terrain and detail meshes;
+  `test_not_decoded_reporting` and `test_not_decoded_marker`: nothing left
+  undecoded stays silent; `test_script_database`, `test_scriptdb_command`
+  and `test_builtins_table`: the script database, its command and the builtins
+  table; `test_level_terrain`: the terrain placement.
+- Points settled by reading the executable: `test_bake_pose_and_clip_rules`,
+  `test_speak_and_music_rules`, `test_combat_ranges_and_ai`,
+  `test_format_facts`, `test_cameras_and_char_command`,
+  `test_level_ai_and_sight`, `test_level_renderer_flags`,
+  `test_sheet_opacity_and_glow`, `test_multi_part_models`,
+  `test_name_tables`, `test_nav_flags_and_links`,
+  `test_physics_materials_and_cloth`, `test_text_routes_and_lengths`,
+  `test_texture_layer_slots`. `test_doc_statements`: the statements of the
+  docs that live in code.
 - `test_rig_hierarchy`: the hierarchical skeleton, the full-size textures of
   `extract --glb` and the DXT / BC4 / BC5 pixel decoders.
-- `test_v150_hardening`: the loading of `.npz` files without pickle, the
+- `test_untrusted_input`: the loading of `.npz` files without pickle, the
   plain-data pickle tables, the CSV cells and the output path names;
-  `test_v150_cli`: the option table, the help of every command, the exit
+  `test_command_line`: the option table, the help of every command, the exit
   codes, `WATCHMEN_DEBUG`, the default archive and the version;
-  `test_v150_coverage`: the character export's orchestration, face attach
+  `test_character_export_and_carves`: the character export's orchestration, face attach
   and synthetic hair, the RSX unswizzle, the legacy and console texture
-  carves; `test_v150_e2e` runs `extract --glb --quiet` on a synthetic
-  archive with every kind of asset; `test_v150_face_ride`: the face rig
+  carves; `test_extract_end_to_end` runs `extract --glb --quiet` on a synthetic
+  archive with every kind of asset; `test_face_ride`: the face rig
   riding the skeleton (on keys and between them, against the world-driven
-  flat layout) and the joint names that would clash with its nodes. Six
-  more `test_v150_*` files: the character mesh loader (the header path,
+  flat layout) and the joint names that would clash with its nodes.
+  `test_mesh_loader`, `test_block_streaming`, `test_clip_resampling`,
+  `test_json_floats`, `test_adpcm_and_ogg`, `test_header_scans`: the character mesh loader (the header path,
   strips, the scan fallback and its log line, the palette and skin rules,
   the half floats on all 65,536 codes, the numpy vertex decoder against the
   per-vertex loop), the block-at-a-time extract and archive walks, the
@@ -1484,21 +1502,25 @@ What the test files pin:
   against frozen copies of their earlier code. `test_shared_lookups`: the asset
   lookup without regard to letter case that four modules share, and the one
   material builder of the body, attachment and face primitives.
-- `test_p8_canonical_names`: the naming (`--names`). The ten `test_s2_*`
-  files: the restored eyelash UVs, the movie strings, a light layer's
-  opacity in the sky pass, the platform-independent jiggle bake and tables,
-  the unbound path objects and the closed file handles.
-  `test_s4_review_fixes`: the name scan of a clip, the bake and GLB rules of
+- `test_canonical_names`: the naming (`--names`); `test_loose_file_names`: the
+  movie strings. `test_lash_restore`: the restored eyelash UVs;
+  `test_sky_glow_opacity`: a light layer's opacity in the sky pass;
+  `test_jiggle_determinism` and `test_mean_fsum`: the platform-independent
+  jiggle bake and tables; `test_path_objects_unbound`,
+  `test_sound_event_lists`, `test_fragment_scan`, `test_tree_glob` and
+  `test_file_handles`: the unbound path objects, the sound-event lists, the
+  linear fragment scan, the single tree walk and the closed file handles.
+  `test_stale_bakes_and_stored_names`: the name scan of a clip, the bake and GLB rules of
   a resumed export, the clip families of `char`, the stored transform and
   the host-offset mark of a level record, the button names of a save file
-  and the movie strings of `text_meta.json`. `test_s5_code_findings` and
+  and the movie strings of `text_meta.json`. `test_engine_rules` and
   `test_text_layout`: the rules read from the executable (the animation
   type rule, waypoint links, PVS-root visibility, triangle strips, the
   TextBox line breaker, the cube map per culling area and the others listed
-  in the changelog). `test_s6_findings`: the layer fields of a state, the
+  in the changelog). `test_state_layers_and_field_names`: the layer fields of a state, the
   partner's waypoint constants, the Underboss movement rules and the field
   names of the terrain, font, pivot-book and model headers.
-  `test_s8_review_fixes`: the clip timing (no walk / run multiplier), the
+  `test_clip_rate_and_exit_codes`: the clip timing (no walk / run multiplier), the
   options record of a resumed export, the bake identity, the exit codes of
   `extract` / `all`, the error on a folder that is not an extract output
   and the GLB name in the `wrote` line.
@@ -1512,10 +1534,11 @@ What the test files pin:
   after a failed read or write, a block directory cut at every byte, archive
   entries cut short. `test_vgmstream_output`: which file a console sound is
   said to be in, with a stand-in decoder that fails in seven ways.
-- The four `test_v150_modern_*` files: the length checks of paired lists,
+- `test_error_notes_extractor`, `test_error_notes_tables`,
+  `test_error_notes_characters`, `test_error_notes_parsers`: the length checks of paired lists,
   the notes an error carries (where it was reading), the values of the code
   written for Python 3.13, the version check of `watchmen.py` and the
-  Python 3.10 syntax of the Blender scripts. `test_v150_mtl_glow`: the
+  Python 3.10 syntax of the Blender scripts. `test_mtl_ns_and_first_sheet`: the
   MTL's plain `Ns` against Blender's rule, the light-layer opacity of the
   sky pass alone and the one first-sheet reader.
 
@@ -1712,7 +1735,7 @@ the default, and `pinned` take the spring and damping from the game files.
   "Jiggle bones"); `anim_meta.json` and `sound_meta.json` built on Linux are
   byte-identical with the Windows ones (PC Part 2, PS3 Part 1; PC Part 2,
   PC Part 1, Xbox 360 Part 2).
-- The test suite without `test_s8_review_fixes.py` ran on Windows-native
+- The test suite without `test_clip_rate_and_exit_codes.py` ran on Windows-native
   Python (Python 3.13.13, numpy 2.4.6) in both frames (measured); the
   full test suite has not run on Windows.
 - The commands the export batch does not call ran once each on Windows

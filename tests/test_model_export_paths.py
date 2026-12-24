@@ -22,12 +22,12 @@ import model_mesh
 import rig_glb
 import pin_golden
 import test_formats_v2 as tf
-import test_p2_small as ps
-import test_p3_part1_model as pm
-import test_p5_console_colour as tcc
-import test_v120_regressions as tv
+import test_output_names_and_sidecars as ps
+import test_part1_model_header as pm
+import test_console_vertex_colour as tcc
+import test_skin_slots_and_material_pairing as tv
 from conftest import class_name_record
-from test_s2_lash import lash_model  # noqa: F401  (fixture)
+from test_lash_restore import lash_model  # noqa: F401  (fixture)
 
 TABLE = pin_golden.Table("model_export_paths")
 JOINTS = [(i % 5, 0, 0, 0) for i in range(8)]

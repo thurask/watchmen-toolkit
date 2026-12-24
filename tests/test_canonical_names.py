@@ -34,7 +34,7 @@ import texture_carve
 import texture_sheet
 
 import test_formats_v2 as tf
-import test_p2_small as ps
+import test_output_names_and_sidecars as ps
 import test_particlemeta as tp
 
 GARBAGE = "/art/props/common/garbage/textures/%s"

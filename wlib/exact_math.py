@@ -239,7 +239,7 @@ def nearest_rotation(m):
     The polar factor keeps the sign of the determinant: for a matrix with det(m) < 0
     the result is a reflection (det -1), not a rotation -- nothing is flipped to make
     it one.  The callers feed near-rotations (a rotation plus rounding), whose polar
-    factor is the nearest rotation; tests/test_v150_hardening.py pins both cases."""
+    factor is the nearest rotation; tests/test_untrusted_input.py pins both cases."""
     x = tuple(tuple(float(v) for v in row) for row in m)
     for _ in range(POLAR_MAX_ITERATIONS):
         c = _cofactors(x)

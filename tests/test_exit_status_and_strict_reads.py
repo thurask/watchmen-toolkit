@@ -26,12 +26,12 @@ import text_assets
 import watchmen
 
 import test_formats_v2 as tf
-import test_p1_formats as tp1
-import test_p2_part1 as tpp
-import test_p3_part1_model as tm
-import test_p3t_script_database as tsd
+import test_parser_fields as tp1
+import test_part1_streams_and_records as tpp
+import test_part1_model_header as tm
+import test_script_database as tsd
 import test_text_assets as tt
-import test_v150_e2e as e2e
+import test_extract_end_to_end as e2e
 
 PC_STANDALONE = (0xEFD1E8BB).to_bytes(4, "little") + (1).to_bytes(4, "little")
 GARBAGE = b"\xff\xfe\xfd\xfc not deflate"

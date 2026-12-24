@@ -4,7 +4,7 @@ from the source path.
 Xbox 360 stores the colour of vertex formats 5 / 6 as a D3DCOLOR dword (bytes
 A,R,G,B), PS3 as four unsigned bytes R,G,B,A.  A Part 2 model does not name its
 console, so the extract passes it on from the block path (derived_x360 /
-derived_ps3).  All fixtures are synthetic (test_p3_part1_model.build).
+derived_ps3).  All fixtures are synthetic (test_part1_model_header.build).
 """
 
 import json
@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 
 import characters_export as ce
-import test_p2_small as ps
-import test_p3_part1_model as pm
+import test_output_names_and_sidecars as ps
+import test_part1_model_header as pm
 import variant_glb as vg
 import extract_driver
 import model_export

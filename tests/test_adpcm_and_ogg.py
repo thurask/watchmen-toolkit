@@ -214,7 +214,7 @@ def test_the_setup_checks_survive_python_O():
     """Under -O an assert vanishes: the checks are explicit raises."""
     code = (
         "import sys; sys.path[:0] = [%r, %r]\n"
-        "import audio_decode, test_v150_audio as t\n"
+        "import audio_decode, test_adpcm_and_ogg as t\n"
         "assert False, 'asserts are on'\n"
     ) % (os.path.dirname(audio_decode.__file__), os.path.dirname(__file__))
     code = code.replace("assert False, 'asserts are on'\n", "") + (

@@ -28,8 +28,8 @@ from conftest import write_bytes
 import test_exit_status_and_strict_reads as xs
 import test_formats_v2 as tf
 import test_nav_data as tn
-import test_p1_formats as tp1
-import test_v150_e2e as e2e
+import test_parser_fields as tp1
+import test_extract_end_to_end as e2e
 
 
 # ------------------------------------------------- one output path per asset (T05)

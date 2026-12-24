@@ -11,7 +11,7 @@ import time
 import material_refs
 import texture_sheet
 import test_texture_sheets as tts
-import test_v120_regressions as tv
+import test_skin_slots_and_material_pairing as tv
 
 
 # ---------------------------------------------------------------------------

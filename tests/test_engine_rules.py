@@ -27,7 +27,7 @@ import level_meta as lm
 import ragdoll_rig as rr
 import sound_meta as sm
 import test_level_meta as tl
-import test_p4_level_terrain as tt
+import test_level_terrain as tt
 import kapow_block
 import model_export
 import model_header
@@ -199,7 +199,7 @@ def _twist_bind(tmp_path):
 
 
 def test_a_track_binds_to_the_bone_of_the_same_name_only(tmp_path):
-    import test_p6_anim as tpa
+    import test_bake_pose_and_clip_rules as tpa
 
     bind = _twist_bind(tmp_path)
     h = np.radians(40.0) / 2
@@ -217,7 +217,7 @@ def test_a_track_binds_to_the_bone_of_the_same_name_only(tmp_path):
 
 
 def test_the_twist_pass_runs_by_default_in_the_engine_gauge_only(tmp_path):
-    import test_p6_anim as tpa
+    import test_bake_pose_and_clip_rules as tpa
 
     bind = _twist_bind(tmp_path)
     h = np.radians(30.0) / 2
@@ -248,7 +248,7 @@ def test_the_character_export_binds_tracks_by_exact_name_in_both_parts(tmp_path)
     (d / "Biker.fragment").write_bytes(b"")
     assert ce._is_part1(str(tmp_path))
     assert ce.track_names_for(str(tmp_path)) == "exact"  # Part 1: the same engine lookup
-    # bake_cache and the two face bakers: test_p6_anim (the bakes' keyword arguments)
+    # bake_cache and the two face bakers: test_bake_pose_and_clip_rules (the bakes' keyword arguments)
 
 
 def test_the_character_libraries_bake_with_the_track_lookup_of_the_set(tmp_path, monkeypatch):
@@ -313,7 +313,7 @@ def _fake_archive(monkeypatch, tmp_path, blocks):
 
 
 def test_a_bake_outside_the_export_uses_the_exact_lookup_in_either_part(tmp_path, monkeypatch):
-    import test_p6_anim as tpa
+    import test_bake_pose_and_clip_rules as tpa
     import watchmenlib as wl
 
     bind = _twist_bind(tmp_path)

@@ -19,7 +19,7 @@ import kapow_props as kp
 import kapow_block
 import sound_header
 import test_formats_v2 as tf
-import test_p2_audio as ta
+import test_console_sound_headers as ta
 from conftest import frag_node, fragment_bytes, u32s
 
 WLIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wlib")

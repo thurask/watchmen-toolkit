@@ -13,7 +13,7 @@ import pytest
 
 import audio_decode
 import test_audio_v2 as au
-import test_p2_audio as p2
+import test_console_sound_headers as p2
 
 DECODER = r"""
 import os, struct, sys, time, wave

@@ -12,7 +12,7 @@ second block repeats it under another letter case, a texture whose second copy
 has other bytes, a texture with no stream, a model with an empty stream, PCM
 and MS-ADPCM sounds, a fragment, a clip, a kind nothing decodes, the misc JSON
 kinds (font, scene, terrain, terrain colouring, detail mesh, a broken font),
-a standalone model and texture.  Builders are those of test_v150_e2e and the
+a standalone model and texture.  Builders are those of test_extract_end_to_end and the
 modules it names; no game file is read.
 """
 
@@ -28,13 +28,13 @@ import skeleton_records
 import test_audio_v2 as ta
 import test_formats_v2 as tf
 import test_fullextract as tfe
-import test_p1_formats as tp1
-import test_p2_part1 as tpp
-import test_p3_part1_model as tm
-import test_p3_raw_formats as pr
-import test_v120_regressions as tv
-import test_v150_audio as tva
-import test_v150_e2e as e2e
+import test_parser_fields as tp1
+import test_part1_streams_and_records as tpp
+import test_part1_model_header as tm
+import test_raw_formats as pr
+import test_skin_slots_and_material_pairing as tv
+import test_adpcm_and_ogg as tva
+import test_extract_end_to_end as e2e
 from conftest import build_clip_header, class_name_record
 
 TABLE = pin_golden.Table("extract_run_paths")

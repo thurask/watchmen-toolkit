@@ -10,7 +10,7 @@
 * standalone `_h_z` preamble; two standalone pairs with one base name no longer
   overwrite each other.
 
-Synthetic fixtures only (the builders of test_p3_part1_model / test_formats_v2)."""
+Synthetic fixtures only (the builders of test_part1_model_header / test_formats_v2)."""
 
 import json
 import math
@@ -28,8 +28,8 @@ import model_mesh
 import obj_mtl
 from conftest import parse_glb
 
-import test_p1_formats as tp1
-import test_p3_part1_model as tm
+import test_parser_fields as tp1
+import test_part1_model_header as tm
 
 S = math.sqrt(0.5)
 #: the Pelvis node of tm.build(): pos (0, 1, 0), identity rotation

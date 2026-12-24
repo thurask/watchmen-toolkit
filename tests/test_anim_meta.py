@@ -287,7 +287,7 @@ def test_placement_offset_is_in_the_master_nodes_frame():
     The sense is the engine's (a vector turns as conj(q) v q): a root quaternion
     with yaw_start_deg = +90 takes +Z to -X, as the GLB's GamePivot node does
     with its `interact` child.  This test pinned +X until the 1.4.0 review
-    measured the sense on real clips; tests/test_review_r6.py derives it from
+    measured the sense on real clips; tests/test_frame_yaw_and_normals.py derives it from
     a quaternion."""
     pl = am.placement(_facts((0, 1, 0), (0, 0, 2.0), yaw=90.0), _facts((0, 1, -2.0)))
     assert pl["partner_offset_xz"] == [pytest.approx(-2.0), pytest.approx(0.0, abs=1e-6)]

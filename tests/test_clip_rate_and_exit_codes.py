@@ -36,7 +36,7 @@ import jiggle_d6
 import variant_glb as vg
 
 from conftest import build_clip_header, run_frame_glb
-from test_p6_anim import I4, _clip
+from test_bake_pose_and_clip_rules import I4, _clip
 
 ROOT = Path(__file__).resolve().parent.parent
 

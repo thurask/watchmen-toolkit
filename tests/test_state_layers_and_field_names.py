@@ -147,7 +147,7 @@ def test_exploration_camera_collision_is_exported_as_read():
 
 # ------------------------------------------------------------------ format field names
 def test_terrain_names_follow_the_loader_and_the_old_keys_still_build():
-    import test_p3_raw_formats as t3
+    import test_raw_formats as t3
 
     old = t3._terrain_doc("<")  # offset-style keys only, as a JSON written before the names
     data = ta.build(old)
@@ -182,7 +182,7 @@ def test_terrain_names_follow_the_loader_and_the_old_keys_still_build():
 
 
 def test_coloring_names_are_the_registered_properties():
-    import test_p3_raw_formats as t3
+    import test_raw_formats as t3
 
     data = t3._coloring("<")
     doc = ta.coloring_parse(data)
@@ -207,7 +207,7 @@ def test_coloring_names_are_the_registered_properties():
 
 
 def test_detail_mesh_lists_are_named_and_the_primitive_type_builds():
-    import test_p3_raw_formats as t3
+    import test_raw_formats as t3
 
     doc = kj.to_json("a.detailmesh", t3._detail("<"), order="<", stream=t3._detail_stream("<"))
     assert doc["stream"]["list_names"] == ta.DETAIL_LIST_NAMES
@@ -224,7 +224,7 @@ def test_detail_mesh_lists_are_named_and_the_primitive_type_builds():
 
 
 def test_font_names_and_aliases():
-    import test_p3_raw_formats as t3
+    import test_raw_formats as t3
 
     old = t3._font_doc("<")  # offset-style keys only
     old.update(b04=4, b38=1, b3c=2, v28=[0.5, 1.5], v30=[2.0, 3.0], f24=7.0)
@@ -248,7 +248,7 @@ def test_font_names_and_aliases():
 
 @pytest.mark.parametrize("bo", ["<", ">"])
 def test_pivot_book_header_is_the_book_id_and_the_sheet_count(bo):
-    import test_p2_part1 as p1
+    import test_part1_streams_and_records as p1
 
     for typed in (True, False):
         raw = p1._pivot_book(bo, typed)
@@ -270,7 +270,7 @@ def test_pivot_book_header_is_the_book_id_and_the_sheet_count(bo):
 
 
 def test_model_header_names_the_bone_count_the_hidden_flag_and_the_cloth_link():
-    import test_p3_part1_model as tm
+    import test_part1_model_header as tm
 
     h, _s = tm.build("<", "part2")
     M = model_header.parse_model_header(h)

@@ -4,14 +4,14 @@ routes / unreferenced   which reference properties reach a subtitled sound's Sou
 languages_missing       a subtitle row that not every language table has
 audio_start_delay_s     the definition's start delay delays the audio only (0x44a5fd)
 movie length            .bik header: frames x divisor / rate
-Synthetic fixtures only (the builders of test_text_assets / test_p1_formats)."""
+Synthetic fixtures only (the builders of test_text_assets / test_parser_fields)."""
 
 import os
 import struct
 
 import text_assets as ta
 import test_audio_v2 as au
-import test_p1_formats as tp
+import test_parser_fields as tp
 import test_text_assets as tt
 
 text_extract = tt.text_extract  # the fixtures of those modules, used below

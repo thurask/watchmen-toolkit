@@ -22,8 +22,8 @@ the numpy vertex decoder.
     decode_mesh_vertices  the numpy version equals the per-vertex struct loop
                   bit for bit (PC and console layouts, random streams)
 
-Synthetic fixtures only (the builders of test_p3_part1_model,
-test_v120_regressions and test_p2_console_chars)."""
+Synthetic fixtures only (the builders of test_part1_model_header,
+test_skin_slots_and_material_pairing and test_console_characters)."""
 
 import math
 import struct
@@ -41,9 +41,9 @@ import model_header
 import model_mesh
 import naz_archive
 
-import test_p2_console_chars as tc
-import test_p3_part1_model as tm
-import test_v120_regressions as tv
+import test_console_characters as tc
+import test_part1_model_header as tm
+import test_skin_slots_and_material_pairing as tv
 
 #: the geometry descriptor of each of tm.build()'s three render buffers
 #: (Body lod 0, BodyLow lod 1, Spine): [8][4 vertices][format 5][8][12][list]

@@ -30,9 +30,9 @@ import nav_data as nd
 import text_assets as ta
 import variant_glb as vg
 
-import test_p1_formats as tf
-import test_p1_level as tl
-import test_p6_anim as tp
+import test_parser_fields as tf
+import test_level_models_and_path_objects as tl
+import test_bake_pose_and_clip_rules as tp
 from conftest import model_named, run_frame_glb, write_bytes
 
 bind = tp.bind  # the fixtures of those modules, used below

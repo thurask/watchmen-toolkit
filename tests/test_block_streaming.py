@@ -1,7 +1,7 @@
 """1.5.0: `extract` and the block walks read the archive one block at a time,
 zlib blobs have an inflate ceiling, and --quiet keeps the warning lines.
 
-Synthetic archives only (test_p1_formats._naz, test_p2_part1._prison)."""
+Synthetic archives only (test_parser_fields._naz, test_part1_streams_and_records._prison)."""
 
 import os
 import struct
@@ -17,8 +17,8 @@ import kapow_block
 import naz_archive
 import texture_sheet
 import watchmenlib as wl
-import test_p1_formats as tp1
-import test_p2_part1 as tpp
+import test_parser_fields as tp1
+import test_part1_streams_and_records as tpp
 
 
 def _prison_naz(tmp_path):

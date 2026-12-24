@@ -65,8 +65,8 @@ def _write_all(tmp_path, monkeypatch, rig):
 
     import test_face_rule as tfr
     import test_nav_data as tn
-    import test_p3_raw_formats as trf
-    import test_v150_e2e as te
+    import test_raw_formats as trf
+    import test_extract_end_to_end as te
 
     out = tmp_path / "glb"
     out.mkdir()

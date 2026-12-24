@@ -33,10 +33,10 @@ import obj_mtl
 import texture_carve
 
 import test_formats_v2 as tf
-import test_p2_fragment as pf
-import test_p2_small as ps
-import test_p3_part1_model as pm
-import test_p3_raw_formats as pr
+import test_fragment_json as pf
+import test_output_names_and_sidecars as ps
+import test_part1_model_header as pm
+import test_raw_formats as pr
 
 
 # ------------------------------------------------------------ misc kinds

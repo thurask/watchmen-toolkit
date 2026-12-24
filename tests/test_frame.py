@@ -379,9 +379,9 @@ def _prim(g, k=0):
 def test_model_glb_true_frame_is_the_reflection_with_outward_faces(tmp_path, monkeypatch):
     for m in ("mirrored", "true"):
         (tmp_path / m).mkdir()
-    import test_followup
+    import test_state_machine_rules
 
-    tex = test_followup._nmap(tmp_path)  # a normal-mapped material: TANGENT is written
+    tex = test_state_machine_rules._nmap(tmp_path)  # a normal-mapped material: TANGENT is written
     gm, gt = both(
         monkeypatch,
         lambda m: _static(tmp_path / m / "quad.glb", tex=tex, engine_materials=True),

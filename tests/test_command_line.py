@@ -201,7 +201,7 @@ def test_the_last_of_a_repeated_option_wins():
 
 
 def test_fragment_exit_code_3_for_a_parse_that_stops_early(tmp_path, capsys):
-    from test_p2_fragment import B, H
+    from test_fragment_json import B, H
 
     b = B("<")
     p = b.type_record(0x10, "Root(Node)") + b.instance(0x10, [("name", "Root")])

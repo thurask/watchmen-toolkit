@@ -363,7 +363,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "wlib")
 
 def _version():
     """The toolkit version: ``wlib.__version__`` -- the one place the code holds it
-    (pyproject.toml repeats it for packaging; tests/test_v150_cli.py checks that the
+    (pyproject.toml repeats it for packaging; tests/test_command_line.py checks that the
     two, this value and the first CHANGELOG heading agree).
 
     ``importlib.metadata`` is deliberately not asked first: the metadata of an

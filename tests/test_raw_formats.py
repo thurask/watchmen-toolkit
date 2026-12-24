@@ -24,8 +24,8 @@ import kapow_props as kp
 import terrain_asset as ta
 import extract_driver
 
-import test_p2_fragment as tf
-import test_p2_part1 as p1
+import test_fragment_json as tf
+import test_part1_streams_and_records as p1
 
 from conftest import parse_glb
 

@@ -18,7 +18,7 @@ import canonical_names as cn
 import level_meta as lm
 import particle_meta as pm
 
-import test_p8_canonical_names as p8
+import test_canonical_names as p8
 
 STORED = "/Art/cutscenes/Cutscene10A.bik"
 WRITTEN = "/art/cutscenes/cutscene10a.bik"

@@ -641,7 +641,7 @@ def test_transition_targets_resolve_through_fragment_instances(nested):
     strafe = "Enemy1AnimationClass/EnemyMovement/Strafe"
     # follow-up: the transition filed under the CLASS is not listed -- a transition
     # registers only with a state or a state group (AddToClosestState); xref paths
-    # are covered in test_followup.py
+    # are covered in test_state_machine_rules.py
     assert sorted((t["owner"], t["owner_kind"]) for t in tr) == [
         ("Enemy1AnimationClass/EnemyMovement", "group"),  # the nested Group Transitions
         ("Enemy1AnimationClass/EnemyMovement/Run Start/Run Start Left Foot", "state"),

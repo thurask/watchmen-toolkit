@@ -12,11 +12,11 @@ That is what the two Part 1 oddities are: ConstructionSite has 4 path nodes and 
 list (all four unbound, and disabled), Streets has 15 nodes against a list of 14 (one
 unbound copy of a template's nodes).
 
-Synthetic levels only (the level of test_p1_level): no game files.
+Synthetic levels only (the level of test_level_models_and_path_objects): no game files.
 """
 
 import level_meta as lm
-import test_p1_level as t1
+import test_level_models_and_path_objects as t1
 from conftest import write_bytes
 
 level = t1.level  # the module's synthetic level: list [door2, null, door1], door3 unlisted

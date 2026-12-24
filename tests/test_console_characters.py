@@ -26,7 +26,7 @@ import model_mesh
 import naz_archive
 
 import test_ragdoll_rig as trr
-import test_v120_regressions as tv
+import test_skin_slots_and_material_pairing as tv
 from conftest import class_name_record
 
 # ---------------------------------------------------------------------------
@@ -36,7 +36,7 @@ from conftest import class_name_record
 
 def _false_descriptor(order, nv=3000, ib=600):
     """A descriptor that parses in `order` only and needs far more stream than
-    any fixture here has (0xFF framing: see test_v120_regressions.skinned_model)."""
+    any fixture here has (0xFF framing: see test_skin_slots_and_material_pairing.skinned_model)."""
     return b"\xff" * 4 + struct.pack(order + "6I", 0, nv, 6, 0, ib, 1) + b"\xff" * 8
 
 
