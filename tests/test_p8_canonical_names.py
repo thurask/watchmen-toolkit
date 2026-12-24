@@ -949,8 +949,9 @@ def test_the_table_writers_respell_what_they_build(tmp_path, monkeypatch):
             "note": cn._NAMES_NOTE,
         },
     }
-    src = pathlib.Path(sound_meta.__file__).read_text(encoding="utf-8")
-    assert "canonical_names.respell_export(out, extract_out)" in src
+    monkeypatch.setattr(sound_meta, "_table", lambda *a: {"p": "/ART/props/crate.model"})
+    snd = sound_meta.build(str(ex))
+    assert snd["p"] == "/art/props/Crate.model" and snd["stored"] == {"p": "/ART/props/crate.model"}
     grade = {"fragments": {"a": [{"noisetexture": "/ART/effects/particles/textures/fire_01.BMP"}]}}
     import materials
 

@@ -131,8 +131,8 @@ def test_underboss_movement_flee_and_flamer_volumes():
 def test_exploration_camera_collision_is_exported_as_read():
     import fx_meta
 
-    src = open(fx_meta.__file__, encoding="utf-8").read()
-    assert '"not_traced"' not in src and "were not traced" not in src
+    text = json.dumps([fx_meta._GAMEPLAY_CAMERAS, fx_meta._NOT_ESTABLISHED])
+    assert "not_traced" not in text and "not traced" not in text
     cam = fx_meta._GAMEPLAY_CAMERAS["exploration"]
     assert cam["collision"] == {
         "order": ["LineChecks", "CapsuleCheck", "OffsetXCheck"],

@@ -247,7 +247,7 @@ def test_charlibs_reads_the_same_default_archive_as_characters(tmp_path, monkeyp
     assert seen == ["01_game.naz", "game.naz", "mine.naz"]
 
 
-def test_library_defaults_use_default_naz(tmp_path, monkeypatch):
+def test_library_defaults_use_default_naz(tmp_path, monkeypatch, capsys):
     import inspect
 
     import bake_v4
@@ -279,8 +279,23 @@ def test_library_defaults_use_default_naz(tmp_path, monkeypatch):
     (tmp_path / "01_game.naz").write_bytes(b"")
     list(wl.iter_blocks())
     assert seen == ["game.naz", "01_game.naz"]
-    src = (REPO / "watchmen.py").read_text(encoding="utf-8")
-    assert '"game.naz"' not in src.split('"""', 2)[2]  # no literal default in the code
+    # the commands take the same default: 01_game.naz where it exists, else game.naz
+    seen.clear()
+    (tmp_path / "ex" / "extracted").mkdir(parents=True)
+    monkeypatch.setattr(watchmen, "run_characters", lambda ex, out, naz, jm: seen.append(naz))
+    monkeypatch.setattr(wl, "ensure_binds", lambda naz, out, extract_dir=None: seen.append(naz))
+    monkeypatch.setattr("char_lib.build_all", lambda ex, binds, out: None)
+    commands = (["characters", "ex", "out"], ["charlibs", "ex", "out"])
+    for cmd in commands:
+        watchmen.main(["w", *cmd])
+    assert watchmen.main(["w", "char", "f.json", "V", "o.glb", "b", "k", "absent.naz"]) == 2
+    (tmp_path / "01_game.naz").unlink()
+    for cmd in commands:
+        watchmen.main(["w", *cmd])
+    assert seen == ["01_game.naz"] * 2 + ["game.naz"] * 2
+    capsys.readouterr()
+    assert watchmen.main(["w", "char", "f.json", "V", "o.glb"]) == 2
+    assert "the archive 'game.naz', which does not exist" in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------------------
