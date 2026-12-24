@@ -630,9 +630,58 @@ def _model_ref_base(extract_out, ref, midx):
     return midx.get(rel[-1][:-6] if rel else "")
 
 
-def discover(extract_out):
-    """-> {charName: {variantName: (bindKey, [model base paths])}}"""
-    midx = _model_index(extract_out)
+def _one_head(meshes):
+    """`meshes` with ONE head model kept (runtime head selection), a *_NoSKL one when
+    there is any: the others carry their own embedded rig and mis-skin into the chest."""
+    heads = [m for m in meshes if "head" in m.lower()]
+    if not heads:
+        return meshes
+    keep = next((m for m in heads if "noskl" in m.lower()), heads[0])
+    return [m for m in meshes if m == keep or m not in heads]
+
+
+def _bind_key(basenames):
+    """The bind a node's models are skinned to: its first skeleton reference, else the
+    first MODEL_BIND pattern found in a model name, else None."""
+    for b in basenames:
+        if b in SKEL_BIND:
+            return SKEL_BIND[b]
+    for pat, key in MODEL_BIND:
+        if any(pat in b.lower() for b in basenames):
+            return key
+    return None
+
+
+def _fragment_variants(extract_out, stem, instances, midx):
+    """{variantName: (bindKey, [model base paths])} of one character fragment's nodes."""
+    vs = {}
+    for i in instances:
+        refs = i.get("model_ref")
+        if not refs:
+            continue
+        name = i.get("name") or stem
+        if name == "(preamble)":
+            name = stem
+        basenames = [r.rsplit("/", 1)[-1].replace(".model", "") for r in refs]
+        key = _bind_key(basenames)
+        if key is None:
+            continue
+        refbase = {
+            b: _model_ref_base(extract_out, r, midx)
+            for b, r in zip(basenames, refs, strict=True)  # one name per reference
+        }
+        meshes = _one_head([b for b in basenames if b not in SKEL_BIND])
+        models = [refbase[b] for b in meshes if refbase[b]]
+        missing = [b for b in meshes if not refbase[b]]
+        if missing:
+            print("  ! %s/%s: missing meshes %s" % (stem, name, missing))
+        if models:
+            vs[name] = (key, models)
+    return vs
+
+
+def _enemy_cast(extract_out, midx):
+    """The enemies, read from their fragments."""
     chars = {}
     fragroot = os.path.join(extract_out, "extracted", "TNT", "Production", "Fragments")
     stems = list(ENEMY_FRAGS)
@@ -648,50 +697,16 @@ def discover(extract_out):
         except (OSError, ValueError, KeyError, IndexError) as ex:
             ex.add_note("character fragment %s (%s)" % (hit, stem))
             raise
-        vs = {}
-        for i in d.get("instances", []):
-            refs = i.get("model_ref")
-            if not refs:
-                continue
-            name = i.get("name") or stem
-            if name == "(preamble)":
-                name = stem
-            basenames = [r.rsplit("/", 1)[-1].replace(".model", "") for r in refs]
-            refbase = {
-                b: _model_ref_base(extract_out, r, midx)
-                for b, r in zip(basenames, refs, strict=True)  # one name per reference
-            }
-            skel = [b for b in basenames if b in SKEL_BIND]
-            meshes = [b for b in basenames if b not in SKEL_BIND]
-            # runtime head selection: keep ONE head, prefer *_NoSKL (non-NoSKL
-            # heads carry their own embedded rig and mis-skin into the chest)
-            heads = [m for m in meshes if "head" in m.lower()]
-            if heads:
-                noskl = [m for m in heads if "noskl" in m.lower()]
-                keep = noskl[0] if noskl else heads[0]
-                for m in heads:
-                    if m != keep:
-                        meshes.remove(m)
-            if skel:
-                key = SKEL_BIND[skel[0]]
-            else:
-                key = None
-                for pat, k in MODEL_BIND:
-                    if any(pat in b.lower() for b in basenames):
-                        key = k
-                        break
-                if key is None:
-                    continue
-            models = [refbase[b] for b in meshes if refbase.get(b)]
-            missing = [b for b in meshes if not refbase.get(b)]
-            if missing:
-                print("  ! %s/%s: missing meshes %s" % (stem, name, missing))
-            if models:
-                vs[name] = (key, models)
+        vs = _fragment_variants(extract_out, stem, d.get("instances", []), midx)
         if vs:
             chars[stem] = vs
-    # players (refs live in the level fragments; canonical models).  Both
-    # outfits ship: base + _Dry (dried inkblot / dried cowl rain variant).
+    return chars
+
+
+def _player_cast(midx):
+    """The players (refs live in the level fragments; canonical models).  Both
+    outfits ship: base + _Dry (dried inkblot / dried cowl rain variant)."""
+    chars = {}
     for cname, key, variants in [
         ("Rorschach", "rsh", [("Rorschach", "Rorschach"), ("Rorschach_Dry", "Rorschach_Dry")]),
         (
@@ -703,16 +718,29 @@ def discover(extract_out):
         vs = {vn: (key, [midx[mdl]]) for vn, mdl in variants if mdl in midx}
         if vs:
             chars[cname] = vs
-    # synthetic (reconstructed) variants: clone the base variant's models minus
-    # its own hair mesh (export() grafts the replacement hair submesh + texture).
+    return chars
+
+
+def _add_synthetic(chars):
+    """Add the synthetic (reconstructed) variants to `chars`: clone the base variant's
+    models minus its own hair mesh (export() grafts the replacement hair submesh +
+    texture)."""
+    for (frag, vname), sv in SYNTH_VARIANTS.items():
+        base = sv["base"]
+        if frag in chars and base in chars[frag] and vname not in chars[frag]:
+            key, models = chars[frag][base]
+            drop = sv.get("drop_mesh")
+            models = [m for m in models if not (drop and os.path.basename(m) == drop)]
+            chars[frag][vname] = (key, models)
+
+
+def discover(extract_out):
+    """-> {charName: {variantName: (bindKey, [model base paths])}}"""
+    midx = _model_index(extract_out)
+    chars = _enemy_cast(extract_out, midx)
+    chars.update(_player_cast(midx))
     if not os.environ.get("WATCHMEN_NO_SYNTH"):
-        for (frag, vname), sv in SYNTH_VARIANTS.items():
-            base = sv["base"]
-            if frag in chars and base in chars[frag] and vname not in chars[frag]:
-                key, models = chars[frag][base]
-                drop = sv.get("drop_mesh")
-                models = [m for m in models if not (drop and os.path.basename(m) == drop)]
-                chars[frag][vname] = (key, models)
+        _add_synthetic(chars)
     return chars
 
 

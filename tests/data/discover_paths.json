@@ -1,0 +1,425 @@
+{
+ "part1": {
+  "cast": [
+   [
+    "Dominatrices",
+    [
+     [
+      "Dominatrix_3",
+      "medium",
+      [
+       "<tmp>/extracted/art/moved/Biker_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Biker",
+    [
+     [
+      "Biker_1",
+      "medium",
+      [
+       "<tmp>/extracted/art/moved/Biker_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "ThugLeader",
+    [
+     [
+      "Leader",
+      "large",
+      [
+       "<tmp>/extracted/art/moved/Biker_Body"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "stdout": [
+   "  ! fragment Gimp not found",
+   "  ! fragment GimpGagBall not found",
+   "  ! fragment TwilightLady not found",
+   "  ! fragment Heavies not found",
+   "  ! fragment Thug not found",
+   "  ! fragment ThugFast not found",
+   "  ! fragment ThugBig not found",
+   "  ! fragment BikerBig not found",
+   "  ! fragment Cop not found",
+   "  ! fragment CopFast not found",
+   "  ! fragment CopLeader not found",
+   "  ! fragment Mercenary not found",
+   "  ! fragment MercenaryFast not found",
+   "  ! fragment MercenaryLeader not found",
+   "  ! fragment Minion not found",
+   "  ! fragment MinionFast not found",
+   "  ! fragment Prisoner not found",
+   "  ! fragment PrisonerElite not found",
+   "  ! fragment PrisonerFast not found"
+  ]
+ },
+ "part2": {
+  "cast": [
+   [
+    "Dominatrices",
+    [
+     [
+      "Dominatrix_1",
+      "female",
+      [
+       "<tmp>/extracted/art/moved/Dom_Body",
+       "<tmp>/extracted/art/moved/Dom_Head_NoSKL"
+      ]
+     ],
+     [
+      "Dominatrix_2",
+      "female",
+      [
+       "<tmp>/extracted/art/moved/Dom_Body",
+       "<tmp>/extracted/art/characters/GoGoWhite_HairLayered2"
+      ]
+     ],
+     [
+      "Dominatrix_3",
+      "female",
+      [
+       "<tmp>/extracted/art/moved/Dom_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Gimp",
+    [
+     [
+      "Gimp",
+      "medium",
+      [
+       "<tmp>/extracted/art/moved/Gimp_Body",
+       "<tmp>/extracted/art/characters/Gimp_Head_A",
+       "<tmp>/extracted/art/characters/Gimp_Head_A"
+      ]
+     ]
+    ]
+   ],
+   [
+    "TwilightLady",
+    [
+     [
+      "TL",
+      "bs2",
+      [
+       "<tmp>/extracted/art/characters/BS2_Body",
+       "<tmp>/extracted/art/moved/BS2_Head"
+      ]
+     ],
+     [
+      "Owl",
+      "rsh",
+      [
+       "<tmp>/extracted/art/characters/Night_Owl_Body",
+       "<tmp>/extracted/art/moved/Rorschach_Hat"
+      ]
+     ],
+     [
+      "Lost",
+      "bs2",
+      [
+       "<tmp>/extracted/art/characters/BS2_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Thug",
+    [
+     [
+      "Thug_A",
+      "large",
+      [
+       "<tmp>/extracted/art/characters/Thug_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Rorschach",
+    [
+     [
+      "Rorschach",
+      "rsh",
+      [
+       "<tmp>/extracted/art/moved/Rorschach"
+      ]
+     ]
+    ]
+   ],
+   [
+    "NiteOwl",
+    [
+     [
+      "NiteOwl",
+      "nto",
+      [
+       "<tmp>/extracted/art/characters/NightOwl_No_Mask"
+      ]
+     ],
+     [
+      "NiteOwl_Dry",
+      "nto",
+      [
+       "<tmp>/extracted/art/moved/NightOwl_No_MaskDry"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "stdout": [
+   "  ! TwilightLady/Lost: missing meshes ['Not_Extracted']",
+   "  ! TwilightLady/AllLost: missing meshes ['BS2_Gone']",
+   "  ! fragment ThugFast not found",
+   "  ! fragment ThugBig not found"
+  ]
+ },
+ "part2_no_synth": {
+  "cast": [
+   [
+    "Dominatrices",
+    [
+     [
+      "Dominatrix_1",
+      "female",
+      [
+       "<tmp>/extracted/art/moved/Dom_Body",
+       "<tmp>/extracted/art/moved/Dom_Head_NoSKL"
+      ]
+     ],
+     [
+      "Dominatrix_2",
+      "female",
+      [
+       "<tmp>/extracted/art/moved/Dom_Body",
+       "<tmp>/extracted/art/characters/GoGoWhite_HairLayered2"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Gimp",
+    [
+     [
+      "Gimp",
+      "medium",
+      [
+       "<tmp>/extracted/art/moved/Gimp_Body",
+       "<tmp>/extracted/art/characters/Gimp_Head_A",
+       "<tmp>/extracted/art/characters/Gimp_Head_A"
+      ]
+     ]
+    ]
+   ],
+   [
+    "TwilightLady",
+    [
+     [
+      "TL",
+      "bs2",
+      [
+       "<tmp>/extracted/art/characters/BS2_Body",
+       "<tmp>/extracted/art/moved/BS2_Head"
+      ]
+     ],
+     [
+      "Owl",
+      "rsh",
+      [
+       "<tmp>/extracted/art/characters/Night_Owl_Body",
+       "<tmp>/extracted/art/moved/Rorschach_Hat"
+      ]
+     ],
+     [
+      "Lost",
+      "bs2",
+      [
+       "<tmp>/extracted/art/characters/BS2_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Thug",
+    [
+     [
+      "Thug_A",
+      "large",
+      [
+       "<tmp>/extracted/art/characters/Thug_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Rorschach",
+    [
+     [
+      "Rorschach",
+      "rsh",
+      [
+       "<tmp>/extracted/art/moved/Rorschach"
+      ]
+     ]
+    ]
+   ],
+   [
+    "NiteOwl",
+    [
+     [
+      "NiteOwl",
+      "nto",
+      [
+       "<tmp>/extracted/art/characters/NightOwl_No_Mask"
+      ]
+     ],
+     [
+      "NiteOwl_Dry",
+      "nto",
+      [
+       "<tmp>/extracted/art/moved/NightOwl_No_MaskDry"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "stdout": [
+   "  ! TwilightLady/Lost: missing meshes ['Not_Extracted']",
+   "  ! TwilightLady/AllLost: missing meshes ['BS2_Gone']",
+   "  ! fragment ThugFast not found",
+   "  ! fragment ThugBig not found"
+  ]
+ },
+ "part2_synth_there": {
+  "cast": [
+   [
+    "Dominatrices",
+    [
+     [
+      "Dominatrix_1",
+      "female",
+      [
+       "<tmp>/extracted/art/moved/Dom_Body",
+       "<tmp>/extracted/art/moved/Dom_Head_NoSKL"
+      ]
+     ],
+     [
+      "Dominatrix_2",
+      "female",
+      [
+       "<tmp>/extracted/art/moved/Dom_Body",
+       "<tmp>/extracted/art/characters/GoGoWhite_HairLayered2"
+      ]
+     ],
+     [
+      "Dominatrix_3",
+      "medium",
+      [
+       "<tmp>/extracted/art/characters/Biker_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Gimp",
+    [
+     [
+      "Gimp",
+      "medium",
+      [
+       "<tmp>/extracted/art/moved/Gimp_Body",
+       "<tmp>/extracted/art/characters/Gimp_Head_A",
+       "<tmp>/extracted/art/characters/Gimp_Head_A"
+      ]
+     ]
+    ]
+   ],
+   [
+    "TwilightLady",
+    [
+     [
+      "TL",
+      "bs2",
+      [
+       "<tmp>/extracted/art/characters/BS2_Body",
+       "<tmp>/extracted/art/moved/BS2_Head"
+      ]
+     ],
+     [
+      "Owl",
+      "rsh",
+      [
+       "<tmp>/extracted/art/characters/Night_Owl_Body",
+       "<tmp>/extracted/art/moved/Rorschach_Hat"
+      ]
+     ],
+     [
+      "Lost",
+      "bs2",
+      [
+       "<tmp>/extracted/art/characters/BS2_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Thug",
+    [
+     [
+      "Thug_A",
+      "large",
+      [
+       "<tmp>/extracted/art/characters/Thug_Body"
+      ]
+     ]
+    ]
+   ],
+   [
+    "Rorschach",
+    [
+     [
+      "Rorschach",
+      "rsh",
+      [
+       "<tmp>/extracted/art/moved/Rorschach"
+      ]
+     ]
+    ]
+   ],
+   [
+    "NiteOwl",
+    [
+     [
+      "NiteOwl",
+      "nto",
+      [
+       "<tmp>/extracted/art/characters/NightOwl_No_Mask"
+      ]
+     ],
+     [
+      "NiteOwl_Dry",
+      "nto",
+      [
+       "<tmp>/extracted/art/moved/NightOwl_No_MaskDry"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "stdout": [
+   "  ! TwilightLady/Lost: missing meshes ['Not_Extracted']",
+   "  ! TwilightLady/AllLost: missing meshes ['BS2_Gone']",
+   "  ! fragment ThugFast not found",
+   "  ! fragment ThugBig not found"
+  ]
+ }
+}
