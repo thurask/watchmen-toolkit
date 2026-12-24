@@ -701,6 +701,11 @@ def fragment_bytes(payload, name="", singleton=False, reapplyable=False, version
     return head + u32s(len(payload)) + payload
 
 
+def notes(ex):
+    """The notes added to an exception (`add_note`), one per line."""
+    return "\n".join(getattr(ex, "__notes__", ()))
+
+
 def write_bytes(path, data):
     """Write `data` to `path`, making its folder."""
     os.makedirs(os.path.dirname(str(path)), exist_ok=True)

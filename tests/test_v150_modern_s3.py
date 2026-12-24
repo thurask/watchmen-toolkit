@@ -27,11 +27,8 @@ import sound_meta as sm
 import variant_glb as vg
 import kapow_block
 import naz_archive
+from conftest import notes
 from test_nav_data import demo_hpd, make_aipathdata
-
-
-def _notes(ei):
-    return "\n".join(getattr(ei.value, "__notes__", ()))
 
 
 # ---------------------------------------------------------------------------
@@ -111,8 +108,8 @@ def test_hpd_mesh_failure_names_the_cell():
     with pytest.raises(nd.NavError) as ei:
         nd.parse_hpd(bytes(data))
     assert str(ei.value) == "AI mesh version 9 at 0x%x (the engine accepts 1..5)" % (tag + 12)
-    assert "cell 1000 (cell table entry at 0x84): AI mesh of" in _notes(ei)
-    assert "at 0x%x.." % tag in _notes(ei)
+    assert "cell 1000 (cell table entry at 0x84): AI mesh of" in notes(ei.value)
+    assert "at 0x%x.." % tag in notes(ei.value)
 
 
 def test_hpd_header_attribute_tables_are_the_file_triples():
@@ -146,7 +143,7 @@ def test_load_tree_failure_names_the_fragment(tmp_path):
     with pytest.raises(ValueError) as ei:
         asm.load_tree(p)
     assert "not enough values to unpack" in str(ei.value)
-    assert _notes(ei) == "fragment %s" % p
+    assert notes(ei.value) == "fragment %s" % p
 
 
 def test_spliced_fragment_failure_names_its_host(tmp_path):
@@ -164,16 +161,16 @@ def test_spliced_fragment_failure_names_its_host(tmp_path):
     p = _write_json(tmp_path / "extracted" / "TNT" / "Top.fragment.json", top)
     with pytest.raises(ValueError) as ei:
         asm.load_tree(p)
-    notes = _notes(ei)
-    assert "Bad.fragment (spliced under AnimationStateGroupWM 'Group', node id 7)" in notes
-    assert "Top.fragment" not in notes  # the host's own file read fine
+    text = notes(ei.value)
+    assert "Bad.fragment (spliced under AnimationStateGroupWM 'Group', node id 7)" in text
+    assert "Top.fragment" not in text  # the host's own file read fine
 
 
 def test_face_class_failure_names_the_class(tmp_path):
     p = _write_json(tmp_path / "extracted" / "AnimationClassEnemy01Face.fragment.json", BROKEN)
     with pytest.raises(ValueError) as ei:
         fr.face_class_record("Enemy01Face", p, str(tmp_path), None)
-    assert _notes(ei).splitlines() == ["fragment %s" % p, "face class Enemy01Face"]
+    assert notes(ei.value).splitlines() == ["fragment %s" % p, "face class Enemy01Face"]
 
 
 def test_music_fragment_failure_names_file_and_byte_order(monkeypatch):
@@ -186,7 +183,7 @@ def test_music_fragment_failure_names_file_and_byte_order(monkeypatch):
     data = b"\0" * 8 + b"MusicStreamSlot" + b"\0" * 9
     with pytest.raises(ValueError, match="chunk walk") as ei:
         sm.music_setups_from_bytes(data, "TNT/Music.fragment", ">")
-    assert _notes(ei) == (
+    assert notes(ei.value) == (
         "music fragment TNT/Music.fragment: 32 bytes, big-endian (Xbox 360 / PS3)"
     )
     assert sm.music_setups_from_bytes(b"no music here", "x.fragment") == []
@@ -197,7 +194,7 @@ def test_sound_meta_names_an_unreadable_animation_table(tmp_path):
     bad.write_text("{not json", encoding="utf-8")
     with pytest.raises(ValueError) as ei:
         sm.build(str(tmp_path), anim=str(bad))
-    assert _notes(ei) == "animation table %s (anim_meta.json)" % bad
+    assert notes(ei.value) == "animation table %s (anim_meta.json)" % bad
 
 
 def test_character_fragment_failure_names_fragment_and_stem(monkeypatch, tmp_path):
@@ -209,7 +206,7 @@ def test_character_fragment_failure_names_fragment_and_stem(monkeypatch, tmp_pat
     with pytest.raises(ValueError, match="node table") as ei:
         ce.discover(str(tmp_path))
     first = ce.ENEMY_FRAGS[0]
-    assert _notes(ei) == "character fragment /x/%s.fragment (%s)" % (first, first)
+    assert notes(ei.value) == "character fragment /x/%s.fragment (%s)" % (first, first)
 
 
 def test_weapon_fragment_failure_names_the_fragment(monkeypatch, tmp_path):
@@ -219,7 +216,7 @@ def test_weapon_fragment_failure_names_the_fragment(monkeypatch, tmp_path):
     )
     with pytest.raises(ValueError) as ei:
         ce.weapon_sets(str(tmp_path))
-    assert _notes(ei) == "weapon fragment /x/WeaponDB.fragment"
+    assert notes(ei.value) == "weapon fragment /x/WeaponDB.fragment"
 
 
 def test_rigid_model_failure_names_model_order_and_platform(monkeypatch, tmp_path):
@@ -238,7 +235,7 @@ def test_rigid_model_failure_names_model_order_and_platform(monkeypatch, tmp_pat
     monkeypatch.delenv("WATCHMEN_CONSOLE", raising=False)
     with pytest.raises(struct.error) as ei:
         ce._rigid_parts(str(base), np.eye(3), np.zeros(3), 0, "%s_sub%d", positional=True)
-    assert _notes(ei) == (
+    assert notes(ei.value) == (
         "model %s.model (12 header bytes, 40 stream bytes, big-endian (Xbox 360 / PS3), "
         "platform console not known)" % base
     )
@@ -266,7 +263,7 @@ def test_variant_mesh_failure_names_model_archive_and_platform(monkeypatch):
     monkeypatch.setattr(mesh_loader, "load_submeshes", bad)
     with pytest.raises(IndexError, match="descriptor 3 of 2") as ei:
         vg.load_parts(["Body"], ["Bip01"], naz="game.naz")
-    assert _notes(ei) == (
+    assert notes(ei.value) == (
         "model Body in game.naz (20 header bytes, 64 stream bytes, big-endian (Xbox 360 / PS3), "
         "platform ps3)"
     )
@@ -281,7 +278,7 @@ def test_variant_fragment_failure_names_fragment_and_variant(monkeypatch):
     monkeypatch.setattr(kapow_json, "load_fragment", bad)
     with pytest.raises(OSError) as ei:
         vg.variant_from_fragment("Dominatrices.fragment.json", "Dominatrix_1")
-    assert _notes(ei) == "fragment Dominatrices.fragment.json (variant Dominatrix_1)"
+    assert notes(ei.value) == "fragment Dominatrices.fragment.json (variant Dominatrix_1)"
 
 
 def test_variant_clip_header_failure_names_the_clip(monkeypatch, tmp_path):
@@ -302,7 +299,7 @@ def test_variant_clip_header_failure_names_the_clip(monkeypatch, tmp_path):
             bind=str(bind),
             prefix=("EN4",),
         )
-    assert _notes(ei) == "clip EN4_walk: header of 3 bytes in the bank"
+    assert notes(ei.value) == "clip EN4_walk: header of 3 bytes in the bank"
 
 
 # ---------------------------------------------------------------------------

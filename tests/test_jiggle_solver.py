@@ -21,10 +21,7 @@ import pytest
 import characters_export as ce
 import jiggle_d6
 from conftest import joint_origin, rot_vector
-
-LEVER = np.array([0.0, 0.05, 0.1225])  # parent -> bone, in the parent frame (|r| = 0.1323)
-PARENT_ORIGIN = np.array([0.0, 1.0, 0.0])
-PROPS = dict(jiggle_d6.FILE_DEFAULTS)
+from jiggle_rig import LEVER, PARENT_ORIGIN, PROPS, dev, palettes, solver
 
 
 def _bind(tmp_path, name="BreastL", lever=LEVER):
@@ -39,32 +36,6 @@ def _bind(tmp_path, name="BreastL", lever=LEVER):
         par=np.array([-1, 0, 1]),
     )
     return str(path), tb
-
-
-def _palettes(rotvecs, shift=None):
-    """Parent (and the rigid jiggle bone) rotated by rotvecs[f] about PARENT_ORIGIN."""
-    F = len(rotvecs)
-    P = np.zeros((F, 3, 3, 4))
-    P[:, 0, :, :3] = np.eye(3)
-    for f in range(F):
-        R = jiggle_d6.rotvec_to_mat(np.asarray(rotvecs[f], float))
-        t = PARENT_ORIGIN - R @ PARENT_ORIGIN + (shift[f] if shift is not None else 0.0)
-        for k in (1, 2):
-            P[f, k, :, :3] = R
-            P[f, k, :, 3] = t
-    return P
-
-
-def _dev(out, f):
-    """Deviation of the jiggle bone from its parent at frame f, parent frame, degrees."""
-    Rp = out[f, 1, :, :3].astype(np.float64)
-    Rk = out[f, 2, :, :3].astype(np.float64)
-    return np.degrees(rot_vector(Rp.T @ Rk))
-
-
-def _solver(P, fps, bind, **kw):
-    kw.setdefault("props", PROPS)
-    return jiggle_d6.apply_jiggle(P, fps, bind, model="solver", **kw)
 
 
 def _step_clip(axis, deg=5.0, frames=90, at=10):
@@ -328,21 +299,21 @@ def test_solver_is_the_third_model_and_the_default():
 
 def test_solver_uses_file_constants_only(tmp_path, monkeypatch):
     bind, _tb = _bind(tmp_path)
-    P = _palettes(_step_clip(2))
-    base = _solver(P, 60.0, bind)
+    P = palettes(_step_clip(2))
+    base = solver(P, 60.0, bind)
     for mode in ("capture", "engine", "ratio", "absolute", "aniso"):
         with pytest.raises(ValueError):
-            _solver(P, 60.0, bind, mode=mode)
-    assert np.array_equal(_solver(P, 60.0, bind, mode="file"), base)
+            solver(P, 60.0, bind, mode=mode)
+    assert np.array_equal(solver(P, 60.0, bind, mode="file"), base)
     # capture-fitted numbers and K_eff / D_eff overrides do not reach this model
     monkeypatch.setitem(jiggle_d6._CAPTURE_FIT, "breast", dict(K=5.0, D=1.0))
     over = dict(PROPS, breast=dict(PROPS["breast"], K_eff=5.0, D_eff=1.0))
-    assert np.array_equal(_solver(P, 60.0, bind, props=over), base)
+    assert np.array_equal(solver(P, 60.0, bind, props=over), base)
     # the file's spring and damping do
     soft = dict(PROPS, breast=dict(PROPS["breast"], k=70.0))
-    assert not np.allclose(_solver(P, 60.0, bind, props=soft), base, atol=1e-4)
+    assert not np.allclose(solver(P, 60.0, bind, props=soft), base, atol=1e-4)
     damp = dict(PROPS, breast=dict(PROPS["breast"], d=3.0))
-    assert not np.allclose(_solver(P, 60.0, bind, props=damp), base, atol=1e-4)
+    assert not np.allclose(solver(P, 60.0, bind, props=damp), base, atol=1e-4)
 
 
 def test_cache_signature_separates_the_solver_and_keeps_the_old_tags(monkeypatch):
@@ -398,7 +369,7 @@ def _old_inputs(tmp_path):
     t = np.arange(150) / 30.0
     rv = np.stack([0.1 * np.sin(5 * t), 0.3 * np.sin(9 * t + 1), 0.4 * np.sin(13 * t)], 1)
     shift = np.stack([0.05 * np.sin(7 * t), 0.02 * np.sin(11 * t), 0.0 * t], 1)
-    return bind, _palettes(rv, shift)
+    return bind, palettes(rv, shift)
 
 
 def test_pinned_and_pivot_are_bit_identical_to_1_3_0(tmp_path):
@@ -436,12 +407,12 @@ def test_pinned_and_pivot_are_bit_identical_to_1_3_0(tmp_path):
 def test_default_output_is_the_solver_model(tmp_path):
     bind, P = _old_inputs(tmp_path)
     default = jiggle_d6.apply_jiggle(P, 30.0, bind, props=PROPS)
-    assert np.array_equal(default, _solver(P, 30.0, bind))
+    assert np.array_equal(default, solver(P, 30.0, bind))
     pinned = jiggle_d6.apply_jiggle(P, 30.0, bind, props=PROPS, model="pinned")
     assert not np.allclose(default, pinned, atol=1e-4)
     # same input twice -> same bytes (no hidden state in the stepper)
-    a = hashlib.sha256(_solver(P, 30.0, bind).tobytes()).hexdigest()
-    assert a == hashlib.sha256(_solver(P, 30.0, bind).tobytes()).hexdigest()
+    a = hashlib.sha256(solver(P, 30.0, bind).tobytes()).hexdigest()
+    assert a == hashlib.sha256(solver(P, 30.0, bind).tobytes()).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -452,8 +423,8 @@ def test_default_output_is_the_solver_model(tmp_path):
 def test_static_parent_gives_no_deviation(tmp_path):
     """Gravity is cancelled by the game's per-frame -m g force (0x656fb4): no sag."""
     bind, _tb = _bind(tmp_path)
-    P = _palettes(np.tile([0.3, -0.2, 0.5], (40, 1)))
-    out = _solver(P, 60.0, bind)
+    P = palettes(np.tile([0.3, -0.2, 0.5], (40, 1)))
+    out = solver(P, 60.0, bind)
     assert np.allclose(out[:, 2], P[:, 2], atol=1e-6)
     assert np.array_equal(out[:, :2], P[:, :2].astype(np.float32))
 
@@ -463,8 +434,8 @@ def test_step_relaxes_first_order_with_one_frame_of_delay(tmp_path):
     then relaxes at about 0.175 k / (d + k dt) per second (tan(swing/4), bias 0.7)."""
     bind, _tb = _bind(tmp_path)
     at = 10
-    out = _solver(_palettes(_step_clip(2, at=at)), 60.0, bind)
-    z = np.array([_dev(out, f)[2] for f in range(len(out))])
+    out = solver(palettes(_step_clip(2, at=at)), 60.0, bind)
+    z = np.array([dev(out, f)[2] for f in range(len(out))])
     assert np.allclose(z[:at], 0.0, atol=1e-5)
     assert z[at] == pytest.approx(-5.0, abs=1e-3)  # body still where the parent was
     assert z[at + 1] == pytest.approx(-5.0, abs=1e-3)  # result of the step read a frame later
@@ -474,22 +445,22 @@ def test_step_relaxes_first_order_with_one_frame_of_delay(tmp_path):
     assert rate == pytest.approx(0.175 * 200.0 / (0.8 + 200.0 / 60.0), rel=0.2)
     assert abs(z[at + 14]) < 0.5 and np.all(np.abs(z[at + 20 :]) < 0.5)
     # softer file spring (belly): slower
-    slow = _solver(
-        _palettes(_step_clip(2, at=at)), 60.0, bind, props=dict(PROPS, breast=PROPS["belly"])
+    slow = solver(
+        palettes(_step_clip(2, at=at)), 60.0, bind, props=dict(PROPS, breast=PROPS["belly"])
     )
-    assert abs(_dev(slow, at + 8)[2]) > abs(z[at + 8]) + 0.3
+    assert abs(dev(slow, at + 8)[2]) > abs(z[at + 8]) + 0.3
 
 
 def test_twist_is_locked_and_the_lever_is_rigid(tmp_path):
     bind, tb = _bind(tmp_path)
     at = 10
-    out = _solver(_palettes(_step_clip(0, at=at)), 60.0, bind).astype(np.float64)
-    x = np.array([_dev(out, f)[0] for f in range(len(out))])
+    out = solver(palettes(_step_clip(0, at=at)), 60.0, bind).astype(np.float64)
+    x = np.array([dev(out, f)[0] for f in range(len(out))])
     assert x[at] == pytest.approx(-5.0, abs=1e-3) and abs(x[at + 1]) < 1e-2
     assert np.all(np.abs(x[at + 2 :]) < 1e-2)
     # bone origin stays on the lever about the parent origin of the frame it was read in
-    P = _palettes(_step_clip(2, at=at))
-    out = _solver(P, 60.0, bind).astype(np.float64)
+    P = palettes(_step_clip(2, at=at))
+    out = solver(P, 60.0, bind).astype(np.float64)
     pivot = joint_origin(P, 1, tb)
     dist = np.linalg.norm(joint_origin(out, 2, tb) - pivot, axis=1)
     assert np.allclose(dist, np.linalg.norm(LEVER), atol=2e-4)
@@ -501,12 +472,12 @@ def test_zero_radius_cone_needs_a_swing2_component(tmp_path):
     not pulled back, any mixed one is pulled back as a whole."""
     bind, _tb = _bind(tmp_path)
     at = 5
-    pure = _solver(_palettes(_step_clip(1, at=at, frames=60)), 60.0, bind)
-    assert _dev(pure, 55)[1] == pytest.approx(-5.0, abs=1e-3)
+    pure = solver(palettes(_step_clip(1, at=at, frames=60)), 60.0, bind)
+    assert dev(pure, 55)[1] == pytest.approx(-5.0, abs=1e-3)
     rv = np.zeros((60, 3))
     rv[at:] = np.radians([0.0, 5.0, 0.5])
-    mixed = _solver(_palettes(rv), 60.0, bind)
-    assert np.linalg.norm(_dev(mixed, 55)) < 0.3
+    mixed = solver(palettes(rv), 60.0, bind)
+    assert np.linalg.norm(dev(mixed, 55)) < 0.3
 
 
 def test_metre_clamp_on_the_bone_origin(tmp_path):
@@ -514,19 +485,19 @@ def test_metre_clamp_on_the_bone_origin(tmp_path):
     bind, tb = _bind(tmp_path)
     rv = np.zeros((30, 3))
     rv[5:] = np.radians([0.0, 80.0, 8.0])  # the lever is 0.1225 m off this axis
-    P = _palettes(rv)
-    out = _solver(P, 60.0, bind).astype(np.float64)
+    P = palettes(rv)
+    out = solver(P, 60.0, bind).astype(np.float64)
     off = np.linalg.norm(joint_origin(out, 2, tb) - joint_origin(P, 2, tb), axis=1)
     assert off.max() == pytest.approx(PROPS["breast"]["limit"], abs=1e-5)
     assert off[5] == pytest.approx(0.08, abs=1e-5) and off[4] < 1e-6
     # the rotation is slerped by the same ratio: well short of the 80 deg the body lags
-    lag = np.linalg.norm(_dev(out, 5))
+    lag = np.linalg.norm(dev(out, 5))
     assert 20.0 < lag < 60.0
     tight = dict(PROPS, breast=dict(PROPS["breast"], limit=0.01))
-    out = _solver(P, 60.0, bind, props=tight).astype(np.float64)
+    out = solver(P, 60.0, bind, props=tight).astype(np.float64)
     off = np.linalg.norm(joint_origin(out, 2, tb) - joint_origin(P, 2, tb), axis=1)
     assert off.max() == pytest.approx(0.01, abs=1e-5)
-    assert np.linalg.norm(_dev(out, 5)) < lag / 4
+    assert np.linalg.norm(dev(out, 5)) < lag / 4
 
 
 def test_clip_rate_is_resampled_to_the_60_hz_step(tmp_path):
@@ -543,17 +514,17 @@ def test_clip_rate_is_resampled_to_the_60_hz_step(tmp_path):
         rv = np.zeros((len(t), 3))
         rv[:, 2] = 0.15 * np.sin(2 * np.pi * 1.0 * t)
         rv[:, 1] = 0.10 * np.sin(2 * np.pi * 1.5 * t)
-        return _palettes(rv)
+        return palettes(rv)
 
-    full = _solver(clip(60.0), 60.0, bind)
-    d60 = np.array([_dev(full, f) for f in range(len(full))])
+    full = solver(clip(60.0), 60.0, bind)
+    d60 = np.array([dev(full, f) for f in range(len(full))])
     assert np.abs(d60).max() > 0.5
     rms60 = float(np.sqrt((d60**2).sum(1).mean()))
     for fps, tol in ((30.0, 0.2), (20.0, 0.2), (24.0, 0.2), (120.0, 1e-2)):
-        out = _solver(clip(fps), fps, bind)
+        out = solver(clip(fps), fps, bind)
         step = 60.0 / fps
         idx = [f for f in range(len(out)) if abs(f * step - round(f * step)) < 1e-9]
-        d = np.array([_dev(out, f) for f in idx])
+        d = np.array([dev(out, f) for f in idx])
         ref = d60[[int(round(f * step)) for f in idx]]
         err = float(np.sqrt(((d - ref) ** 2).sum(1).mean()))
         assert err < tol * rms60, (fps, err, rms60)
@@ -566,20 +537,20 @@ def test_clip_rate_is_resampled_to_the_60_hz_step(tmp_path):
     for f in range(5):
         sim.step(tuple(PARENT_ORIGIN), q[f])
     Rk = np.array(jiggle_d6._q_axes(sim.qb)).T
-    at_rest = _solver(P, 60.0, bind, lead_in=0.0)
+    at_rest = solver(P, 60.0, bind, lead_in=0.0)
     assert np.allclose(at_rest[5, 2, :, :3], Rk, atol=1e-6)
 
 
 def test_latency_and_gain_options(tmp_path):
     bind, _tb = _bind(tmp_path)
     at = 10
-    P = _palettes(_step_clip(2, at=at))
-    lat = _solver(P, 60.0, bind)
-    now = _solver(P, 60.0, bind, latency=0.0)
+    P = palettes(_step_clip(2, at=at))
+    lat = solver(P, 60.0, bind)
+    now = solver(P, 60.0, bind, latency=0.0)
     for f in range(at, 40):
-        assert _dev(now, f)[2] == pytest.approx(_dev(lat, f + 1)[2], abs=2e-3)
-    half = _solver(P, 60.0, bind, gain=0.5)
-    assert _dev(half, at + 4)[2] == pytest.approx(0.5 * _dev(lat, at + 4)[2], abs=1e-3)
+        assert dev(now, f)[2] == pytest.approx(dev(lat, f + 1)[2], abs=2e-3)
+    half = solver(P, 60.0, bind, gain=0.5)
+    assert dev(half, at + 4)[2] == pytest.approx(0.5 * dev(lat, at + 4)[2], abs=1e-3)
 
 
 def test_start_at_rest_and_optional_warmup_for_loops(tmp_path):
@@ -592,27 +563,27 @@ def test_start_at_rest_and_optional_warmup_for_loops(tmp_path):
     rv = np.zeros((n, 3))
     rv[:, 2] = 0.2 * np.sin(2 * np.pi * t)
     rv[:, 1] = 0.1 * np.cos(2 * np.pi * t)
-    P = _palettes(rv)
-    cold = _solver(P, 60.0, bind, lead_in=0.0)
-    warm = _solver(P, 60.0, bind, warmup=1)
-    assert np.allclose(_dev(cold, 0), 0.0, atol=1e-5)
-    assert np.linalg.norm(_dev(warm, 0)) > 0.2
-    two = _solver(np.concatenate([P, P]), 60.0, bind)  # the second lap of a longer take
-    assert np.allclose(_dev(warm, 0), _dev(two, n), atol=0.05)
-    assert np.allclose(_dev(warm, 30), _dev(two, n + 30), atol=0.05)
+    P = palettes(rv)
+    cold = solver(P, 60.0, bind, lead_in=0.0)
+    warm = solver(P, 60.0, bind, warmup=1)
+    assert np.allclose(dev(cold, 0), 0.0, atol=1e-5)
+    assert np.linalg.norm(dev(warm, 0)) > 0.2
+    two = solver(np.concatenate([P, P]), 60.0, bind)  # the second lap of a longer take
+    assert np.allclose(dev(warm, 0), dev(two, n), atol=0.05)
+    assert np.allclose(dev(warm, 30), dev(two, n + 30), atol=0.05)
     # warmup=0 is the plain non-looping bake, whatever the loop flag says
-    assert np.array_equal(_solver(P, 60.0, bind, warmup=0, loop=True), _solver(P, 60.0, bind))
+    assert np.array_equal(solver(P, 60.0, bind, warmup=0, loop=True), solver(P, 60.0, bind))
 
 
 def test_groups_take_their_own_file_constants(tmp_path):
     """Hair and belly addons are configured by the same code as the breasts (game
     0x648858 loop); only spring, damping and distance limit differ."""
-    P = _palettes(_step_clip(2, at=10))
+    P = palettes(_step_clip(2, at=10))
     devs = {}
     for name in ("BreastL", "JiggleBelly", "Hair"):
         bind, _tb = _bind(tmp_path, name=name)
         out = jiggle_d6.apply_jiggle(P, 60.0, bind, model="solver", props=PROPS)
-        devs[name] = abs(_dev(out, 18)[2])
+        devs[name] = abs(dev(out, 18)[2])
     # k = 200 / 70 / 100 -> relaxation 8.5 / 6.2 / 7.1 per second
     assert devs["BreastL"] < devs["Hair"] < devs["JiggleBelly"]
     bind, _tb = _bind(tmp_path, name="Hair")

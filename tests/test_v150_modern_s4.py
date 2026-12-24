@@ -35,10 +35,7 @@ import script_database as sdb
 import skeleton_records as sr
 import terrain_asset as ta
 import text_assets as txt
-
-
-def _notes(ex):
-    return "\n".join(getattr(ex, "__notes__", []))
+from conftest import notes
 
 
 # ------------------------------------------------------------------- strict zips
@@ -51,7 +48,7 @@ def test_jiggle_joint_frame_cache_with_arrays_of_different_lengths_is_refused(tm
     np.savez(cache, names=["BreastL", "BreastR"], yaxes=[[0, 1, 0]], zaxes=[[0, 0, 1]] * 2)
     with pytest.raises(ValueError, match="zip") as ei:
         jiggle_d6.joint_frames(str(bind))
-    assert _notes(ei.value) == (
+    assert notes(ei.value) == (
         "jiggle joint-frame cache %s: its arrays differ in length; "
         "delete it (it is written again)" % cache
     )
@@ -211,7 +208,7 @@ def test_decode_sequence_keeps_plain_zip_for_keys_of_different_dimension():
 def test_model_node_parse_failure_names_the_byte_order():
     with pytest.raises(ValueError, match="no node names") as ei:
         pmn.parse(b"\x00" * 64, order=">")
-    assert _notes(ei.value) == "parse_model_nodes: 64-byte header read big-endian (Xbox 360 / PS3)"
+    assert notes(ei.value) == "parse_model_nodes: 64-byte header read big-endian (Xbox 360 / PS3)"
 
 
 def test_bind_build_failure_names_the_header_file(tmp_path):
@@ -219,13 +216,13 @@ def test_bind_build_failure_names_the_header_file(tmp_path):
     hdr.write_bytes(b"\x00" * 64)
     with pytest.raises(ValueError, match="no node names") as ei:
         build_bind_file.build(str(hdr), None, str(tmp_path / "bind.npz"))
-    assert str(hdr) in _notes(ei.value)
+    assert str(hdr) in notes(ei.value)
 
 
 def test_skeleton_table_failure_names_the_family():
     with pytest.raises(ValueError) as ei:
         extract_skeletons.skeleton_from_header(b"\x00" * 64, "female")
-    assert "family 'female'" in _notes(ei.value)
+    assert "family 'female'" in notes(ei.value)
 
 
 def test_script_database_failure_names_the_file(tmp_path):
@@ -233,14 +230,14 @@ def test_script_database_failure_names_the_file(tmp_path):
     p.write_bytes(b"\xff\xff\xff\x7f")
     with pytest.raises(sdb.DatabaseError, match="not a script database") as ei:
         sdb.load(str(p))
-    assert str(p) in _notes(ei.value) and "4 bytes" in _notes(ei.value)
+    assert str(p) in notes(ei.value) and "4 bytes" in notes(ei.value)
 
 
 def test_particle_failure_says_the_untyped_layout_fails_too():
     data = struct.pack("<I", 5) + b"Abcd\0" + struct.pack("<I", 100)
     with pytest.raises(pa.ParticleError, match="payload of Abcd") as ei:
         pa.parse(data, order="<")
-    assert "untyped record layout fails too" in _notes(ei.value)
+    assert "untyped record layout fails too" in notes(ei.value)
 
 
 def test_bake_failure_names_the_clip(tmp_path, monkeypatch):
@@ -257,7 +254,7 @@ def test_bake_failure_names_the_clip(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="multiple of element size") as ei:
         bake_v4.bake("short_clip", bind=str(bind), bank={"short_clip": b"\x01\x02\x03\x04\x05"})
-    assert "clip 'short_clip' (5 bytes, little-endian (PC))" in _notes(ei.value)
+    assert "clip 'short_clip' (5 bytes, little-endian (PC))" in notes(ei.value)
 
 
 def test_mesh_loader_failure_names_the_model_and_submesh(monkeypatch):
@@ -275,7 +272,7 @@ def test_mesh_loader_failure_names_the_model_and_submesh(monkeypatch):
     monkeypatch.setattr(mesh_loader, "_scan_one", broken)
     with pytest.raises(struct.error, match="unpack requires") as ei:
         mesh_loader.load_submeshes(b"", b"", "Body", order=">", platform="x360", log=None)
-    note = _notes(ei.value)
+    note = notes(ei.value)
     assert note == (
         "mesh_loader: model 'Body' submesh 0 of 1 (big-endian (Xbox 360 / PS3), platform x360)"
     )
@@ -285,7 +282,7 @@ def test_character_part_failure_names_the_model_file(tmp_path):
     base = str(tmp_path / "Missing_Body")
     with pytest.raises(FileNotFoundError) as ei:
         char_lib.load_parts([base], ["root"])
-    assert base + ".model" in _notes(ei.value)
+    assert base + ".model" in notes(ei.value)
 
 
 def test_text_table_failure_names_the_asset_and_language(tmp_path):
@@ -304,14 +301,14 @@ def test_text_table_failure_names_the_asset_and_language(tmp_path):
     (root / "index.json").write_text(json.dumps(index), encoding="utf-8")
     with pytest.raises(ValueError, match="runs past the end") as ei:
         txt.load_text(str(tmp_path))
-    assert "/Localize/Menu.txt [fr]" in _notes(ei.value)
+    assert "/Localize/Menu.txt [fr]" in notes(ei.value)
 
 
 def test_pivot_book_failure_says_neither_record_layout_has_a_sheet():
     pb = b"\x00" * 12 + b"\xff\xff\xff\xff"
     with pytest.raises(ValueError, match="bad pivot book object header") as ei:
         rr.pivot_sheets(pb, order="<")
-    assert "no sheet in either record layout" in _notes(ei.value)
+    assert "no sheet in either record layout" in notes(ei.value)
 
 
 # --------------------------------------------------------------------- idioms

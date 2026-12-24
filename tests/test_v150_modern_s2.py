@@ -21,10 +21,7 @@ import anim_state_machine as asm
 import combat_meta as cm
 import fx_meta as fx
 import level_meta as lm
-
-
-def _notes(ex):
-    return "\n".join(getattr(ex, "__notes__", []))
+from conftest import notes
 
 
 # ------------------------------------------------------------------- strict zips
@@ -64,8 +61,8 @@ def test_save_reader_notes_the_offset_of_a_truncated_header():
     data = struct.pack("<I4sBII", 5, b"KPWF", 0, 1, 100) + b"\x00" * 4  # title runs past the file
     with pytest.raises(struct.error) as ei:
         lm.parse_save(data)
-    assert "payload size at offset 0xD9" in _notes(ei.value)  # 17 + 2 * 100
-    assert "file of 21 bytes" in _notes(ei.value)
+    assert "payload size at offset 0xD9" in notes(ei.value)  # 17 + 2 * 100
+    assert "file of 21 bytes" in notes(ei.value)
 
 
 def test_save_reader_notes_the_record_that_runs_past_the_payload():
@@ -73,7 +70,7 @@ def test_save_reader_notes_the_record_that_runs_past_the_payload():
     data = _kpw(0, struct.pack("<I", len(rec)) + rec)
     with pytest.raises(ValueError, match="record at 21 runs past the payload") as ei:
         lm.parse_save(data)
-    n = _notes(ei.value)
+    n = notes(ei.value)
     assert n == (
         ".kpw save: record at offset 0x15: entity 00000011, property hash 00000022, type id"
         " 00000033, 1000 words; payload ends at offset 0x25"
@@ -85,7 +82,7 @@ def test_save_file_reader_notes_the_path(tmp_path):
     p.write_bytes(b"not a save file at all")
     with pytest.raises(ValueError, match="no KPWF magic") as ei:
         lm.read_save(str(p))
-    assert str(p) in _notes(ei.value)
+    assert str(p) in notes(ei.value)
 
 
 def test_good_save_reads_without_notes():
@@ -97,7 +94,7 @@ def test_scene_reader_notes_the_scene_file(tmp_path):
     missing = str(tmp_path / "Gone.scene")
     with pytest.raises(FileNotFoundError) as ei:
         lm.scene_levels(missing)
-    assert "scene file %s" % missing in _notes(ei.value)
+    assert "scene file %s" % missing in notes(ei.value)
 
 
 def test_level_builder_notes_the_level_and_the_scene(tmp_path):
@@ -105,7 +102,7 @@ def test_level_builder_notes_the_level_and_the_scene(tmp_path):
     scene.write_bytes(b"\x00" * 8)
     with pytest.raises(ValueError, match="no load block 0000abcd") as ei:
         lm.build_level(str(scene), "Bordello", "0000abcd")
-    n = _notes(ei.value)
+    n = notes(ei.value)
     assert "level Bordello (load block 0000abcd)" in n and str(scene) in n
 
 
@@ -123,7 +120,7 @@ def test_reapplyable_scan_notes_the_fragment(tmp_path, monkeypatch):
     monkeypatch.setattr(lm, "_REAPPLY", {})
     with pytest.raises(struct.error, match="bad header") as ei:
         lm.reapplyable_fragments(str(tmp_path))
-    assert "header of fragment %s" % frag in _notes(ei.value)
+    assert "header of fragment %s" % frag in notes(ei.value)
 
 
 def test_fragment_reads_note_the_fragment_of_an_error_they_let_through(tmp_path, monkeypatch):
@@ -152,7 +149,7 @@ def test_fragment_reads_note_the_fragment_of_an_error_they_let_through(tmp_path,
     monkeypatch.setattr(kapow_json, "load_fragment", broken)
     with pytest.raises(IndexError, match="chunk 3 of 2") as ei:
         db.nodes(rel)
-    assert _notes(ei.value) == "sound_meta: fragment %s (%s)" % (rel, path)
+    assert notes(ei.value) == "sound_meta: fragment %s (%s)" % (rel, path)
     # combat_meta (and fx_meta) read their fragments through it
     data = object.__new__(cm.CombatData)
     data.db, data.extract_out = db, str(tmp_path)
@@ -160,7 +157,7 @@ def test_fragment_reads_note_the_fragment_of_an_error_they_let_through(tmp_path,
     db._trees.clear()
     with pytest.raises(IndexError) as ei:
         data._load()
-    assert _notes(ei.value) == "sound_meta: fragment %s (%s)" % (rel, path)
+    assert notes(ei.value) == "sound_meta: fragment %s (%s)" % (rel, path)
 
 
 def test_anim_meta_table_readers_note_the_path(tmp_path):
@@ -168,10 +165,10 @@ def test_anim_meta_table_readers_note_the_path(tmp_path):
     bad.write_text("{not json", encoding="utf-8")
     with pytest.raises(json.JSONDecodeError) as ei:
         cm.main(["combat_meta.py", str(bad)])
-    assert "anim_meta table %s" % bad in _notes(ei.value)
+    assert "anim_meta table %s" % bad in notes(ei.value)
     with pytest.raises(json.JSONDecodeError) as ei:
         fx.build(str(tmp_path), str(bad))
-    assert "fx_meta: anim_meta table %s" % bad in _notes(ei.value)
+    assert "fx_meta: anim_meta table %s" % bad in notes(ei.value)
 
 
 def test_clip_reader_notes_the_clip_and_its_byte_order(tmp_path):
@@ -179,7 +176,7 @@ def test_clip_reader_notes_the_clip_and_its_byte_order(tmp_path):
     clip.write_bytes(b"abcd")
     with pytest.raises(struct.error) as ei:
         am.clip_facts(str(clip))
-    n = _notes(ei.value)
+    n = notes(ei.value)
     assert str(clip) in n and "4 bytes" in n and "little-endian (PC)" in n
 
 
@@ -187,7 +184,7 @@ def test_class_reader_notes_the_fragment(tmp_path):
     missing = str(tmp_path / "AnimationClassX.fragment")
     with pytest.raises(FileNotFoundError) as ei:
         am.load_class_tree(missing)
-    assert "AnimationClass fragment %s" % missing in _notes(ei.value)
+    assert "AnimationClass fragment %s" % missing in notes(ei.value)
 
 
 def test_bind_readers_note_the_bind_file(tmp_path):
@@ -195,10 +192,10 @@ def test_bind_readers_note_the_bind_file(tmp_path):
     bind.write_bytes(b"this is not an npz archive")
     with pytest.raises(Exception) as ei:
         am.skeletons(str(tmp_path))
-    assert "bind skeleton %s" % bind in _notes(ei.value)
+    assert "bind skeleton %s" % bind in notes(ei.value)
     with pytest.raises(Exception) as ei:
         am.ContactCheck(str(tmp_path))._load(str(tmp_path / "RSH_a.animation"))
-    n = _notes(ei.value)
+    n = notes(ei.value)
     assert "bind skeleton %s" % bind in n and "RSH_a.animation" in n
 
 

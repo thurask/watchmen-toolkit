@@ -32,11 +32,8 @@ import obj_mtl
 import texture_carve
 import texture_header
 import texture_sheet
+from conftest import notes
 from test_formats_v2 import _TEX, _block
-
-
-def _notes(ei):
-    return "\n".join(getattr(ei.value, "__notes__", ()))
 
 
 # ---------------------------------------------------------------------------
@@ -100,8 +97,8 @@ def test_naz_entries_notes_the_central_directory_record(tmp_path):
     p.write_bytes(b"\0" * 64 + _eocd(3, 0))
     with pytest.raises(ValueError, match="bad central-dir magic at 0x0") as ei:
         list(naz_archive.naz_entries(p))
-    assert "central-directory record 0 of 3 at 0x0" in _notes(ei)
-    assert str(p) in _notes(ei)
+    assert "central-directory record 0 of 3 at 0x0" in notes(ei.value)
+    assert str(p) in notes(ei.value)
     assert str(ei.value) == "bad central-dir magic at 0x0"  # the message is unchanged
 
 
@@ -110,7 +107,7 @@ def test_naz_entries_notes_the_archive_that_is_not_one(tmp_path):
     p.write_bytes(b"PK" + b"\0" * 40)
     with pytest.raises(ValueError, match="not a NAZ archive") as ei:
         list(naz_archive.naz_entries(p))
-    assert str(p) in _notes(ei) and "EOCD record at 0x14 of 42 bytes" in _notes(ei)
+    assert str(p) in notes(ei.value) and "EOCD record at 0x14 of 42 bytes" in notes(ei.value)
 
 
 def test_naz_read_notes_the_entry(tmp_path):
@@ -119,12 +116,12 @@ def test_naz_read_notes_the_entry(tmp_path):
     bad = naz_archive.NazEntry("/levels/x.block_h_z", 8, 16, 100, 16)
     with pytest.raises(zlib.error) as ei:
         naz_archive.naz_read(p, bad)
-    n = _notes(ei)
+    n = notes(ei.value)
     assert "entry /levels/x.block_h_z, 16 bytes stored at 0x10, method 8" in n and str(p) in n
     other = naz_archive.NazEntry("/levels/y.bin", 9, 4, 4, 0)
     with pytest.raises(ValueError, match="unsupported compression 9") as ei:
         naz_archive.naz_read(p, other)
-    assert "entry /levels/y.bin, 4 bytes stored at 0x0, method 9" in _notes(ei)
+    assert "entry /levels/y.bin, 4 bytes stored at 0x0, method 9" in notes(ei.value)
     stored = naz_archive.NazEntry("/levels/z.bin", 0, 4, 4, 0)
     assert naz_archive.naz_read(p, stored) == b"\0" * 4  # the good paths are untouched
 
@@ -132,7 +129,7 @@ def test_naz_read_notes_the_entry(tmp_path):
 def test_extract_block_notes_a_short_header():
     with pytest.raises(struct.error) as ei:
         list(kapow_block.extract_block(b"\0" * 100, None))
-    assert "block header: 100 bytes, language slot 0" in _notes(ei)
+    assert "block header: 100 bytes, language slot 0" in notes(ei.value)
 
 
 def test_extract_block_notes_the_asset_whose_blob_fails(monkeypatch):
@@ -142,7 +139,7 @@ def test_extract_block_notes_the_asset_whose_blob_fails(monkeypatch):
     monkeypatch.setenv("WATCHMEN_MAX_INFLATE", "64")
     with pytest.raises(ValueError, match="inflate ceiling") as ei:
         list(kapow_block.extract_block(h, s))
-    n = _notes(ei)
+    n = notes(ei.value)
     assert "block asset tex_a (record 0, type Texture, little-endian (PC))" in n
     assert "header blob at 0x%X, %d bytes" % (400 + 24 + 4 + 4 + 6 + 1, len(blob)) in n
 
@@ -161,7 +158,7 @@ def test_block_trailer_notes_both_layouts_and_keeps_the_report_text():
         kapow_block.parse_block_trailer(h)
     assert (
         "block trailer at 0x190, 4 bytes, little-endian (PC): read with 3-float and with "
-        "4-float stream-set bounds" in _notes(ei)
+        "4-float stream-set bounds" in notes(ei.value)
     )
     # block_stream_sets reports the message alone (what the extract log shows)
     assert kapow_block.block_stream_sets(h) == ([], "block trailer: read past its end")
@@ -174,7 +171,9 @@ def test_carve_texture_notes_the_texture(tmp_path, monkeypatch):
     monkeypatch.setattr(texture_header, "is_texture_header", boom)
     with pytest.raises(struct.error) as ei:
         texture_carve.carve_texture(b"\0" * 32, b"\0" * 6, tmp_path / "Wall.bmp")
-    assert "texture Wall.bmp: header 6 bytes, stream 32 bytes, byte order not known" in _notes(ei)
+    assert "texture Wall.bmp: header 6 bytes, stream 32 bytes, byte order not known" in notes(
+        ei.value
+    )
 
 
 def test_decode_model_notes_the_model_and_the_console(tmp_path, monkeypatch):
@@ -187,7 +186,7 @@ def test_decode_model_notes_the_model_and_the_console(tmp_path, monkeypatch):
         model_export.decode_model(b"\0" * 12, b"\0" * 40, tmp_path / "Crate.obj", order=">")
     assert (
         "model Crate.obj: header 12 bytes, stream 40 bytes, big-endian (Xbox 360 / PS3), "
-        "platform ps3" in _notes(ei)
+        "platform ps3" in notes(ei.value)
     )
 
 

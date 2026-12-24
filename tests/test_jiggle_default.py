@@ -19,11 +19,7 @@ import pytest
 
 import characters_export as ce
 import jiggle_d6
-from conftest import rot_vector
-
-LEVER = np.array([0.0, 0.05, 0.1225])
-PARENT_ORIGIN = np.array([0.0, 1.0, 0.0])
-PROPS = dict(jiggle_d6.FILE_DEFAULTS)
+from jiggle_rig import LEVER, PARENT_ORIGIN, PROPS, dev, palettes, solver
 
 
 def _bind(tmp_path, name="BreastL"):
@@ -40,46 +36,20 @@ def _bind(tmp_path, name="BreastL"):
     return str(path)
 
 
-def _palettes(rotvecs, shift=None):
-    """Parent (and the rigid jiggle bone) rotated by rotvecs[f] about PARENT_ORIGIN."""
-    F = len(rotvecs)
-    P = np.zeros((F, 3, 3, 4))
-    P[:, 0, :, :3] = np.eye(3)
-    for f in range(F):
-        R = jiggle_d6.rotvec_to_mat(np.asarray(rotvecs[f], float))
-        t = PARENT_ORIGIN - R @ PARENT_ORIGIN + (shift[f] if shift is not None else 0.0)
-        for k in (1, 2):
-            P[f, k, :, :3] = R
-            P[f, k, :, 3] = t
-    return P
-
-
-def _dev(out, f):
-    """Deviation of the jiggle bone from its parent at frame f, parent frame, degrees."""
-    Rp = out[f, 1, :, :3].astype(np.float64)
-    Rk = out[f, 2, :, :3].astype(np.float64)
-    return np.degrees(rot_vector(Rp.T @ Rk))
-
-
-def _solver(P, fps, bind, **kw):
-    kw.setdefault("props", PROPS)
-    return jiggle_d6.apply_jiggle(P, fps, bind, model="solver", **kw)
-
-
 def _cycle(n, fps=30.0, closed=True, amp=0.25):
     """One period of a two-axis swing: n unique frames, plus the repeat of frame 0."""
     t = np.arange(n + (1 if closed else 0)) / float(n)
     rv = np.zeros((len(t), 3))
     rv[:, 2] = amp * np.sin(2 * np.pi * t)
     rv[:, 1] = 0.5 * amp * np.cos(4 * np.pi * t)
-    return _palettes(rv)
+    return palettes(rv)
 
 
 def _old_inputs():
     t = np.arange(150) / 30.0
     rv = np.stack([0.1 * np.sin(5 * t), 0.3 * np.sin(9 * t + 1), 0.4 * np.sin(13 * t)], 1)
     shift = np.stack([0.05 * np.sin(7 * t), 0.02 * np.sin(11 * t), 0.0 * t], 1)
-    return _palettes(rv, shift)
+    return palettes(rv, shift)
 
 
 # ---------------------------------------------------------------------------
@@ -96,7 +66,7 @@ def test_solver_is_the_default_everywhere(tmp_path):
     assert jiggle_d6.resolve_model() == ("solver", "file")
     assert watchmen.JIGGLE_MODELS[0] == "solver"
     assert set(watchmen.JIGGLE_MODELS) == set(jiggle_d6.MODELS)
-    want = _solver(P, 30.0, bind)
+    want = solver(P, 30.0, bind)
     assert np.array_equal(jiggle_d6.apply_jiggle(P, 30.0, bind, props=PROPS), want)
     assert ce.jiggle_cache_dir("/o/_bake/female") == ce.jiggle_cache_dir(
         "/o/_bake/female", "solver"
@@ -254,26 +224,26 @@ def test_closed_loop_is_seamless_and_starts_inside_its_cycle(tmp_path):
     n, fps = 40, 30.0
     P = _cycle(n, fps)
     st = {}
-    loop = _solver(P, fps, bind, loop=True, stats=st)
-    once = _solver(P, fps, bind)
-    rest = _solver(P, fps, bind, lead_in=0.0)
+    loop = solver(P, fps, bind, loop=True, stats=st)
+    once = solver(P, fps, bind)
+    rest = solver(P, fps, bind, lead_in=0.0)
     s = st["BreastL"]
     assert s["loop"] is True and s["frames"] == n and s["steps"] == 80
     assert 2 <= s["laps"] <= jiggle_d6.SOLVER_LOOP_MAX_LAPS
     assert s["seam_deg"] < 0.5
     assert np.allclose(loop[n], loop[0], atol=1e-12)  # frame F-1 is frame 0 again
     # degrees: the wrap jump of the non-looping bake, with the lead-in and from rest
-    assert np.linalg.norm(_dev(once, n) - _dev(once, 0)) > 0.1
-    assert np.linalg.norm(_dev(rest, n) - _dev(rest, 0)) > 1.0
-    assert np.linalg.norm(_dev(loop, 0)) > 0.5  # inside the cycle, not at rest
+    assert np.linalg.norm(dev(once, n) - dev(once, 0)) > 0.1
+    assert np.linalg.norm(dev(rest, n) - dev(rest, 0)) > 1.0
+    assert np.linalg.norm(dev(loop, 0)) > 0.5  # inside the cycle, not at rest
     # continuity through the wrap: the step n-1 -> 0 is no larger than the steps around it
-    d = np.array([_dev(loop, f) for f in range(n)])
+    d = np.array([dev(loop, f) for f in range(n)])
     steps = np.linalg.norm(np.diff(np.concatenate([d, d[:2]]), axis=0), axis=1)
     assert steps[n - 1] < 1.5 * max(steps[n - 2], steps[n])
     assert np.abs(np.diff(steps[n - 3 :])).max() < 0.5 * steps.max()
     # the parent is untouched and the result is deterministic
     assert np.allclose(loop[:, :2], P[:, :2], atol=1e-6)
-    assert np.array_equal(loop, _solver(P, fps, bind, loop=True))
+    assert np.array_equal(loop, solver(P, fps, bind, loop=True))
 
 
 def test_loop_matches_a_long_take_of_the_same_cycle(tmp_path):
@@ -283,12 +253,12 @@ def test_loop_matches_a_long_take_of_the_same_cycle(tmp_path):
     bind = _bind(tmp_path)
     n, fps = 40, 30.0
     P = _cycle(n, fps)
-    loop = _solver(P, fps, bind, loop=True)
+    loop = solver(P, fps, bind, loop=True)
     many = np.concatenate([P[:n]] * 12 + [P[:1]])
-    long_take = _solver(many, fps, bind)
+    long_take = solver(many, fps, bind)
     for f in (0, 7, 20, 39):
-        assert np.linalg.norm(_dev(loop, f)) > 0.5
-        assert np.allclose(_dev(loop, f), _dev(long_take, 10 * n + f), atol=0.15), f
+        assert np.linalg.norm(dev(loop, f)) > 0.5
+        assert np.allclose(dev(loop, f), dev(long_take, 10 * n + f), atol=0.15), f
 
 
 def test_open_loop_last_frame_is_one_step_short_of_frame_0(tmp_path):
@@ -297,11 +267,11 @@ def test_open_loop_last_frame_is_one_step_short_of_frame_0(tmp_path):
     P = _cycle(n, fps, closed=False)
     assert len(P) == n
     st = {}
-    loop = _solver(P, fps, bind, loop=True, stats=st)
+    loop = solver(P, fps, bind, loop=True, stats=st)
     assert st["BreastL"]["frames"] == n  # every frame is part of the lap
-    closed = _solver(_cycle(n, fps), fps, bind, loop=True)
+    closed = solver(_cycle(n, fps), fps, bind, loop=True)
     assert np.allclose(loop, closed[:n], atol=1e-9)
-    d = np.array([_dev(loop, f) for f in range(n)])
+    d = np.array([dev(loop, f) for f in range(n)])
     steps = np.linalg.norm(np.diff(np.concatenate([d, d[:1]]), axis=0), axis=1)
     assert steps[-1] < 1.5 * max(steps[-2], steps[0])
 
@@ -314,7 +284,7 @@ def test_loop_frames_detects_the_repeated_last_frame():
 
     assert frames(_cycle(40)) == 40  # 41 frames, the last repeats frame 0
     assert frames(_cycle(40, closed=False)) == 40
-    static = _palettes(np.zeros((12, 3)))
+    static = palettes(np.zeros((12, 3)))
     assert frames(static) == 11
 
 
@@ -325,8 +295,8 @@ def test_loop_that_does_not_settle_is_still_closed(tmp_path, monkeypatch):
     n, fps = 40, 30.0
     P = _cycle(n, fps, amp=0.5)
     st1, st2 = {}, {}
-    one = _solver(P, fps, bind, warmup=1, stats=st1)
-    auto = _solver(P, fps, bind, loop=True, stats=st2)
+    one = solver(P, fps, bind, warmup=1, stats=st1)
+    auto = solver(P, fps, bind, loop=True, stats=st2)
     assert st1["BreastL"]["laps"] == 2 and st1["BreastL"]["seam_deg"] > st2["BreastL"]["seam_deg"]
     assert np.allclose(one[n], one[0], atol=1e-12)
     assert np.allclose(auto[n], auto[0], atol=1e-12)
@@ -335,19 +305,19 @@ def test_loop_that_does_not_settle_is_still_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(jiggle_d6, "SOLVER_LOOP_TOL", 0.0)
     monkeypatch.setattr(jiggle_d6, "SOLVER_LOOP_SETTLE", 3.0)
     st3 = {}
-    _solver(P, fps, bind, loop=True, stats=st3)
+    solver(P, fps, bind, loop=True, stats=st3)
     assert st3["BreastL"]["laps"] == 1 + int(math.ceil(3.0 / (n / fps) - 1e-9))
     monkeypatch.setattr(jiggle_d6, "SOLVER_LOOP_SETTLE", 1e9)
     monkeypatch.setattr(jiggle_d6, "SOLVER_LOOP_MAX_LAPS", 5)
-    _solver(P, fps, bind, loop=True, stats=st3)
+    solver(P, fps, bind, loop=True, stats=st3)
     assert st3["BreastL"]["laps"] == 5
 
 
 def test_static_loop_stays_at_rest(tmp_path):
     bind = _bind(tmp_path)
-    P = _palettes(np.tile([0.0, 0.2, 0.1], (30, 1)))
+    P = palettes(np.tile([0.0, 0.2, 0.1], (30, 1)))
     st = {}
-    out = _solver(P, 30.0, bind, loop=True, stats=st)
+    out = solver(P, 30.0, bind, loop=True, stats=st)
     assert st["BreastL"]["laps"] == 2 and st["BreastL"]["seam_deg"] < 1e-9
     assert np.allclose(out, P, atol=1e-9)
 
@@ -361,15 +331,15 @@ def test_clip_that_starts_still_starts_at_rest(tmp_path):
     bind = _bind(tmp_path)
     rv = np.zeros((60, 3))
     rv[10:, 2] = math.radians(5.0)
-    P = _palettes(rv)
+    P = palettes(rv)
     st = {}
-    out = _solver(P, 60.0, bind, stats=st)
+    out = solver(P, 60.0, bind, stats=st)
     assert st["BreastL"] == dict(loop=False, frames=60, steps=59, lead_in_steps=15)
     assert jiggle_d6.SOLVER_LEAD_IN == 0.25
-    assert np.array_equal(out, _solver(P, 60.0, bind, lead_in=0.0))
-    assert np.allclose(_dev(out, 0), 0.0, atol=1e-9)
-    assert np.allclose(_dev(out, 9), 0.0, atol=1e-9)
-    assert abs(_dev(out, 12)[2]) > 1.0
+    assert np.array_equal(out, solver(P, 60.0, bind, lead_in=0.0))
+    assert np.allclose(dev(out, 0), 0.0, atol=1e-9)
+    assert np.allclose(dev(out, 9), 0.0, atol=1e-9)
+    assert abs(dev(out, 12)[2]) > 1.0
 
 
 def test_clip_cut_out_of_motion_starts_with_the_lag_of_that_motion(tmp_path):
@@ -381,23 +351,23 @@ def test_clip_cut_out_of_motion_starts_with_the_lag_of_that_motion(tmp_path):
     rv = np.zeros((len(t), 3))
     rv[:, 2] = 1.5 * t  # constant-rate turn ...
     rv[:, 1] = 0.1 * np.sin(2 * np.pi * 0.5 * t)  # ... plus a slow sway
-    long_take = _solver(_palettes(rv), fps, bind, lead_in=0.0)
-    cut = _palettes(rv[30:])
-    lead = _solver(cut, fps, bind)
-    rest = _solver(cut, fps, bind, lead_in=0.0)
-    want = _dev(long_take, 30)
+    long_take = solver(palettes(rv), fps, bind, lead_in=0.0)
+    cut = palettes(rv[30:])
+    lead = solver(cut, fps, bind)
+    rest = solver(cut, fps, bind, lead_in=0.0)
+    want = dev(long_take, 30)
     assert np.linalg.norm(want) > 1.0
-    assert np.allclose(_dev(rest, 0), 0.0, atol=1e-9)
-    assert np.linalg.norm(_dev(lead, 0) - want) < 0.2 * np.linalg.norm(want)
+    assert np.allclose(dev(rest, 0), 0.0, atol=1e-9)
+    assert np.linalg.norm(dev(lead, 0) - want) < 0.2 * np.linalg.norm(want)
     for f in (0, 3, 8):
-        e_lead = np.linalg.norm(_dev(lead, f) - _dev(long_take, 30 + f))
-        e_rest = np.linalg.norm(_dev(rest, f) - _dev(long_take, 30 + f))
+        e_lead = np.linalg.norm(dev(lead, f) - dev(long_take, 30 + f))
+        e_rest = np.linalg.norm(dev(rest, f) - dev(long_take, 30 + f))
         assert e_lead < 0.25 * e_rest, f
     # later the start is forgotten either way
-    assert np.allclose(_dev(lead, 100), _dev(rest, 100), atol=0.02)
+    assert np.allclose(dev(lead, 100), dev(rest, 100), atol=0.02)
     # loop=False / warmup=0 are this same bake
-    assert np.array_equal(lead, _solver(cut, fps, bind, loop=False))
-    assert np.array_equal(lead, _solver(cut, fps, bind, loop=True, warmup=0))
+    assert np.array_equal(lead, solver(cut, fps, bind, loop=False))
+    assert np.array_equal(lead, solver(cut, fps, bind, loop=True, warmup=0))
 
 
 # ---------------------------------------------------------------------------
@@ -412,10 +382,10 @@ def test_short_clips_are_returned_unchanged_looping_or_not(tmp_path, frames):
     bind = _bind(tmp_path)
     rv = np.zeros((frames, 3))
     rv[:, 2] = np.linspace(0.0, 0.3, frames)
-    P = _palettes(rv)
+    P = palettes(rv)
     for kw in (dict(), dict(loop=True), dict(warmup=2), dict(lead_in=0.0)):
         st = {}
-        out = _solver(P, 30.0, bind, stats=st, **kw)
+        out = solver(P, 30.0, bind, stats=st, **kw)
         assert out is P and st == {}, kw
     assert jiggle_d6.apply_jiggle(P, 30.0, bind, loop=True) is P
 
@@ -424,13 +394,13 @@ def test_four_frame_loop_is_baked_and_closed(tmp_path):
     bind = _bind(tmp_path)
     rv = np.zeros((4, 3))
     rv[:, 2] = [0.0, 0.2, -0.2, 0.0]
-    P = _palettes(rv)
+    P = palettes(rv)
     st = {}
-    out = _solver(P, 10.0, bind, loop=True, stats=st)
+    out = solver(P, 10.0, bind, loop=True, stats=st)
     assert st["BreastL"]["frames"] == 3 and st["BreastL"]["steps"] == 18
     assert np.all(np.isfinite(out))
     assert np.allclose(out[3], out[0], atol=1e-12)
-    assert np.linalg.norm(_dev(out, 1)) > 0.1
+    assert np.linalg.norm(dev(out, 1)) > 0.1
 
 
 # ---------------------------------------------------------------------------
