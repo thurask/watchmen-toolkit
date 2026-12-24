@@ -2445,224 +2445,187 @@ def _face_textures(face, texroots, extract_out):
     return tex
 
 
-def face_attach(model_base, bone, bind, bn, cname, extract_out, outdir, align_ref=None):
-    """Animated face attach: face bind from the head model's own nodes, its
-    family's expression poses baked on, alignment M,t mapping face-model space
-    -> body bind space (the node-FK alignment of _rigid_attach_parts)."""
-    import bake_v4
-    import char_lib
-    import parse_model_nodes
+def _face_bind(model_base, extract_out):
+    """The bind file of the head model's own nodes, built when it is not there yet."""
     import build_bind_file as bbf
-    import face_export
 
-    # face bind
     fdir = os.path.join(extract_out, "binds", "face")
     os.makedirs(fdir, exist_ok=True)
-    head = os.path.basename(model_base)
-    fbind = os.path.join(fdir, "bind_face_%s.npz" % head)
+    fbind = os.path.join(fdir, "bind_face_%s.npz" % os.path.basename(model_base))
     if not os.path.exists(fbind):
         bbf.build(model_base + ".model", None, fbind)
-    # alignment from both models' conj-gauge FK
-    names, pos, quat, parent = parse_model_nodes.parse(_read_bytes(model_base + ".model"))
-    pos[0] = 0
-    quat[0] = np.array([0, 0, 0, 1.0])
-    parent[0] = -1
-    fb = load_npz(fbind)
-    fbn = [str(x) for x in fb["names"]]
-    hi = fbn.index(bone)
-    Rf, tf = fb["Rb"][hi], fb["tb"][hi]
-    bv = load_npz(bind)
-    bidx = bn.index(bone)
-    Rb, tbb = bv["Rb"][bidx], bv["tb"][bidx]
-    M = Rb @ np.linalg.inv(Rf)
-    t = tbb - M @ tf
-    # face parts (face-model space) + family poses
-    import variant_glb as _vgk
+    return fbind
 
-    parts = char_lib.load_parts([model_base], fbn)
-    proxy_slots = []
-    if align_ref is None:
-        # NAME-PROXY RIDE (see docs/ENGINE_CONSTANTS.md; without it the
-        # NiteOwl cowl moves separately from the body).  The cowl/head
-        # models blend real weight onto Bip01/Neck/
-        # clavicles/twists; a rigid Head ride over-rotates all of it.  Face-rig
-        # slots NOT under Head whose names exist in the body bind ride the
-        # matching BODY joint via the same per-body-slot proxy mechanism the
-        # weight-transfer path uses (write_glb unchanged).
-        fpar0 = fb["par"]
 
-        def _below0(k):
-            pnt = fpar0[k]
-            while pnt >= 0:
-                if fbn[pnt] == "Head":
-                    return True
-                pnt = fpar0[pnt]
-            return False
+def _below_head(names, par):
+    """One bool per bone of a face rig: is Head among its ancestors?"""
 
-        NAME_MAP = {"Bip01": "Bip"}
-        slotmap = {}
-        proxy_align = []
-        B4b = np.eye(4)
-        B4fk = np.eye(4)
-        for k, n in enumerate(fbn):
-            if _below0(k) or n in ("Head", "GamePivot", "Interact", "interact"):
-                continue
-            bnm = NAME_MAP.get(n, n)
-            if bnm in bn:
-                bs = bn.index(bnm)
-                # PER-BONE alignment: engine drives
-                # the face-rig bone with the body bone's WORLD, skinning stays
-                # against the FACE rig's own bind => proxy skin = P_body(bs) @
-                # B_body(bs) @ inv(B_face(k)).  Equals the global head-frame
-                # M4 only when the two binds align (Neck/clavicles/twists do;
-                # NTO cowl 'Bip01' is 0.34m/122deg off -> M4 would sling its
-                # verts around the root = giraffe neck).
-                B4b = np.eye(4)
-                B4b[:3, :3] = bv["Rb"][bs]
-                B4b[:3, 3] = bv["tb"][bs]
-                B4fk = np.eye(4)
-                B4fk[:3, :3] = fb["Rb"][k]
-                B4fk[:3, 3] = fb["tb"][k]
-                # ALIGNMENT GATE: only proxy bones whose
-                # face bind agrees with the body bind under the head-frame M4.
-                # The cowl is authored rest-coherent (one rigid M4 places ALL
-                # of it correctly), so a misaligned 'match' (NTO Bip01: 0.34m/
-                # 122deg vs body Bip) is NOT an engine ride target - driving
-                # its verts with the body-root palette slings the skirt base
-                # around = giraffe neck. Misaligned bones keep the anchor ride.
-                Mk = B4b @ np.linalg.inv(B4fk)
-                M4g = np.eye(4)
-                M4g[:3, :3] = M
-                M4g[:3, 3] = t
-                _dp = np.linalg.norm(
-                    Mk[:3, 3] - M4g[:3, 3] + (Mk[:3, :3] - M4g[:3, :3]) @ fb["tb"][k]
-                )
-                _dR = np.degrees(
-                    np.arccos(np.clip((np.trace(Mk[:3, :3].T @ M4g[:3, :3]) - 1) / 2, -1, 1))
-                )
-                if _dp > 0.02 or _dR > 5.0:
-                    # Misaligned 'match' = the mini-rig ROOT (NTO cowl Bip01:
-                    # zeroed bind, Head's grandparent; its verts = the skirt
-                    # base at chest height). Neither extreme is right: a
-                    # Head-anchor ride pitches the skirt with the head, an
-                    # entity ride leaves it behind when the torso moves
-                    # (giraffe neck). The verts sit at upper-chest
-                    # height with clavicle weights already separate -> ride
-                    # the UPPER TORSO: proxy to Spine2 with the global M4
-                    # (S = P_spine2@M4: exact at rest, follows the chest).
-                    for _cand in ("Spine2", "Spine1", "Spine"):
-                        if _cand in bn:
-                            break
-                    _tor = bn.index(_cand) if _cand in bn else 0
-                    proxy_slots.append(_tor)
-                    proxy_align.append(M4g)
-                    slotmap[k] = len(fbn) + len(proxy_slots) - 1
-                    print(
-                        "  name-proxy %s -> %s ride (bind off %.2fm/%.0fdeg)"
-                        % (n, bn[_tor], _dp, _dR)
-                    )
-                    continue
-                proxy_slots.append(bs)
-                proxy_align.append(Mk)
-                slotmap[k] = len(fbn) + len(proxy_slots) - 1
-        if slotmap:
-            parts = [
-                _vgk.keep_attrs(
-                    _pt,
-                    (
-                        _pt[0],
-                        np.where(
-                            np.isin(_pt[1], list(slotmap)),
-                            np.vectorize(lambda x: slotmap.get(int(x), int(x)))(_pt[1]),
-                            _pt[1],
-                        ).astype(_pt[1].dtype),
-                        _pt[2],
-                        _pt[3],
-                        _pt[4],
-                        _pt[5],
-                    ),
-                )
-                for _pt in parts
-            ]
-            print("  name-proxy ride: %s" % [bn[b] for b in proxy_slots])
-    if align_ref is not None:
-        # GROUND-TRUTH alignment: register the face twin onto the static head
-        # it replaces (authored in body space) -- cutscene heads carry a
-        # slightly different head-vs-bone orientation than the game heads, so
-        # pure bone-frame alignment tilts the face (verified in Blender).
-        ref_parts = char_lib.load_parts([align_ref], bn)
-        A = max((pt[0] for pt in parts), key=len)  # twin's biggest submesh
-        B = np.vstack([pt[0] for pt in ref_parts])
-        M0 = M.copy()
-        M, t, res = _icp_refine(np.asarray(A, float), np.asarray(B, float), M, t)
-        dang = np.degrees(np.arccos(np.clip((np.trace(M0.T @ M) - 1) / 2, -1, 1)))
-        print(
-            "  face align %s: ICP residual %.4f, correction %.2f deg"
-            % (os.path.basename(model_base), res, dang)
+    def below(k):
+        pnt = par[k]
+        while pnt >= 0:
+            if names[pnt] == "Head":
+                return True
+            pnt = par[pnt]
+        return False
+
+    return [below(k) for k in range(len(names))]
+
+
+def _rigid4(R, t):
+    """The 4x4 matrix of the rotation R and the translation t."""
+    out = np.eye(4)
+    out[:3, :3] = R
+    out[:3, 3] = t
+    return out
+
+
+def _ride_offset(A, B, at):
+    """How far the rigid matrices A and B disagree: (metres at the point `at`, degrees)."""
+    dist = np.linalg.norm(A[:3, 3] - B[:3, 3] + (A[:3, :3] - B[:3, :3]) @ at)
+    cos = (np.trace(A[:3, :3].T @ B[:3, :3]) - 1) / 2
+    return dist, np.degrees(np.arccos(np.clip(cos, -1, 1)))
+
+
+def _name_proxies(fb, fbn, bv, bn, M, t):
+    """The name-proxy ride (docs/ENGINE_CONSTANTS.md; without it the NiteOwl cowl moves
+    separately from the body) -> (body slots, their alignments, {face slot: proxy slot}).
+
+    The cowl / head models blend real weight onto Bip01 / Neck / clavicles / twists; a
+    rigid Head ride over-rotates all of it.  Face-rig slots NOT under Head whose names
+    exist in the body bind ride the matching BODY joint through the per-body-slot
+    proxies the weight transfer uses too."""
+    slots, aligns, slotmap = [], [], {}
+    M4 = _rigid4(M, t)
+    below = _below_head(fbn, fb["par"])
+    for k, n in enumerate(fbn):
+        if below[k] or n in ("Head", "GamePivot", "Interact", "interact"):
+            continue
+        body_name = {"Bip01": "Bip"}.get(n, n)
+        if body_name not in bn:
+            continue
+        slot = bn.index(body_name)
+        # PER-BONE alignment: the engine drives the face-rig bone with the body bone's
+        # WORLD, skinning stays against the FACE rig's own bind => proxy skin =
+        # P_body(slot) @ B_body(slot) @ inv(B_face(k)).  It equals the head-frame M4
+        # where the two binds align (Neck / clavicles / twists do).
+        align = _rigid4(bv["Rb"][slot], bv["tb"][slot]) @ np.linalg.inv(
+            _rigid4(fb["Rb"][k], fb["tb"][k])
         )
-        # WEIGHT TRANSFER: the static head is body-skinned with a soft blend
-        # (e.g. 92%% Head + 8%% Spine2 at the neck base); a rigid ride on Head
-        # over-rotates.  Copy each twin vertex's body blend from its
-        # nearest static-head vertex; core (non-face-bone) weight goes to
-        # per-body-slot PROXY joints, face-bone weight stays on the face rig.
-        fpar = fb["par"]
+        dist, deg = _ride_offset(align, M4, fb["tb"][k])
+        if dist > 0.02 or deg > 5.0:
+            # A misaligned match is the mini-rig ROOT (NTO cowl Bip01: 0.34 m / 122 deg
+            # off the body's Bip; its verts are the skirt base at chest height), NOT an
+            # engine ride target: the cowl is authored rest-coherent, one rigid M4
+            # places all of it.  Driven by the body root the skirt is slung around
+            # (giraffe neck), a Head ride pitches it with the head and an entity ride
+            # leaves it behind when the torso moves -> it rides the UPPER TORSO with the
+            # global M4 (exact at rest, follows the chest).
+            slot = next((bn.index(c) for c in ("Spine2", "Spine1", "Spine") if c in bn), 0)
+            align = M4
+            print("  name-proxy %s -> %s ride (bind off %.2fm/%.0fdeg)" % (n, bn[slot], dist, deg))
+        slotmap[k] = len(fbn) + len(slots)
+        slots.append(slot)
+        aligns.append(align)
+    return slots, aligns, slotmap
 
-        def _below(k):
-            pnt = fpar[k]
-            while pnt >= 0:
-                if fbn[pnt] == "Head":
-                    return True
-                pnt = fpar[pnt]
-            return False
 
-        facemask = np.array([_below(k) for k in range(len(fbn))])
-        refV = np.vstack([pt[0] for pt in ref_parts])
-        refSI = np.vstack([pt[1] for pt in ref_parts])
-        refSW = np.vstack([pt[2] for pt in ref_parts])
-        newparts = []
-        for _pt in parts:
-            V, SI, SW, T, UV, nm = _pt
-            V2 = np.asarray(V, float) @ M.T + t
-            nn = np.empty(len(V2), int)
-            CH = 512
-            for i0 in range(0, len(V2), CH):
-                d = ((V2[i0 : i0 + CH, None, :] - refV[None, :, :]) ** 2).sum(2)
-                nn[i0 : i0 + CH] = d.argmin(1)
-            nSI = np.zeros_like(SI)
-            nSW = np.zeros_like(SW)
-            for vi in range(len(V2)):
-                comps = []
-                wC = 0.0
-                for c in range(SI.shape[1]):
-                    w = float(SW[vi, c])
-                    if w <= 0:
-                        continue
-                    if facemask[SI[vi, c]]:
-                        comps.append((int(SI[vi, c]), w))
-                    else:
-                        wC += w
-                if wC > 0:
-                    bslots = {}
-                    ri = nn[vi]
-                    for c in range(refSI.shape[1]):
-                        w = float(refSW[ri, c])
-                        if w > 0:
-                            bslots[int(refSI[ri, c])] = bslots.get(int(refSI[ri, c]), 0) + w
-                    tot = sum(bslots.values()) or 1.0
-                    for bs, w in bslots.items():
-                        if bs not in proxy_slots:
-                            proxy_slots.append(bs)
-                        comps.append((len(fbn) + proxy_slots.index(bs), wC * w / tot))
-                comps.sort(key=lambda x: -x[1])
-                comps = comps[:4]
-                tw = sum(w for _, w in comps) or 1.0
-                for c, (jidx, w) in enumerate(comps):
-                    nSI[vi, c] = jidx
-                    nSW[vi, c] = w / tw
-            newparts.append(_vgk.keep_attrs(_pt, (V, nSI, nSW.astype(np.float32), T, UV, nm)))
-        parts = newparts
-        print("  weight transfer: proxy body slots %s" % [bn[b] for b in proxy_slots])
-    fam = face_export.head_family(head)
+def _remap_joints(part, slotmap):
+    """`part` with its joint indices replaced through `slotmap`; others stay."""
+    import variant_glb as vg
+
+    V, SI, SW, T, UV, nm = part
+    mapped = np.vectorize(lambda x: slotmap.get(int(x), int(x)))(SI)
+    SI = np.where(np.isin(SI, list(slotmap)), mapped, SI).astype(SI.dtype)
+    return vg.keep_attrs(part, (V, SI, SW, T, UV, nm))
+
+
+def _register_on_static(parts, ref_parts, M, t, head):
+    """GROUND-TRUTH alignment: (M, t) refined so that the face twin lies on the static
+    head it replaces (authored in body space) -- cutscene heads carry a slightly
+    different head-vs-bone orientation than the game heads, so pure bone-frame
+    alignment tilts the face (verified in Blender)."""
+    A = max((pt[0] for pt in parts), key=len)  # twin's biggest submesh
+    B = np.vstack([pt[0] for pt in ref_parts])
+    M1, t1, res = _icp_refine(np.asarray(A, float), np.asarray(B, float), M, t)
+    dang = np.degrees(np.arccos(np.clip((np.trace(M.T @ M1) - 1) / 2, -1, 1)))
+    print("  face align %s: ICP residual %.4f, correction %.2f deg" % (head, res, dang))
+    return M1, t1
+
+
+def _nearest_rows(P, Q, block=512):
+    """For every row of P the index of the nearest row of Q."""
+    out = np.empty(len(P), int)
+    for i in range(0, len(P), block):
+        d = ((P[i : i + block, None, :] - Q[None, :, :]) ** 2).sum(2)
+        out[i : i + block] = d.argmin(1)
+    return out
+
+
+def _body_blend(si, sw):
+    """{body slot: weight} of one static-head vertex."""
+    out = {}
+    for s, w in zip(si, sw, strict=True):
+        w = float(w)
+        if w > 0:
+            out[int(s)] = out.get(int(s), 0) + w
+    return out
+
+
+def _vertex_influences(si, sw, on_face, blend, nface, proxy_slots):
+    """The up to four (joint, weight) of one twin vertex, heaviest first, weights
+    summing to 1: face-bone weight stays, the rest is dealt out over the body `blend`
+    of its static-head vertex through proxy joints (`proxy_slots` grows as needed)."""
+    comps, core = [], 0.0
+    for s, w in zip(si, sw, strict=True):
+        w = float(w)
+        if w <= 0:
+            continue
+        if on_face[s]:
+            comps.append((int(s), w))
+        else:
+            core += w
+    if core > 0:
+        tot = sum(blend.values()) or 1.0
+        for bs, w in blend.items():
+            if bs not in proxy_slots:
+                proxy_slots.append(bs)
+            comps.append((nface + proxy_slots.index(bs), core * w / tot))
+    comps.sort(key=lambda x: -x[1])
+    comps = comps[:4]
+    tw = sum(w for _, w in comps) or 1.0
+    return [(j, w / tw) for j, w in comps]
+
+
+def _transfer_weights(parts, ref_parts, M, t, on_face):
+    """WEIGHT TRANSFER -> (parts, body slots of the proxies): the static head is
+    body-skinned with a soft blend (e.g. 92 % Head + 8 % Spine2 at the neck base) and a
+    rigid ride on Head over-rotates.  Each twin vertex takes the body blend of its
+    nearest static-head vertex for its core (non-face-bone) weight, on per-body-slot
+    PROXY joints; face-bone weight stays on the face rig."""
+    import variant_glb as vg
+
+    refV, refSI, refSW = (np.vstack([pt[i] for pt in ref_parts]) for i in range(3))
+    out, proxy_slots = [], []
+    for part in parts:
+        V, SI, SW, T, UV, nm = part
+        near = _nearest_rows(np.asarray(V, float) @ M.T + t, refV)
+        nSI, nSW = np.zeros_like(SI), np.zeros_like(SW)
+        for vi, ri in enumerate(near):
+            blend = _body_blend(refSI[ri], refSW[ri])
+            infl = _vertex_influences(SI[vi], SW[vi], on_face, blend, len(on_face), proxy_slots)
+            for c, (joint, w) in enumerate(infl):
+                nSI[vi, c] = joint
+                nSW[vi, c] = w
+        out.append(vg.keep_attrs(part, (V, nSI, nSW.astype(np.float32), T, UV, nm)))
+    return out, proxy_slots
+
+
+def _expression_anims(fam, fbind, extract_out):
+    """[("FACE " + clip, palette, fps)]: the expression poses of the head's family, baked
+    on its own bind; a clip that fails is printed and left out."""
+    import bake_v4
+    import face_export
+
     clips = {
         k: v for k, v in face_export.face_clips(extract_out).items() if k.startswith(fam + "/")
     }
@@ -2681,35 +2644,71 @@ def face_attach(model_base, bone, bind, bn, cname, extract_out, outdir, align_re
             anims.append(("FACE " + nm, pal, fps))
         except Exception as e:
             print("  face bake fail %s: %s" % (nm, e))
-    # SYNTH (tier-3): blink + talk loops from shipped poses only, plus the
-    # pose table for body-clip category pairing in write_glb.
+    return anims
+
+
+def _synth_face_anims(poses):
+    """SYNTH (tier-3) -> (anims, the closed-eyes pose or None): blink and talk loops made
+    from shipped poses only."""
     import face_synth as fs
 
-    pose0 = {nm.split("/")[-1]: pal[0] for nm, pal, _f in anims}
+    def first(*names):
+        return next((poses[n] for n in names if n in poses), None)
 
-    def _first(*names):
-        for n in names:
-            if n in pose0:
-                return pose0[n]
-        return None
-
-    neutral = _first("MouthClosed_EyesOpen", "NiteOwl_MouthClosed")
-    closed = _first("MouthClosed_EyesClosed")
-    talk = _first("MouthTalk_EyesAnger", "NiteOwl_Talk")
+    neutral = first("MouthClosed_EyesOpen", "NiteOwl_MouthClosed")
+    closed = first("MouthClosed_EyesClosed")
+    talk = first("MouthTalk_EyesAnger", "NiteOwl_Talk")
+    anims = []
     if neutral is not None and closed is not None:
         anims.append(("FACE SYNTH Blink", fs.blink_anim(neutral, closed), 15.0))
     if neutral is not None and talk is not None:
         anims.append(("FACE SYNTH Talk", fs.talk_anim(neutral, talk), 15.0))
+    return anims, closed
+
+
+def face_attach(model_base, bone, bind, bn, cname, extract_out, outdir, align_ref=None):
+    """Animated face attach: face bind from the head model's own nodes, its
+    family's expression poses baked on, alignment M,t mapping face-model space
+    -> body bind space.  Weight on bones outside the face rides the body: through
+    the bones of the same name, or with `align_ref` (the static head this one
+    replaces) through that head's own blend."""
+    import char_lib
+    import face_export
+
+    head = os.path.basename(model_base)
+    fbind = _face_bind(model_base, extract_out)
+    fb, bv = load_npz(fbind), load_npz(bind)
+    fbn = [str(x) for x in fb["names"]]
+    hi, bidx = fbn.index(bone), bn.index(bone)
+    M = bv["Rb"][bidx] @ np.linalg.inv(fb["Rb"][hi])
+    t = bv["tb"][bidx] - M @ fb["tb"][hi]
+    parts = char_lib.load_parts([model_base], fbn)  # face-model space
+    if align_ref is None:
+        proxy_slots, proxy_align, slotmap = _name_proxies(fb, fbn, bv, bn, M, t)
+        if slotmap:
+            parts = [_remap_joints(pt, slotmap) for pt in parts]
+            print("  name-proxy ride: %s" % [bn[b] for b in proxy_slots])
+    else:
+        ref_parts = char_lib.load_parts([align_ref], bn)
+        M, t = _register_on_static(parts, ref_parts, M, t, head)
+        parts, proxy_slots = _transfer_weights(parts, ref_parts, M, t, _below_head(fbn, fb["par"]))
+        proxy_align = None
+        print("  weight transfer: proxy body slots %s" % [bn[b] for b in proxy_slots])
+    fam = face_export.head_family(head)
+    anims = _expression_anims(fam, fbind, extract_out)
+    # the pose table for body-clip category pairing in write_glb
+    poses = {nm.split("/")[-1]: pal[0] for nm, pal, _f in anims}
+    synth, closed = _synth_face_anims(poses)
     return dict(
         bind=fbind,
         parts=parts,
-        anims=anims,
+        anims=anims + synth,
         attach_idx=bidx,
         M=M,
         t=t,
         proxy_slots=proxy_slots,
-        proxy_align=(proxy_align if align_ref is None else None),
-        auto_poses=pose0,
+        proxy_align=proxy_align,
+        auto_poses=poses,
         blink_closed=closed,
         family=fam,
         head=head,
