@@ -113,7 +113,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],
@@ -284,7 +284,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],
@@ -455,7 +455,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],
@@ -573,7 +573,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],
@@ -731,7 +731,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],
@@ -846,7 +846,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],
@@ -967,7 +967,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],
@@ -1251,7 +1251,7 @@
    "  names       : 2 stored under a second spelling that differs only in letter case; written once, under the spelling of the first block in case-insensitive block order: /art/x/crate.bmp (= /art/x/Crate.bmp), /art/props/crate.model (= /art/props/Crate.model)",
    "  names       : 1 stored with different content in different blocks, or with the output path of another asset; each kept under its own name: /art/x/Glass~B.bmp",
    "  audio       : 3",
-   "  descriptor scan: find_descriptors 2 (0 to pair buffers the header lists, 2 as fallback), buffers found by scan 0, model_meta_scanned 1",
+   "  descriptor scan: find_descriptors 1 (0 to pair buffers the header lists, 1 as fallback), buffers found by scan 0, model_meta_scanned 1",
    "  output      : <tmp>/out",
    "  ! blocks    : 1 not extracted (reason logged above; exit code 1): Levels/D/D.block"
   ],

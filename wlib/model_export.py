@@ -530,8 +530,6 @@ def _decode_single_buffer(stream, descs, log, out_path, mesh):
     descriptors gave no triangle.  Replaces the geometry of `mesh` (its skin and
     restore record stay as the descriptor path left them) and returns None, or
     returns the reason nothing can be written."""
-    if not stream:  # skeleton-only models and a few empty props: nothing to decode
-        return "empty stream: the model has no mesh data"
     pick = model_mesh.pick_vertex_buffer(stream)
     if pick is None:
         return "no vertex buffer found (%d descriptor(s) in the header, %d stream bytes)" % (
@@ -865,6 +863,8 @@ def _decode_model(header, stream, out_path, tex_index, log, order, lod, status, 
         tex_index = {}
     if not callable(log):
         log = lambda *a, **k: None
+    if not stream:  # skeleton-only models and a few empty props: nothing to decode
+        return _model_skipped(log, out_path, "empty stream: the model has no mesh data")
     hplan, order = _model_order(header, stream, lod, order)
     part_xf = None
     if hplan:

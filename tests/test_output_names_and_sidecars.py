@@ -37,6 +37,7 @@ import text_assets as ta
 import extract_driver
 import extract_paths
 import model_export
+import model_header
 import model_mesh
 import obj_mtl
 import texture_carve
@@ -275,6 +276,26 @@ def test_extract_summary_stays_plain_without_repeats(tmp_path, recorded, capsys)
 
 
 # ------------------------------------------------- model without output / material
+@pytest.mark.parametrize("stream", [b"", None])
+def test_an_empty_stream_is_answered_without_reading_the_header(stream, tmp_path, monkeypatch):
+    """The skeleton files (Medium_Skeleton.model) and a few props have no mesh."""
+
+    def boom(*a, **k):
+        raise AssertionError("the header was read")
+
+    monkeypatch.setattr(model_header, "parse_model_header", boom)
+    lines, status = [], {}
+    out = tmp_path / "Medium_Skeleton.model.obj"
+    assert not model_export.decode_model(
+        _cls("ModelRes"), stream, out, {}, lines.append, status=status
+    )
+    assert lines == [
+        "      note: model Medium_Skeleton.model.obj: not decoded: empty stream: the model has no "
+        "mesh data"
+    ]
+    assert status["glb"] is None and not list(tmp_path.iterdir())
+
+
 def test_decode_model_says_why_nothing_was_written(tmp_path):
     lines = []
     out = tmp_path / "X.model.obj"
