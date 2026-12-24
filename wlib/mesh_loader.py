@@ -11,14 +11,14 @@ header parsed by parse_model_header, every buffer located by
 model_stream_layout, which must consume the stream exactly).  Each render
 buffer of vertex format 5 / 6 is one submesh, at the stream offset the header
 gives, its index run read with the buffer's primitive type (a triangle strip
-is decoded as a strip, model_header.index_triangles).  Positions are kept
-part-local, as stored (part_space=True).
+is decoded as a strip, model_header.index_triangles), with the material its
+record names in the header's texture list.  Positions are kept part-local, as
+stored (part_space=True).
 
 Fallback: the descriptor scan (find_descriptors, then the first
 stream offset where vb_ok and ib_ok hold, then char_lib.flat_buffer for a
-planar piece), used only for a model whose header path does not apply or for a
-geometry descriptor the header does not list -- and every such submesh is
-logged ("note: <model> sub<i>: header path not applicable (<why>); scanned").
+planar piece), used only for a model whose header path does not apply -- and
+every such submesh is logged ("note: <model> sub<i>: header path not applicable (<why>); scanned").
 
 Nothing is dropped silently:
 * a degenerate triangle (an index repeated) is left out, counted and logged
@@ -313,11 +313,9 @@ def load_submeshes(
     rep = LoadReport(name)
     if order is None:
         order = char_lib.model_order(mh, ms, name)
-    descs = model_mesh.find_descriptors(mh, order)
     D, why = _header_path(mh, ms, order)
     plan = []  # (desc ordinal or None, nv, stride, ib, header submesh or None)
     if D is not None:
-        extract_log.count(extract_log.SCAN_PAIRING)
         hsubs = [s for s in D["submeshes"] if s["format"] in (5, 6)]
         for s in D["submeshes"]:
             if s["format"] not in (5, 6) and log is not None:
@@ -325,34 +323,13 @@ def load_submeshes(
                     "  note: %s: render buffer %r has vertex format %d, not loaded "
                     "(a character piece is format 5 or 6)" % (name, s["name"], s["format"])
                 )
-        # The geometry descriptors are the triangle-list buffers of formats 5 / 6,
-        # in header order (the order of the stream).  Pair each with the next
-        # header buffer of the same size; one the header does not list is
-        # scanned for, right after the piece before it.  A header buffer without
-        # a descriptor (a triangle strip) is decoded from the header, in its
-        # stream place.
-        h = 0
-        for j, dsc in enumerate(descs):
-            m = h
-            while m < len(hsubs) and not (
-                hsubs[m]["primitive_type"] == 1
-                and (hsubs[m]["vertex_count"], hsubs[m]["stride"], hsubs[m]["index_bytes"]) == dsc
-            ):
-                m += 1
-            if m == len(hsubs):
-                plan.append((j,) + tuple(dsc) + (None,))
-                continue
-            for s in hsubs[h:m]:
-                plan.append((None, s["vertex_count"], s["stride"], s["index_bytes"], s))
-            plan.append((j,) + tuple(dsc) + (hsubs[m],))
-            h = m + 1
-        for s in hsubs[h:]:
+        for s in hsubs:
             plan.append((None, s["vertex_count"], s["stride"], s["index_bytes"], s))
     else:
-        for j, (nv, st, ib) in enumerate(descs):
+        for j, (nv, st, ib) in enumerate(model_mesh.find_descriptors(mh, order)):
             plan.append((j, nv, st, ib, None))
-    mats = material_refs.extract_materials(mh)
-    smat = material_refs.submesh_materials(mh, order)
+    mats = material_refs.extract_materials(mh) if D is None else []
+    smat = material_refs.submesh_materials(mh, order) if D is None else []
     subs = []
     off = 0
     si = None
@@ -443,8 +420,8 @@ def load_submeshes(
                 continue
             if k is not None and k < len(smat) and smat[k][1] < len(mats):
                 mat = mats[smat[k][1]]
-            elif hs is not None and k is None and hs.get("material") is not None:
-                mat = hs["material"]  # a buffer without a descriptor: the header's own record
+            elif hs is not None and hs["material"] is not None:
+                mat = hs["material"]  # the texture index of the buffer's own record
             elif positional and k is not None and k < len(mats):
                 mat = mats[k]
             else:

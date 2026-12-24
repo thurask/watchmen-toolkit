@@ -41,7 +41,9 @@ import model_header
 import model_mesh
 import naz_archive
 
+import skinned_model
 import test_console_characters as tc
+import test_formats_v2 as tf
 import test_part1_model_header as tm
 import test_skin_slots_and_material_pairing as tv
 
@@ -127,6 +129,42 @@ def test_the_console_scan_switch_is_named_as_the_reason(monkeypatch, capsys):
     assert "header path not applicable (WATCHMEN_CONSOLE_MODELS=scan); scanned" in (
         capsys.readouterr().out
     )
+
+
+@pytest.mark.parametrize("order", ["<", ">"])
+@pytest.mark.parametrize("name", ["Box " * 20, "4 M27", "150North_Piece_01_mesh", ""])
+def test_a_piece_takes_the_texture_of_its_own_record_whatever_its_name(no_scan, order, name):
+    """Names over 48 bytes and names that start with a digit are common in the
+    environment and prop models (Scaffold_Corner_01, SOR_Sidewalk_01)."""
+    h, s = skinned_model.build(
+        order,
+        [(0, 0, 0, 0)] * 8,
+        nsub=3,
+        materials=["wood", "rope", "steel"],
+        piece_mats=[1, 2, 0],
+        piece_names=["Rope", name, "Wood"],
+    )
+    subs, rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False)
+    assert [sb["material"] for sb in subs] == ["rope", "steel", "wood"]
+    assert rep["header"] == rep["submeshes"] == 3
+
+
+def test_a_console_texture_path_keeps_its_one_leading_slash(no_scan):
+    """A path of 46 characters: the last byte of its big-endian length is 0x2F, a '/'."""
+    path = "/art/characters/bikers/textures/Head_Beard.bmp"
+    assert struct.pack(">I", len(path) + 1)[-1:] == b"/"
+    h, s = skinned_model.build(">", [(0, 0, 0, 0)] * 8, materials=[path])
+    (sb,), _rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False)
+    assert sb["material"] == "Head_Beard" and sb["material"].path == path
+
+
+def test_an_occluder_is_not_a_piece(no_scan, capsys):
+    """The occlusion mesh of a node is a triangle list of format 5 like a drawn buffer."""
+    h, s = tf._lod_model()
+    assert model_header.parse_model_header(h)["parts"][0]["occluder"]
+    subs, rep = ml.load_submeshes(h, s, "M", skin=False, attrs=False)
+    assert [sb["V"][0, 2] for sb in subs] == [0.0, 1.0, 2.0] and rep["submeshes"] == 3
+    assert capsys.readouterr().out == ""
 
 
 def test_a_strip_buffer_is_decoded_as_a_strip(no_scan):
