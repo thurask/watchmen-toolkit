@@ -24,6 +24,7 @@ import pytest
 import extract_driver
 import model_mesh
 import pin_golden
+import skeleton_records
 import test_audio_v2 as ta
 import test_formats_v2 as tf
 import test_fullextract as tfe
@@ -117,6 +118,9 @@ def clean(monkeypatch):
     for k in [k for k in os.environ if k.startswith("WATCHMEN_")]:
         monkeypatch.delenv(k)
     monkeypatch.setattr(model_mesh, "CONSOLE_PLATFORM", None)
+    # a process-wide count, logged at the next skeleton pass: none left from another test
+    fresh = {"headers": 0, "nonfinite_windows": 0, "first": None}
+    monkeypatch.setattr(skeleton_records, "SCAN_STATS", fresh)
     return monkeypatch
 
 
