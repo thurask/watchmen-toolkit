@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.10.0 — 2026-12-23
+
+Two corrections of `anim_meta.json` and of the character GLBs that embed it: the clip a state
+plays, and the height of a pair's partner. Both change exported output on all six sets; models,
+textures, audio, text, levels and binds are as 1.7.0 to 1.9.0 write them. `anim_meta.REVISION` is 8
+and `GLB_REVISION` 4, so a resumed `characters` run builds the table and every character GLB again,
+and `faces` its heads. Tests `test_slot_clip_and_pair_height.py`.
+
+**The clip of a slot.** A state's clip is the one its slot's `targetAnimation` names, the resource
+the engine loads. It was read from the slot's editor caption, which names another clip on 40 slots
+of Part 2 and 29 of Part 1 (the same on the three platforms).
+
+- One function, `anim_state_machine.slot_clip`, for the table, the face rule and the interpreter.
+  The caption stands in only where a slot has no target (one slot of Part 1).
+- A caption that names another clip is kept as `caption_clip` in the state's clip row.
+- Nite Owl's `Finish_move_G` and `_J` pair `NTO_COM_ATT_finish_EN4_G` / `_EN4_J` with their victim
+  clips, at the same length: `confidence` is `verified` (it was `plausible`).
+- `main_clip`, durations, event times, `loop`, `clips[*].used_by` / `events` / `speeds` /
+  `weapon_use`, the face track and the hit times follow. The idle variants B, D and E of Enemy01
+  and Enemy04 are now looping clips, so their jiggle is baked as a closed lap.
+- Four `EN4_…` names that no file has are no longer in `clips`.
+
+**The partner's height.** `pairs[].placement.partner_height_offset_m` is how far the engine puts
+the partner above the height of its own `GamePivot` track: `interact_m(0).y + GamePivot_m(0).y −
+GamePivot_p(0).y`, with y = 0.04 for an `interact` key of exactly zero. One number per pair, valid
+at every t. It is 0 on 401 of the 413 pairs of Part 2 and 229 of the 237 of Part 1, and −4.2 to
++4.0 cm on the rest. A consumer that places a partner adds it to the partner's y.
+
+- `check.contact` is measured with it. `tools/blender_place_pair.py` applies it; a table without
+  the key counts as 0, and the script says so.
+- The `pair_space` and `names` sentences of `conventions` say both. They are in every character and
+  head GLB, which is why `GLB_REVISION` moves: a head's record does not name the table's revision.
+
+**Also.** `extract`, `characters` and `faces` end their log with a line that counts the descriptor
+scan (`find_descriptors`, buffers found by scanning, `model_meta_scanned`), the fallback of the
+header-driven mesh reader. A resumed `characters` run writes `sound_meta.json` again when it is
+older than `anim_meta.json`, whose main clips it copies.
+
 ## 1.9.0 — 2026-12-23
 
 What `extract`, `text` and `faces` report, what a resumed export keeps, and lookups that could

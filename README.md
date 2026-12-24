@@ -827,6 +827,7 @@ folder to pick them up. A cached raw bake records the bind and the clip
 bytes it was baked from (`bind_sha`, `clip_sha`) and is baked again when
 either differs, or when it was cached without them. A jiggle memo records the
 rate it was solved at; one without a palette of the bake's shape is solved again.
+`sound_meta.json` is written again when it is older than `anim_meta.json`.
 
 How the solver bakes a clip. A looping clip (the game's `loop` flag, from the
 animation metadata) is played until the jiggle repeats from lap to lap, or for
@@ -1435,7 +1436,8 @@ What the test files pin:
 - `test_anim_meta`, `test_names`, `test_formats_v2`, `test_phys_v2`,
   `test_interp_v2`, `test_anim_meta_v2`, `test_followup`: the animation
   metadata, names, formats, physics and interpolation rules, on synthetic
-  fixtures.
+  fixtures. `test_slot_clip_and_pair_height`: the clip a slot plays against
+  its caption, and the height of a pair's partner.
 - `test_jiggle_solver`, `test_jiggle_default`, `test_vcolor`,
   `test_face_rule`, `test_texture_lookup`, `test_texture_sheets`,
   `test_parts_and_face2`, `test_outfits_integration`, `test_materials_v2`,
@@ -1517,7 +1519,7 @@ What the test files pin:
   MTL's plain `Ns` against Blender's rule, the light-layer opacity of the
   sky pass alone and the one first-sheet reader.
 
-A checkout on its own reports 2,241 passed, 2 skipped, 2 deselected (2,243
+A checkout on its own reports 2,616 passed, 2 skipped, 2 deselected (2,618
 tests and the two opt-in validator tests; measured on Python 3.13.18 with the
 `regdump` extra installed, without which one more test of `test_names` is
 skipped for want of `capstone`); the comparison with the reference jiggle
