@@ -250,8 +250,7 @@ whose producer was not traced). The cluster ranges `a, b` are index positions (f
 
 1. **Buffers are located from the header**: `parse_model_header()` + `model_stream_layout()` (the port of
    `parse_model()` / `model_stream_layout()` from `formats_ref_parsers.py`), which must consume the stream exactly.
-   The descriptor scan (`find_descriptors` pattern match, then a byte-by-byte search for a "sane" VB offset with
-   `vb_ok` / `ib_ok`) remains only as a logged fallback for a model whose header path does not apply.
+   A model it does not hold for is not decoded, and the log says why; nothing is searched for.
 2. The primitive type (`ix`) is honoured: a strip is decoded as a strip (`index_triangles`), so the 12 `ix == 0`
    submeshes (e.g. `Palm_Banana_01`) are not dropped.
 3. Render buffers are format 5 / 6; fmt 9/10 shadow hulls and the extra buffer are accounted for in the layout
@@ -260,7 +259,7 @@ whose producer was not traced). The cluster ranges `a, b` are index positions (f
    (79 parts) is the part's **occluder** mesh for the engine's occlusion culling (0x545927 → `FUN_0053f9a5`
    "... not supported for occluder"), not a render submesh.
 5. **Materials are bound from the submesh record's texture-list index** (`tex_index`), not from the
-   `submesh_materials` / `extract_materials` regex.
+   `extract_materials` regex.
 6. Vertex colour (@20), tangent (@28), bitangent (@36), `hasColor`/`hasAlpha`, submesh and part names and the
    per-part pivot `pos`/`quat` are decoded. **Vertices are stored part-local**; the OBJ / GLB hold them in model
    space when the part transforms are applied.

@@ -1206,9 +1206,7 @@ kinds of GLB follow the sheet as described under "Materials".
 
 Limits: a console model whose console is not known and whose data does not
 show the colour byte order gets no COLOR_0 (none in the four console sets;
-see "Platform support"), and a model the header path does not read
-(none in the six tested sets) takes the descriptor scan and gets none of
-these attributes; a character GLB records missing attributes in
+see "Platform support"); a character GLB records missing attributes in
 `asset.extras.watchmen.not_decoded.vertex_attributes` and a missing colour in
 `.vertex_colour`. A texture tree without `sheet.json` gives materials that
 stay double-sided with a 0.5 cutoff. `--no-vertex-attrs` writes none of
@@ -1276,10 +1274,9 @@ otherwise:
   `asset.extras.watchmen.not_decoded.vertex_colour`.
 - **A model that gets no GLB** with `--glb` has `"glb": {"written": false,
   "reason": …}` in its `.model.json`, and the summary names it under `note:
-  no GLB for N model(s)`. A model the header path does not read is decoded
-  by the descriptor scan (`mesh_source` in the sidecar; `"submeshes"` under
-  `not_decoded` when the scan found fewer than the header lists). Neither
-  occurs in the six sets.
+  no GLB for N model(s)`. A model whose header does not read, or whose
+  stream its buffers do not fill exactly, gives no output: a `WARNING:` line
+  says why, and the summary names it. Neither occurs in the six sets.
 - **Console sounds** stay `.xma` / `.mp3` without `--vgmstream-cli` (2,974
   and 4,005 files per set with the music; the log says so).
 - **Models without mesh data** give no OBJ: the five skeleton models in
@@ -1491,8 +1488,8 @@ What the test files pin:
   riding the skeleton (on keys and between them, against the world-driven
   flat layout) and the joint names that would clash with its nodes.
   `test_mesh_loader`, `test_block_streaming`, `test_clip_resampling`,
-  `test_json_floats`, `test_adpcm_and_ogg`, `test_header_scans`: the character mesh loader (the header path,
-  strips, the scan fallback and its log line, the palette and skin rules,
+  `test_json_floats`, `test_adpcm_and_ogg`, `test_header_scans`: the character mesh loader (strips,
+  the texture of a piece, the palette and skin rules,
   the half floats on all 65,536 codes, the numpy vertex decoder against the
   per-vertex loop), the block-at-a-time extract and archive walks, the
   inflate ceiling and `--quiet`, the clip resampling by time, the exact

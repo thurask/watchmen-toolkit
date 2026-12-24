@@ -26,7 +26,7 @@ per-platform result table.
 | block → asset (header+stream) | solved & verified | `extract_block(header, RAW block_s_z)`. `KAPOW_NAZ_FORMAT.md` §2 |
 | Asset property-bag header format | characterized | typed, name-HASHED records (config). `KAPOW_NAZ_FORMAT.md` §3 |
 | **Texture header → name/format/layers** | **solved & verified** | exact header grammar; 100 % exact name + format + layers on all 186 bordello textures. `KAPOW_NAZ_FORMAT.md` §4 |
-| **Models — geometry → OBJ / GLB** | **header-driven on all six sets** (735 models with a stream per Part 2 set, 1,085 per Part 1 set; PC, Xbox 360, PS3) | `wlib/model_header.py`, `model_mesh.py`, `model_export.py`. Every buffer offset comes from the model header (§5); the descriptor scan is the fallback and decodes no shipped model. The extractor writes OBJ + MTL (and GLB with `--glb`); it has no FBX or STL writer |
+| **Models — geometry → OBJ / GLB** | **header-driven on all six sets** (735 models with a stream per Part 2 set, 1,085 per Part 1 set; PC, Xbox 360, PS3) | `wlib/model_header.py`, `model_mesh.py`, `model_export.py`. Every buffer offset comes from the model header (§5). The extractor writes OBJ + MTL (and GLB with `--glb`); it has no FBX or STL writer |
 | **Models — full byte-faithful parse** | header + stream tile exactly (740/740 Part 2 PC); node collision volumes parsed | The non-render bytes of the stream are shadow hulls, per-part occluders and cluster tables; collision volumes are in the header, per node (`skeleton_records.parse_node_tail`, `FORMATS_MISC.md`); the articulated body (ragdoll) and cloth lists are parsed (`KAPOW_NAZ_FORMAT.md` §6b) |
 | **Models — skin weights** | **decoded** (4×u8 idx @+44, 4×half wt @+48, Σ=1) | rigged GLBs need the skeleton + keyframes from the `.animation` asset; see §5 |
 | **Animation / skeleton (`.animation`)** | **decoded** — skeleton extracted (428/428), keyframe format decoded | bone names + fps + frames parse; compact quat/trans tracks decoded; `ENGINE_CONSTANTS.md` |
@@ -171,43 +171,27 @@ header).
   `characters_export` and `mesh_loader.mesh_arrays` all go through
   `wlib/mesh_loader.py` `load_submeshes`: every render buffer of format 5 / 6
   at the stream offset `decode_model_mesh` gives (part-local positions, the
-  primitive type honoured), paired with its geometry descriptor so that the
-  material is the one the descriptor index selects; a buffer the header lists
-  without a descriptor (a strip: the descriptor's last word is the primitive
-  type, `find_descriptors` wants 1) is decoded from the header. The descriptor
-  search (`vb_ok` / `ib_ok` from the end of the previous piece, then
-  `char_lib.flat_buffer`) runs only when the header path does not apply, and
-  logs `note: <model> sub<i>: header path not applicable (<why>); scanned`.
-  Measured on the six sets: every pipeline load (body parts of every variant
-  with its bind, face heads with their face binds, weapon attachments) took the
-  header path — 2,091 piece loads, 0 scanned, 0 strips, 3 degenerate triangles
-  (one per Part 2 set) — and gave arrays bit-identical to the scan's; on the
-  900 character models with a stream the scan had found every piece at the
-  header's offset (1,788 of 1,788 descriptors, 6 of them by the planar
-  fallback).
+  primitive type honoured), with the texture its own record names. A model
+  whose header does not read, or does not fill its stream, gives no piece: one
+  `WARNING:` line and an entry under `not_decoded.pieces` of the character GLB.
+  Measured on the 5,490 models of the six sets: 5 per set have an empty stream,
+  every other one reads.
 - CVarList = 24-bit count + 8-bit flags (the `& 0xFFFFFF` seen everywhere).
   Stream primitive: `ReadU32 = 0x435459`.
 
-**The descriptor scan (fallback).** `find_descriptors` / `vb_ok` /
-`decode_model` take `order=`; model jobs carry their block's order. The scan's
-vertex class is the format id `G` read from the descriptor (not an element
-count; the console declarations are not in the PC executable). Rules it uses:
-the byte order is the one with **more** descriptors (a BE model can throw a
-stray false-positive LE descriptor: X360 GimpBody LE=1 vs BE=2); `ib_ok()`
-requires the found VB to have a mostly-non-degenerate IB (<40 % repeated
-index), because on X360 a false vbo ~4 bytes before the real one passes
-`vb_ok` (positions look sane) with an index buffer ~50 % repeated-index —
-that false offset hit the Rorschach ink-blot decals (`rorschachspots01` /
-`RorschachSpots02`, 132 verts / 224 tris each; the spots sit on the mask) and
-the Twilight Lady hair submesh of `BS2_WithoutWeapon`; with `ib_ok` both
-decode bit-identical to PC (vdiff 0.0000, skin 100 %, 11/11 Rorschach parts).
-Measured with the scan: bordello block 194/194 models on PC, X360 and PS3;
-positions / uvs / faces byte-identical PC↔console (incl. a skinned model
-PC↔PS3), normals within quantization (≤0.13°, `_dec1110` solved against the PC
-half3 ground truth). `WATCHMEN_CONSOLE_MODELS=scan` sends console models to
-the scan.
-
 **Ruled out.**
+- Finding buffers by searching: a pattern match over the header for
+  `[flag][vertices][format][flag][index bytes][1]`, then a search of the stream
+  for a plausible vertex buffer. It misses triangle strips, cannot tell an
+  occluder from a drawn buffer, and accepts offsets a few bytes before the real
+  one.
+- A piece's material from the length-prefixed name before such a match. It
+  loses names over 48 bytes and names that start with a digit, and the piece
+  then takes the texture of an earlier one (270 pieces of 67 models per Part 1
+  set, 287 of 76 per Part 2 set, all in environments and props; measured).
+- Byte order from the number of such matches: it ties on models with one piece
+  (87 console Part 2 and 156 console Part 1 models came out wrong). The header
+  states it.
 - A "stride-16 baked env mesh" with int16 positions. No vertex declaration in
   the executable has a SHORT element; format 3 (stride 16) is a 2D format,
   `FLOAT2 pos + FLOAT2 uv`. All 735 model streams of Part 2 PC tile exactly
@@ -216,8 +200,7 @@ the scan.
   data (`FORMATS_MISC.md`). Which file the original observation was read from
   could not be found; it may have described a run-time buffer in a capture.
 - A rigged export that skips models with mixed 44/56-byte submeshes
-  (`len(SKIN_I) != len(subs)`): every model with a stream gets a GLB from the
-  header path.
+  (`len(SKIN_I) != len(subs)`): every model with a stream gets a GLB.
 - The names `ModelResDerivedIO::Read @ ~0x542541` and `ReadByte = 0x4353E9`
   for those two functions.
 

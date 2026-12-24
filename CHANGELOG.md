@@ -2,8 +2,29 @@
 
 ## Unreleased
 
-Tests that cover more, faster lookups in `characters`, two doc corrections. Exported output is
-unchanged.
+The descriptor scan is gone, tests that cover more, faster lookups in `characters`, two doc
+corrections. Exported output is unchanged.
+
+- **A model is read from its header or not at all.** The descriptor scan, the fallback that looked
+  for vertex buffers by pattern, decoded no model of the six sets and is removed. A model whose
+  header does not read, or whose buffers do not fill its stream exactly, is not written: `extract`
+  has one `WARNING:` line with the reason, `characters` one too and an entry under
+  `not_decoded.pieces` (`submesh` null). An empty stream is answered first (5 models per set, the
+  same `note:` line as before).
+- **The material of a character or weapon piece is the texture its own record names**, as `extract`
+  already did. It was found through a pattern match beside the header, which loses pieces with a
+  name over 48 bytes or with a digit in front. No character or weapon model has one, so the GLBs
+  are the same; read through `mesh_loader`, 270 environment and prop pieces per Part 1 set and 287
+  per Part 2 set now have their right texture.
+- **Gone with it:** the `descriptor scan:` line at the end of `extract`, `characters` and `faces`;
+  `WATCHMEN_CONSOLE_MODELS`; `mesh_source`, `header_decoded` and `submeshes` in `.model.json` (no
+  shipped model had them); `model_mesh.find_descriptors`, `pick_vertex_buffer`, `vb_ok`,
+  `vb_ok_flat`, `ib_ok`, `material_refs.submesh_materials`, `model_export.model_meta_scanned`,
+  `model_meta_reduced`, `char_lib.flat_buffer`, `watchmenlib.model_descriptors`,
+  `model_header.console_header_decode`; the `positional` argument of `mesh_loader.load_submeshes`
+  and the stream argument of `char_lib.model_order`.
+- What `load_submeshes` returns is recorded on made-up models with real headers
+  (`test_mesh_loader_paths`, `tests/skinned_model.py`).
 
 - **`characters` looks weapon models up in the run's model index.** `weapon_sets`,
   `_tw_weapon_spec` and the `GrappringGun.model` lookup walked `extracted/` again for every

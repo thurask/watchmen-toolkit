@@ -468,9 +468,7 @@ order only, so an extracted header can be read without knowing its platform
 (`kapow_block.header_order`; 5,490 of 5,490 model headers of six sets —
 Parts 1 and 2 on PC, Xbox 360, PS3 — say so, and the result agrees with the
 platform). The toolkit uses this for every header it reads outside its block
-(character parts, ragdoll rig, model nodes, skeleton names). A rule that counts
-mesh descriptors per order ties on single-submesh models and picks the wrong
-order on 87 console Part 2 and 156 console Part 1 models.
+(character parts, ragdoll rig, model nodes, skeleton names).
 
 **Property records, two layouts** (from data). A record of the bag is
 `[u32 owner][u32 key][u32 typeHash][u32 k][k dwords]` in Part 2 and in the PS3
@@ -960,7 +958,7 @@ A `ModelRes` is a mesh. Like a texture it splits across the two block files: the
 - `textureIndex` indexes the model's texture list; that is the submesh's
   material.
 - A part has one or more levels of detail, each a list of submeshes.
-- `FORMAT` is the vertex format id (`G` in the descriptor-scan code).
+- `FORMAT` is the vertex format id.
 - `indexBytes` is a byte count of `u16` indices; the last `u32` of the MeshBuffer is the primitive
   type: 0 triangle strip, 1 triangle list (table 0xc7f398 = D3D 5, 4, 6, 1, 2, 3; count rule
   0x417bf2; triangle rule 0x431206: `(i, i+1, i+2)` for even i, `(i+2, i+1, i)` for odd i).
@@ -1093,8 +1091,6 @@ not plain white, they are **not decoded**: no COLOR_0, `"not_decoded":
 ["COLOR_0"]` in `<model>.model.json` and a `note:` line; normals and tangents
 are still written, in the character GLBs too
 (`asset.extras.watchmen.not_decoded.vertex_colour`).
-`WATCHMEN_CONSOLE_MODELS=scan` sends console models back to the descriptor
-scan.
 
 ### Vertex fields
 
@@ -1266,14 +1262,13 @@ layout; `decode_model_mesh` returns everything per submesh (name, part, LOD,
 texture, positions, normals, UVs, triangles, colour, tangent, bitangent,
 joints, weights). `decode_model` writes an **OBJ + MTL** per model (and, with
 `--glb`, a GLB), with LOD 0 by default (`--model-lod N|all`) and without shadow
-hulls and occluders. The header path is used only when the header parses and
-the layout consumes the stream to the last byte; anything else takes the
-descriptor scan. It covers all six sets: both header layouts, and the console
-streams. Every model that has a stream is decoded header-driven on PC, Xbox
-360 and PS3, Parts 1 and 2 (735 per Part 2 set, 1,085 per Part 1 set); the scan
-remains as the fallback and decodes no shipped model.
+hulls and occluders. The header must parse and the layout must consume the
+stream to the last byte; a model for which either fails is not decoded, and the
+log says why. Every model that has a stream is decoded on PC, Xbox 360 and PS3,
+Parts 1 and 2 (735 per Part 2 set, 1,085 per Part 1 set), in both header
+layouts. A model with an empty stream (5 per set) has no mesh.
 
-With `--glb`, every header-decoded model gets a GLB — a rigged one when it is
+With `--glb`, every decoded model gets a GLB — a rigged one when it is
 fully skinned, a static one otherwise (735 on Part 2 PC). Those GLBs carry
 NORMAL, TANGENT (stored tangent, `w = −sign(dot(cross(N, T), B))`, only for a
 material with a normal map), COLOR_0 (only for `hasColor` buffers; float, rgb
@@ -1281,9 +1276,7 @@ sRGB → linear, alpha as stored), triangles reversed so that the normal side is
 glTF's front face, and materials from the texture's `sheet.json` (§4.6).
 `--no-vertex-attrs` writes the GLBs of releases before 1.4.0 instead: no
 NORMAL, TANGENT or COLOR_0, file winding, and a GLB only for skinned models.
-A model that takes the descriptor scan gets a GLB only when skinned, without
-these attributes. Console and Part 1 models are header-decoded too (above), so
-they get the same GLBs; the console colour byte order comes from the console
+Console and Part 1 models get the same GLBs; the console colour byte order comes from the console
 the source path names, and only a console model with no such source and
 undecided data gets no COLOR_0, and says so.
 
