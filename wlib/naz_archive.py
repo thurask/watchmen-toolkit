@@ -17,6 +17,7 @@ import zlib
 _WLIB = os.path.dirname(os.path.abspath(__file__))
 if _WLIB not in sys.path:
     sys.path.append(_WLIB)
+import run_options  # noqa: E402
 import byte_reader  # noqa: E402
 
 
@@ -199,7 +200,7 @@ MAX_INFLATE = 256 << 20
 def max_inflate():
     """The inflate ceiling in bytes: $WATCHMEN_MAX_INFLATE when set (a positive
     integer), else MAX_INFLATE."""
-    v = os.environ.get("WATCHMEN_MAX_INFLATE")
+    v = run_options.raw("WATCHMEN_MAX_INFLATE")
     if v:
         try:
             n = int(v, 0)

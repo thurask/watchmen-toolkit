@@ -1,0 +1,6207 @@
+{
+ "all": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "opts": {
+    "--face-rule": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "opts": {
+    "--face-rule": "engine"
+   },
+   "seen": {
+    "WATCHMEN_FACE_RULE": "engine"
+   }
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "args": [
+    "A",
+    "B",
+    "C",
+    "--glb-texture-size",
+    "256"
+   ],
+   "opts": {
+    "--glb-texture-size": "256"
+   },
+   "seen": {}
+  },
+  "switch --jiggle-model": {
+   "opts": {
+    "--jiggle-model": "pinned"
+   },
+   "seen": {}
+  },
+  "switch --json-floats": {
+   "opts": {
+    "--json-floats": "rounded"
+   },
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "opts": {
+    "--json-floats": "exact"
+   },
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "exact"
+   }
+  },
+  "switch --materials": {
+   "opts": {
+    "--materials": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "opts": {
+    "--materials": "engine"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "engine"
+   }
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "opts": {
+    "--no-face-idle": true
+   },
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "opts": {
+    "--no-face-idle": true
+   },
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "opts": {
+    "--no-ragdoll": true
+   },
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "opts": {
+    "--no-ragdoll": true
+   },
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "switch --no-vertex-attrs": {
+   "args": [
+    "A",
+    "B",
+    "C",
+    "--no-vertex-attrs"
+   ],
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "args": [
+    "A",
+    "B",
+    "C",
+    "--no-vertex-attrs"
+   ],
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --parts": {
+   "opts": {
+    "--parts": "all"
+   },
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "opts": {
+    "--parts": "game"
+   },
+   "seen": {
+    "WATCHMEN_PARTS": "game"
+   }
+  },
+  "switch --rig": {
+   "opts": {
+    "--rig": "flat"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "opts": {
+    "--rig": "hierarchy"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "hierarchy"
+   }
+  }
+ },
+ "animmeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "bake": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "binds": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "char": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "opts": {
+    "--jiggle-model": "pinned"
+   },
+   "seen": {}
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "opts": {
+    "--materials": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "opts": {
+    "--materials": "engine"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "engine"
+   }
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "opts": {
+    "--no-meta": true
+   },
+   "seen": {}
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "opts": {
+    "--rig": "flat"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "opts": {
+    "--rig": "hierarchy"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "hierarchy"
+   }
+  }
+ },
+ "characters": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "opts": {
+    "--face-rule": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "opts": {
+    "--face-rule": "engine"
+   },
+   "seen": {
+    "WATCHMEN_FACE_RULE": "engine"
+   }
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "opts": {
+    "--jiggle-model": "pinned"
+   },
+   "seen": {}
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "opts": {
+    "--materials": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "opts": {
+    "--materials": "engine"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "engine"
+   }
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "opts": {
+    "--no-face-idle": true
+   },
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "opts": {
+    "--no-face-idle": true
+   },
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "opts": {
+    "--no-ragdoll": true
+   },
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "opts": {
+    "--no-ragdoll": true
+   },
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "switch --no-vertex-attrs": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --parts": {
+   "opts": {
+    "--parts": "all"
+   },
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "opts": {
+    "--parts": "game"
+   },
+   "seen": {
+    "WATCHMEN_PARTS": "game"
+   }
+  },
+  "switch --rig": {
+   "opts": {
+    "--rig": "flat"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "opts": {
+    "--rig": "hierarchy"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "hierarchy"
+   }
+  }
+ },
+ "charlibs": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "opts": {
+    "--materials": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "opts": {
+    "--materials": "engine"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "engine"
+   }
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "opts": {
+    "--rig": "flat"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "opts": {
+    "--rig": "hierarchy"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "hierarchy"
+   }
+  }
+ },
+ "extract": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "args": [
+    "A",
+    "B",
+    "C",
+    "--glb-texture-size",
+    "256"
+   ],
+   "opts": {
+    "--glb-texture-size": "256"
+   },
+   "seen": {}
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "opts": {
+    "--json-floats": "rounded"
+   },
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "opts": {
+    "--json-floats": "exact"
+   },
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "exact"
+   }
+  },
+  "switch --materials": {
+   "opts": {
+    "--materials": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "opts": {
+    "--materials": "engine"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "engine"
+   }
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "args": [
+    "A",
+    "B",
+    "C",
+    "--no-vertex-attrs"
+   ],
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {}
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "args": [
+    "A",
+    "B",
+    "C",
+    "--no-vertex-attrs"
+   ],
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "1"
+   }
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "opts": {
+    "--rig": "flat"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "opts": {
+    "--rig": "hierarchy"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "hierarchy"
+   }
+  }
+ },
+ "extract_driver.main": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --frame": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --jiggle-model": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --json-floats": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "exact"
+   }
+  },
+  "switch --materials": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --names": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --no-meta": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --no-ragdoll": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --no-vertex-attrs": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --parts": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": "not an option of the extractor"
+  },
+  "switch --rig": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "hierarchy"
+   }
+  }
+ },
+ "faces": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "opts": {
+    "--materials": "legacy"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "opts": {
+    "--materials": "engine"
+   },
+   "seen": {
+    "WATCHMEN_MATERIALS": "engine"
+   }
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "opts": {
+    "--no-vertex-attrs": true
+   },
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "opts": {
+    "--rig": "flat"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "opts": {
+    "--rig": "hierarchy"
+   },
+   "seen": {
+    "WATCHMEN_RIG": "hierarchy"
+   }
+  }
+ },
+ "fragment": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "opts": {
+    "--json-floats": "rounded"
+   },
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "opts": {
+    "--json-floats": "exact"
+   },
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "exact"
+   }
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "fxmeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "gendata": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "grademeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "hash": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "levelmeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "navmeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "particlemeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "ragdoll": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "opts": {
+    "--frame": "mirrored"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "opts": {
+    "--frame": "true"
+   },
+   "seen": {
+    "WATCHMEN_FRAME": "true"
+   }
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "savemeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "scriptdb": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "soundmeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "opts": {
+    "--names": "stored"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "opts": {
+    "--names": "canonical"
+   },
+   "seen": {
+    "WATCHMEN_NAMES": "canonical"
+   }
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "text": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ },
+ "textmeta": {
+  "env WATCHMEN_CONSOLE": {
+   "seen": {
+    "WATCHMEN_CONSOLE": "ps3",
+    "model_mesh.console_platform": "ps3"
+   }
+  },
+  "env WATCHMEN_DEBUG": {
+   "seen": {
+    "WATCHMEN_DEBUG": "1"
+   }
+  },
+  "env WATCHMEN_FACE_IDLE": {
+   "seen": {
+    "WATCHMEN_FACE_IDLE": "0",
+    "face_rule.idle_enabled": false
+   }
+  },
+  "env WATCHMEN_FACE_RULE": {
+   "seen": {
+    "WATCHMEN_FACE_RULE": "legacy",
+    "face_rule.rule": "legacy"
+   }
+  },
+  "env WATCHMEN_FRAME": {
+   "seen": {
+    "WATCHMEN_FRAME": "mirrored",
+    "frame.mode": "mirrored"
+   }
+  },
+  "env WATCHMEN_JSON_FLOATS": {
+   "seen": {
+    "WATCHMEN_JSON_FLOATS": "rounded",
+    "f32json.mode": "rounded"
+   }
+  },
+  "env WATCHMEN_MATERIALS": {
+   "seen": {
+    "WATCHMEN_MATERIALS": "legacy",
+    "materials.mode": "legacy"
+   }
+  },
+  "env WATCHMEN_MATERIAL_OPTS": {
+   "seen": {
+    "WATCHMEN_MATERIAL_OPTS": "sheen=1,sheen_scale=0.25",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 1.0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 0.25,
+     "spec_scale": 1.0
+    }
+   }
+  },
+  "env WATCHMEN_MAX_INFLATE": {
+   "seen": {
+    "WATCHMEN_MAX_INFLATE": "4096",
+    "naz_archive.max_inflate": 4096
+   }
+  },
+  "env WATCHMEN_NAMES": {
+   "seen": {
+    "WATCHMEN_NAMES": "stored",
+    "canonical_names.export_mode": "stored",
+    "canonical_names.mode": "stored"
+   }
+  },
+  "env WATCHMEN_NORMALS": {
+   "seen": {
+    "WATCHMEN_NORMALS": "dx"
+   }
+  },
+  "env WATCHMEN_NO_RESTORE": {
+   "seen": {
+    "WATCHMEN_NO_RESTORE": "1"
+   }
+  },
+  "env WATCHMEN_NO_SYNTH": {
+   "seen": {
+    "WATCHMEN_NO_SYNTH": "1",
+    "model_mesh.synth_enabled": false
+   }
+  },
+  "env WATCHMEN_PARTS": {
+   "seen": {
+    "WATCHMEN_PARTS": "all",
+    "parts_rule.mode": "all"
+   }
+  },
+  "env WATCHMEN_RAGDOLL": {
+   "seen": {
+    "WATCHMEN_RAGDOLL": "0",
+    "characters_export.ragdoll_enabled": false
+   }
+  },
+  "env WATCHMEN_RIG": {
+   "seen": {
+    "WATCHMEN_RIG": "flat",
+    "variant_glb.rig_mode": "flat"
+   }
+  },
+  "env WATCHMEN_VERTEX_ATTRS": {
+   "seen": {
+    "WATCHMEN_VERTEX_ATTRS": "0",
+    "variant_glb.vertex_attrs_enabled": false
+   }
+  },
+  "plain": {
+   "args": [
+    "A",
+    "B",
+    "C"
+   ],
+   "opts": {},
+   "seen": {
+    "WATCHMEN_CONSOLE": null,
+    "WATCHMEN_DEBUG": null,
+    "WATCHMEN_FACE_IDLE": null,
+    "WATCHMEN_FACE_RULE": null,
+    "WATCHMEN_FRAME": null,
+    "WATCHMEN_JSON_FLOATS": null,
+    "WATCHMEN_MATERIALS": null,
+    "WATCHMEN_MATERIAL_OPTS": null,
+    "WATCHMEN_MAX_INFLATE": null,
+    "WATCHMEN_NAMES": null,
+    "WATCHMEN_NORMALS": null,
+    "WATCHMEN_NO_RESTORE": null,
+    "WATCHMEN_NO_SYNTH": null,
+    "WATCHMEN_PARTS": null,
+    "WATCHMEN_RAGDOLL": null,
+    "WATCHMEN_RIG": null,
+    "WATCHMEN_VERTEX_ATTRS": null,
+    "canonical_names.export_mode": "canonical",
+    "canonical_names.mode": "canonical",
+    "characters_export.ragdoll_enabled": true,
+    "f32json.mode": "exact",
+    "face_rule.idle_enabled": true,
+    "face_rule.rule": "engine",
+    "frame.mode": "true",
+    "materials.mode": "engine",
+    "materials.options": {
+     "display": 1,
+     "emissive": 1,
+     "refl_floor": 1.0,
+     "rough_scale": 1.0,
+     "sheen": 0,
+     "sheen_roughness": 0.5,
+     "sheen_scale": 1.0,
+     "spec_scale": 1.0
+    },
+    "model_mesh.console_platform": null,
+    "model_mesh.synth_enabled": true,
+    "naz_archive.max_inflate": 268435456,
+    "parts_rule.mode": "game",
+    "variant_glb.rig_mode": "hierarchy",
+    "variant_glb.vertex_attrs_enabled": true
+   }
+  },
+  "switch --face-rule": {
+   "rc": 2
+  },
+  "switch --face-rule over WATCHMEN_FACE_RULE": {
+   "rc": 2
+  },
+  "switch --frame": {
+   "rc": 2
+  },
+  "switch --frame over WATCHMEN_FRAME": {
+   "rc": 2
+  },
+  "switch --glb-texture-size": {
+   "rc": 2
+  },
+  "switch --jiggle-model": {
+   "rc": 2
+  },
+  "switch --json-floats": {
+   "rc": 2
+  },
+  "switch --json-floats over WATCHMEN_JSON_FLOATS": {
+   "rc": 2
+  },
+  "switch --materials": {
+   "rc": 2
+  },
+  "switch --materials over WATCHMEN_MATERIALS": {
+   "rc": 2
+  },
+  "switch --names": {
+   "rc": 2
+  },
+  "switch --names over WATCHMEN_NAMES": {
+   "rc": 2
+  },
+  "switch --no-face-idle": {
+   "rc": 2
+  },
+  "switch --no-face-idle over WATCHMEN_FACE_IDLE": {
+   "rc": 2
+  },
+  "switch --no-meta": {
+   "rc": 2
+  },
+  "switch --no-ragdoll": {
+   "rc": 2
+  },
+  "switch --no-ragdoll over WATCHMEN_RAGDOLL": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs": {
+   "rc": 2
+  },
+  "switch --no-vertex-attrs over WATCHMEN_VERTEX_ATTRS": {
+   "rc": 2
+  },
+  "switch --parts": {
+   "rc": 2
+  },
+  "switch --parts over WATCHMEN_PARTS": {
+   "rc": 2
+  },
+  "switch --rig": {
+   "rc": 2
+  },
+  "switch --rig over WATCHMEN_RIG": {
+   "rc": 2
+  }
+ }
+}

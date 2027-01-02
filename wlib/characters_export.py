@@ -20,6 +20,7 @@ from wutil import default_naz, load_npz, order_name, platform_name
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
+import run_options  # noqa: E402
 
 # skeleton-model ref -> bind key ; bind key -> clip prefix
 SKEL_BIND = {
@@ -508,7 +509,7 @@ def variant_sheets(extract_out, stem, vname, node=None):
                 if sheets and sh is not sheets[0] and sh.get("name"):
                     out.setdefault(mdl, {})[tkey] = sh["name"]
     sv = SYNTH_VARIANTS.get((stem, vname))
-    if sv and sv.get("sheets") and not os.environ.get("WATCHMEN_NO_RESTORE"):
+    if sv and sv.get("sheets") and not run_options.raw("WATCHMEN_NO_RESTORE"):
         base = [n for n in variant_nodes(extract_out, stem) if n["name"] == sv["base"]]
         for n in base[:1]:
             for m in n["models"]:
@@ -738,7 +739,7 @@ def discover(extract_out):
     midx = _model_index(extract_out)
     chars = _enemy_cast(extract_out, midx)
     chars.update(_player_cast(midx))
-    if not os.environ.get("WATCHMEN_NO_SYNTH"):
+    if not run_options.raw("WATCHMEN_NO_SYNTH"):
         _add_synthetic(chars)
     return chars
 
@@ -1137,7 +1138,7 @@ OPTIONS_FORMAT = "watchmen-glb-options/1"
 
 
 def _env_flag(name):
-    return (os.environ.get(name) or "").strip()
+    return (run_options.raw(name) or "").strip()
 
 
 def writer_options(**over):
@@ -1837,7 +1838,7 @@ def _variant_textures(run, cname, vname, usemodels, bn, vsheets, midx, face, bin
     # synthetic variant: graft a hair submesh from another model,
     # retextured (Dominatrix_3 = Twilight Lady hair, brown-tinted).
     sv = SYNTH_VARIANTS.get((cname, vname))
-    if sv and sv.get("hair_from") and not os.environ.get("WATCHMEN_NO_SYNTH"):
+    if sv and sv.get("hair_from") and not run_options.raw("WATCHMEN_NO_SYNTH"):
         hmodel, hmat = sv["hair_from"]
         if hmodel in midx:
             # (collapsed-UV tangent sanitation happens for every
@@ -1854,11 +1855,11 @@ def _variant_textures(run, cname, vname, usemodels, bn, vsheets, midx, face, bin
                     % (cname, vname, hmat, len(hp))
                 )
     tex = char_lib.find_textures(parts, run.texroots)
-    if sv and sv.get("hair_from") and not os.environ.get("WATCHMEN_NO_SYNTH"):
+    if sv and sv.get("hair_from") and not run_options.raw("WATCHMEN_NO_SYNTH"):
         bl = _brown_hair_layers(run.texroots, sv["hair_from"][1], sv["hair_tint_from"])
         if bl:
             tex[sv["hair_mat"]] = bl
-    if not os.environ.get("WATCHMEN_NO_RESTORE"):
+    if not run_options.raw("WATCHMEN_NO_RESTORE"):
         for mat, repl in TEX_OVERRIDES.get((cname, vname), {}).items():
             layers = char_lib.find_layers(repl, run.texroots)
             if layers and mat in tex:
@@ -2069,7 +2070,7 @@ def ragdoll_enabled(value=None):
     """Export the ragdoll rig?  `value`, else $WATCHMEN_RAGDOLL ("0" = off), else on."""
     if value is not None:
         return bool(value)
-    return os.environ.get("WATCHMEN_RAGDOLL", "1") not in ("0", "off", "false", "no")
+    return run_options.raw("WATCHMEN_RAGDOLL", "1") not in ("0", "off", "false", "no")
 
 
 def ragdoll_source_model(extract_out, key, models):

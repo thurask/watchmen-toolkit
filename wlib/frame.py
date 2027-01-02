@@ -31,6 +31,8 @@ serialises.  The scalar helpers below are for JSON side data.
 import os
 import struct
 
+import run_options
+
 import numpy as np
 
 ENV = "WATCHMEN_FRAME"
@@ -63,7 +65,7 @@ ENGINE_NOTE = (
 
 def mode(value=None):
     """The frame in force: `value`, else $WATCHMEN_FRAME, else "true"."""
-    v = value or os.environ.get(ENV) or DEFAULT_MODE
+    v = value or run_options.raw(ENV) or DEFAULT_MODE
     if v not in MODES:
         raise ValueError("frame must be one of %s, not %r" % (", ".join(MODES), v))
     return v

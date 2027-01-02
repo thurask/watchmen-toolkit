@@ -16,6 +16,7 @@ from wutil import load_npz
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
+import run_options  # noqa: E402
 
 
 from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
@@ -65,7 +66,7 @@ _LAYERCACHE = {}  # (matname,tuple(texroots),flip) -> layers (perf:
 def find_layers(matname, texroots, flip_normal_g=True):
     # the path is part of the key: a TexRef equals the plain name it carries
     _ck = (str(matname), getattr(matname, "path", None), tuple(texroots), flip_normal_g)
-    _ck += (os.environ.get("WATCHMEN_MATERIALS"), os.environ.get("WATCHMEN_MATERIAL_OPTS"))
+    _ck += (run_options.raw("WATCHMEN_MATERIALS"), run_options.raw("WATCHMEN_MATERIAL_OPTS"))
     if _ck in _LAYERCACHE:
         _r = _LAYERCACHE[_ck]
         return dict(_r) if _r else _r  # None/{} = cached "no texture found"
@@ -201,7 +202,7 @@ def _find_layers_uncached(matname, texroots, flip_normal_g=True):
                     pass
             f = grab("*_normal_*.png", "normal")
             if f:
-                if flip_normal_g and os.environ.get("WATCHMEN_NORMALS", "gl") != "dx":
+                if flip_normal_g and run_options.raw("WATCHMEN_NORMALS", "gl") != "dx":
                     from PIL import Image
 
                     im = Image.open(f).convert("RGB")

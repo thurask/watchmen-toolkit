@@ -40,6 +40,7 @@ import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.append(_HERE)
+import run_options  # noqa: E402
 
 MODES = ("game", "all")
 
@@ -71,7 +72,7 @@ def mode(value=None):
     """The parts mode in force: `value`, else $WATCHMEN_PARTS, else "game".
     "all" = every model the variant's members list, all at once, and every
     weapon in the hand (the GLBs of releases before 1.4.0)."""
-    v = value or os.environ.get("WATCHMEN_PARTS") or "game"
+    v = value or run_options.raw("WATCHMEN_PARTS") or "game"
     if v not in MODES:
         raise ValueError("parts mode must be one of %s, not %r" % (", ".join(MODES), v))
     return v

@@ -34,6 +34,7 @@ import bake_v4
 import characters_export as ce
 import jiggle_d6
 import variant_glb as vg
+import run_options
 
 from conftest import build_clip_header, run_frame_glb
 from test_bake_pose_and_clip_rules import I4, _clip
@@ -193,15 +194,14 @@ def test_all_runs_the_character_export_with_its_options(monkeypatch, capsys):
                 outdir,
                 naz,
                 jiggle_model,
-                os.environ.get("WATCHMEN_PARTS"),
+                run_options.raw("WATCHMEN_PARTS"),
             )
             return 0
 
     monkeypatch.setattr(watchmen, "_wl", lambda: fake)
     monkeypatch.setitem(sys.modules, "characters_export", FakeExport)
     monkeypatch.setattr(watchmen, "write_sound_meta", lambda ex, out: calls.update(sound=out))
-    monkeypatch.setenv("WATCHMEN_PARTS", "")  # recorded, so the value `all` sets is undone
-    monkeypatch.delenv("WATCHMEN_PARTS")
+    monkeypatch.delenv("WATCHMEN_PARTS", raising=False)
     argv = ["w", "all", "g.naz", "OUT", "--jiggle-model", "pinned", "--parts", "all"]
     assert watchmen.main(argv) == 0
     assert [c[0] for c in fake.calls] == ["extract", "binds"]

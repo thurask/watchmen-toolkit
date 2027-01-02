@@ -662,10 +662,8 @@ def test_cli_rig_option(monkeypatch, capsys):
     assert watchmen.main(["w", "characters", "a", "b", "--rig", "tree"]) == 2
     assert "--rig takes one of: hierarchy, flat" in capsys.readouterr().out
     assert os.environ["WATCHMEN_RIG"] == "hierarchy"
-    assert (
-        watchmen.main(["w", "char", "x", "--rig", "flat"]) == 2
-    )  # too few arguments, option applied
-    assert os.environ["WATCHMEN_RIG"] == "flat"
+    assert watchmen.main(["w", "char", "x", "--rig", "flat"]) == 2  # too few arguments
+    assert os.environ["WATCHMEN_RIG"] == "hierarchy"  # a switch is an option of that run only
     for cmd in watchmen.RIG_COMMANDS:
         assert "--rig hierarchy|flat" in watchmen.USAGE[cmd][1]
     assert watchmen.RIG_MODES == vg.RIG_MODES

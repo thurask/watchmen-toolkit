@@ -59,6 +59,7 @@ import model_header  # noqa: E402
 import model_mesh  # noqa: E402
 import naz_archive  # noqa: E402
 import obj_mtl  # noqa: E402
+import run_options  # noqa: E402
 import sound_header  # noqa: E402
 import texture_carve  # noqa: E402
 import texture_sheet  # noqa: E402
@@ -89,7 +90,7 @@ def _kapow_json():
 
 #: the archive entries that are one half of a block or of a standalone pair
 _HALVES = frozenset(k + h for k in ("block", "texture", "modelres") for h in ("_h_z", "_s_z"))
-#: ExtractOptions field -> the environment variable apply_env hands it on in
+#: ExtractOptions field (and RunOptions field) -> the variable of the same option
 ENV_OPTIONS = {
     "rig": "WATCHMEN_RIG",
     "frame": "WATCHMEN_FRAME",
@@ -171,7 +172,7 @@ class ExtractOptions:
     decode_model gets (model_export.GlbOptions with rig_glb loaded, load_glb;
     None without --glb or when rig_glb does not import).  `rig`, `frame`,
     `names` and `json_floats` reach the modules that read them through the
-    environment (apply_env)."""
+    options of the run (run_options)."""
 
     naz: Path
     out: Path
@@ -234,15 +235,14 @@ class ExtractOptions:
             quiet=a.quiet,
         )
 
-    def apply_env(self):
-        """--rig, --frame, --names and --json-floats, for the modules that read
-        them: $WATCHMEN_RIG (variant_glb.rig_mode), $WATCHMEN_FRAME (frame.mode),
-        $WATCHMEN_NAMES (canonical_names.mode), $WATCHMEN_JSON_FLOATS
-        (f32json.mode).  An option not given leaves its variable as it is; main
-        puts all four back when the run ends."""
-        for field, var in ENV_OPTIONS.items():
-            if getattr(self, field):
-                os.environ[var] = getattr(self, field)
+    def options_of_run(self):
+        """The options of this run (run_options.RunOptions): those of the command
+        that runs the extractor, or else the environment's, with --rig, --frame,
+        --names and --json-floats over them where they are given (read by
+        variant_glb.rig_mode, frame.mode, canonical_names.mode, f32json.mode)."""
+        base = run_options.current() or run_options.RunOptions.read()
+        given = {f: getattr(self, f) for f in ENV_OPTIONS if getattr(self, f)}
+        return dataclasses.replace(base, **given)
 
     def load_glb(self):
         """With --glb: these options with `model_glb` set (rig_glb loaded); a
@@ -1394,34 +1394,30 @@ class ExtractRun:
 
 def main(argv, outcome=None):
     """`extract`: see --help.  The run's name record (canonical_names.Run) is
-    closed, and the variables apply_env sets are put back, however the extraction
-    ends.  `outcome`: a dict that gets the blocks that failed ("failed_blocks") and
+    closed however the extraction ends; the options of the run (--rig, --frame,
+    --names, --json-floats over those in force) hold until then.  `outcome`: a dict that gets the blocks that failed ("failed_blocks") and
     the outputs that could not be written ("failed_outputs"), which the exit code
     does not tell apart."""
-    env = {k: os.environ.get(k) for k in ENV_OPTIONS.values()}
     try:
         a = _parser().parse_args(argv)
         if not a.naz.exists():
             print("error: %s not found" % a.naz, file=sys.stderr)
             return 2
         opts = ExtractOptions.from_args(a)
-        opts.apply_env()
-        if a.glb and a.no_models:
-            print("note: --glb requires model decoding; overriding --no-models", file=sys.stderr)
-        opts = opts.load_glb()
-        run = ExtractRun(opts, extract_log.extract_logger(opts.quiet))
-        rc = run.run()
-        if outcome is not None:
-            outcome["failed_blocks"] = list(run.block_plan.failed)
-            outcome["failed_outputs"] = list(run.report.failed_outputs)
-        return rc
+        with run_options.running(opts.options_of_run()):
+            if a.glb and a.no_models:
+                print(
+                    "note: --glb requires model decoding; overriding --no-models", file=sys.stderr
+                )
+            opts = opts.load_glb()
+            run = ExtractRun(opts, extract_log.extract_logger(opts.quiet))
+            rc = run.run()
+            if outcome is not None:
+                outcome["failed_blocks"] = list(run.block_plan.failed)
+                outcome["failed_outputs"] = list(run.report.failed_outputs)
+            return rc
     finally:
         extract_paths.names_module().end()
-        for k, v in env.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
 
 
 def _parser():

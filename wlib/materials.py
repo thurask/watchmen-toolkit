@@ -27,6 +27,8 @@ import math
 import os
 from itertools import pairwise
 
+import run_options
+
 MODES = ("engine", "legacy")
 #: materials written when neither the caller nor $WATCHMEN_MATERIALS says otherwise
 DEFAULT_MODE = "engine"
@@ -82,7 +84,7 @@ FADED_BY_OPACITY = (None, 0, 7, 10)
 
 def mode(value=None):
     """The material mode in force: `value`, else $WATCHMEN_MATERIALS, else DEFAULT_MODE."""
-    v = value or os.environ.get("WATCHMEN_MATERIALS") or DEFAULT_MODE
+    v = value or run_options.raw("WATCHMEN_MATERIALS") or DEFAULT_MODE
     if v not in MODES:
         raise ValueError("materials mode %r (one of %s)" % (v, ", ".join(MODES)))
     return v
@@ -90,7 +92,7 @@ def mode(value=None):
 
 def options(over=None):
     o = dict(OPTIONS)
-    for kv in (os.environ.get("WATCHMEN_MATERIAL_OPTS") or "").split(","):
+    for kv in (run_options.raw("WATCHMEN_MATERIAL_OPTS") or "").split(","):
         k, _, v = kv.partition("=")
         if k.strip() in o and v:
             o[k.strip()] = float(v)

@@ -36,6 +36,7 @@ import texture_sheet
 import test_formats_v2 as tf
 import test_output_names_and_sidecars as ps
 import test_particlemeta as tp
+import run_options
 
 GARBAGE = "/art/props/common/garbage/textures/%s"
 CABLES = "/art/props/common/junction_boxes/textures/%s"
@@ -606,7 +607,7 @@ def test_cli_names_option(cmd, monkeypatch, capsys):
     seen = {}
 
     def stop(*a, **k):
-        seen["names"] = os.environ.get("WATCHMEN_NAMES")
+        seen["names"] = run_options.raw("WATCHMEN_NAMES")
         raise OSError("stop here")
 
     monkeypatch.setattr(watchmen, "_wl", stop)

@@ -920,11 +920,23 @@ def main(argv):
     try:
         if cmd in ("extract", "all"):
             args = move_out_option(args)
-        args, opts = parse_options(cmd, args)
+        # the switches are written into a copy of the environment, over the
+        # variables of the same options; the command's options are read from it once
+        env = dict(os.environ)
+        args, opts = parse_options(cmd, args, env)
     except OptionError as ex:
         print(ex)
         print("usage: watchmen.py %s" % USAGE[cmd][1])
         return 2
+    import run_options
+
+    with run_options.running(run_options.RunOptions.read(env)):
+        return _dispatch(cmd, args, opts)
+
+
+def _dispatch(cmd, args, opts):
+    """Run command `cmd` on `args`, what parse_options left of its command line;
+    `opts`: the options of the table it took out ({flag: value})."""
     jiggle_model = opts.get("--jiggle-model")
     no_meta = bool(opts.get("--no-meta"))
     need = USAGE[cmd][0]

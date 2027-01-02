@@ -15,6 +15,7 @@ from wutil import load_npz, order_name, platform_name, restricted_load
 _D = os.path.dirname(os.path.abspath(__file__))
 if _D not in sys.path:
     sys.path.append(_D)  # append, never insert(0): flat module names must not shadow the stdlib
+import run_options  # noqa: E402
 import kapow_block  # noqa: E402
 import model_header  # noqa: E402
 import model_mesh  # noqa: E402
@@ -107,7 +108,7 @@ RESERVED_NODE_PREFIXES = ("f_", "face_proxy_", "RB.", "RJ.")
 
 def rig_mode(value=None):
     """The rig mode in force: `value`, else $WATCHMEN_RIG, else DEFAULT_RIG."""
-    v = value or os.environ.get("WATCHMEN_RIG") or DEFAULT_RIG
+    v = value or run_options.raw("WATCHMEN_RIG") or DEFAULT_RIG
     if v not in RIG_MODES:
         raise ValueError("rig mode %r (one of %s)" % (v, ", ".join(RIG_MODES)))
     return v
@@ -213,7 +214,7 @@ VERTEX_ATTRS = True
 
 
 def vertex_attrs_enabled():
-    return bool(VERTEX_ATTRS) and os.environ.get("WATCHMEN_VERTEX_ATTRS", "1") != "0"
+    return bool(VERTEX_ATTRS) and run_options.raw("WATCHMEN_VERTEX_ATTRS", "1") != "0"
 
 
 class Part(tuple):
@@ -624,7 +625,7 @@ class VariantGlb:
                     Np,
                     tg,
                     at["bitangent"],
-                    green_up=os.environ.get("WATCHMEN_NORMALS", "gl") != "dx",
+                    green_up=run_options.raw("WATCHMEN_NORMALS", "gl") != "dx",
                 )
             )
             if Tp is not None:

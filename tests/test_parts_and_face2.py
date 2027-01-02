@@ -103,9 +103,7 @@ def test_cli_parts_flag(monkeypatch, capsys):
     assert "--parts applies to: all, characters" in capsys.readouterr().out
     assert "WATCHMEN_PARTS" not in os.environ
     assert watchmen.main(["watchmen", "characters", "--parts", "all"]) == 2  # too few arguments
-    assert os.environ["WATCHMEN_PARTS"] == "all"
-    # the command set it: monkeypatch did not record it (it was absent), so drop it here
-    os.environ.pop("WATCHMEN_PARTS")
+    assert "WATCHMEN_PARTS" not in os.environ  # a switch is an option of that run only
     assert "[--parts game|all]" in watchmen.USAGE["characters"][1]
 
 

@@ -35,6 +35,7 @@ import zlib
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.append(_HERE)
+import run_options  # noqa: E402
 
 import anim_state_machine as asm  # noqa: E402
 import kapow_json as _kj  # noqa: E402
@@ -1846,7 +1847,7 @@ def rule(value=None):
     """The face rule in force: `value`, else $WATCHMEN_FACE_RULE, else "engine".
     "legacy" = toolkit 1.3.0 (pose picked from the clip name, synthetic blinks,
     no face rig on the Gimp / KnotTop characters)."""
-    v = value or os.environ.get("WATCHMEN_FACE_RULE") or "engine"
+    v = value or run_options.raw("WATCHMEN_FACE_RULE") or "engine"
     if v not in RULES:
         raise ValueError("face rule must be one of %s, not %r" % (", ".join(RULES), v))
     return v
@@ -1857,4 +1858,4 @@ def idle_enabled(value=None):
     $WATCHMEN_FACE_IDLE ("0" = off), else on."""
     if value is not None:
         return bool(value)
-    return os.environ.get("WATCHMEN_FACE_IDLE", "1") not in ("0", "off", "false", "no")
+    return run_options.raw("WATCHMEN_FACE_IDLE", "1") not in ("0", "off", "false", "no")

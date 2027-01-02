@@ -523,10 +523,8 @@ def test_cli_face_rule_flags(monkeypatch, capsys):
     assert "WATCHMEN_FACE_RULE" not in os.environ
     # accepted: the flags are consumed and the command then fails on its arguments
     assert watchmen.main(["watchmen", "characters", "--face-rule", "legacy", "--no-face-idle"]) == 2
-    assert os.environ["WATCHMEN_FACE_RULE"] == "legacy" and os.environ["WATCHMEN_FACE_IDLE"] == "0"
-    # the command set it: monkeypatch did not record it (it was absent), so drop it here
-    os.environ.pop("WATCHMEN_FACE_RULE")
-    os.environ.pop("WATCHMEN_FACE_IDLE")
+    # a switch is an option of that run only: the environment is as it was
+    assert "WATCHMEN_FACE_RULE" not in os.environ and "WATCHMEN_FACE_IDLE" not in os.environ
 
 
 # -------------------------------------------------------------- head models

@@ -20,6 +20,7 @@ import numpy as np
 _WLIB = os.path.dirname(os.path.abspath(__file__))
 if _WLIB not in sys.path:
     sys.path.append(_WLIB)
+import run_options  # noqa: E402
 import kapow_block  # noqa: E402
 import material_refs  # noqa: E402
 import model_header  # noqa: E402
@@ -77,7 +78,7 @@ LASH_RESTORE = {
 def synth_enabled():
     """False with WATCHMEN_NO_SYNTH set: nothing the game data does not hold is
     written (no reconstructed Dominatrix_3, eyelash UVs as stored)."""
-    return not os.environ.get("WATCHMEN_NO_SYNTH")
+    return not run_options.raw("WATCHMEN_NO_SYNTH")
 
 
 def lash_strips(uvs):
@@ -323,7 +324,7 @@ def set_console_platform(platform):
 def console_platform():
     """The console in effect: $WATCHMEN_CONSOLE (x360 / ps3) when set, else what
     set_console_platform() was given, else None."""
-    env = os.environ.get("WATCHMEN_CONSOLE", "").strip().lower()
+    env = run_options.raw("WATCHMEN_CONSOLE", "").strip().lower()
     if env in CONSOLE_COLOR_ORDERS:
         return env
     return CONSOLE_PLATFORM
@@ -340,7 +341,7 @@ def detect_console_platform(extract_out=None, naz=None, sample=40):
          (console_color_order) gives on the first models under
          <extract_out>/extracted that decide it (at most `sample` big-endian
          models are read; they must agree)."""
-    env = os.environ.get("WATCHMEN_CONSOLE", "").strip().lower()
+    env = run_options.raw("WATCHMEN_CONSOLE", "").strip().lower()
     if env in CONSOLE_COLOR_ORDERS:
         return env
     if naz:

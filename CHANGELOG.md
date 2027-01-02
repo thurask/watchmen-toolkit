@@ -5,6 +5,15 @@
 The descriptor scan is gone, tests that cover more, faster lookups in `characters`, two doc
 corrections, navigation folders that cannot be listed are reported. Exported output is unchanged.
 
+- **One set of options per command.** A command reads the `WATCHMEN_*` variables once, when it
+  starts, into a `run_options.RunOptions`, with its switches over the variables of the same
+  options; every module asks that object (`run_options.raw`) where it read `os.environ`. The
+  variables and their precedence are as before, recorded per command, switch and variable
+  (`test_run_options_paths`). New behaviour at the edges: a switch is no longer written into
+  the environment, so a command leaves it as it found it, and a variable changed while a
+  command runs is not seen by that command. `ExtractOptions.apply_env` is gone
+  (`options_of_run`); a module used outside a command reads the environment at each call, as
+  before.
 - **A navigation folder that cannot be listed is named.** `extract`, `navmeta` and `levelmeta`
   print `WARNING: nav: cannot list <folder>: <error>` where the listing of a folder fails; it was
   passed over, and the level then read "no path data". The nav pass of `extract` also takes the

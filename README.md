@@ -368,6 +368,9 @@ options. When an option is given twice the last one counts.
   weapons"); `WATCHMEN_CONSOLE=x360|ps3` names a console by hand (see
   "Platform support"); `WATCHMEN_MAX_INFLATE` and `WATCHMEN_DEBUG` are
   described below.
+- A command reads the `WATCHMEN_*` variables once, when it starts, into one
+  set of options (`wlib/run_options.py`). A switch wins over the variable of
+  the same option, and the command leaves the environment as it found it.
 
 ### Exit codes and errors
 

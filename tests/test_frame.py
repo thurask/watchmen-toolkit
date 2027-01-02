@@ -39,6 +39,7 @@ import test_formats_v2 as tf
 import test_level_meta as tl
 import test_nav_data as tn
 import test_ragdoll_rig as trag
+import run_options
 from conftest import axis_angle, parse_glb, quat_xyzw_to_mat, skin_vertices
 
 S3 = np.diag([-1.0, 1.0, 1.0])
@@ -82,13 +83,13 @@ def test_default_frame_is_true_and_the_switch_is_validated(monkeypatch):
 
 @pytest.mark.parametrize("cmd", watchmen.FRAME_COMMANDS)
 def test_cli_frame_option_reaches_every_command_that_writes_the_frame(cmd, monkeypatch, capsys):
-    """--frame is taken off the argument list and put into $WATCHMEN_FRAME before
-    the command runs; a bad value or a command without frame data is refused."""
+    """--frame is taken off the argument list and is the frame of the run, over
+    $WATCHMEN_FRAME; a bad value or a command without frame data is refused."""
     assert "--frame true|mirrored" in watchmen.USAGE[cmd][1]
     seen = {}
 
     def stop():
-        seen["frame"] = os.environ.get("WATCHMEN_FRAME")
+        seen["frame"] = run_options.raw("WATCHMEN_FRAME")
         raise OSError("stop here")
 
     monkeypatch.setattr(watchmen, "_wl", stop)

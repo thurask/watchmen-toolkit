@@ -32,6 +32,7 @@ import test_part1_model_header as tm
 import test_script_database as tsd
 import test_text_assets as tt
 import test_extract_end_to_end as e2e
+import run_options
 
 PC_STANDALONE = (0xEFD1E8BB).to_bytes(4, "little") + (1).to_bytes(4, "little")
 GARBAGE = b"\xff\xfe\xfd\xfc not deflate"
@@ -361,7 +362,7 @@ def test_find_needs_a_value_in_every_group(tmp_path, capsys, tail, rc):
 
 # -------------------------------------------------------------- WATCHMEN_* (T08)
 @pytest.mark.parametrize("raises", [False, True])
-def test_extract_puts_the_environment_back(tmp_path, monkeypatch, raises):
+def test_extract_leaves_the_environment_alone(tmp_path, monkeypatch, raises):
     names = ("WATCHMEN_RIG", "WATCHMEN_FRAME", "WATCHMEN_NAMES", "WATCHMEN_JSON_FLOATS")
     for k in names:
         monkeypatch.delenv(k, raising=False)
@@ -369,7 +370,7 @@ def test_extract_puts_the_environment_back(tmp_path, monkeypatch, raises):
     seen = {}
 
     def run(self):
-        seen.update({k: os.environ.get(k) for k in names})
+        seen.update({k: run_options.raw(k) for k in names})
         if raises:
             raise OSError("stop here")
         return 0

@@ -43,6 +43,8 @@ import json
 import os
 import re
 
+import run_options
+
 ENV = "WATCHMEN_NAMES"
 MODES = ("canonical", "stored")
 DEFAULT_MODE = "canonical"
@@ -74,7 +76,7 @@ _GROUPS = {}
 
 def mode(value=None):
     """The naming in force: `value`, else $WATCHMEN_NAMES, else "canonical"."""
-    v = value or os.environ.get(ENV) or DEFAULT_MODE
+    v = value or run_options.raw(ENV) or DEFAULT_MODE
     if v not in MODES:
         raise ValueError("names must be one of %s, not %r" % (", ".join(MODES), v))
     return v
@@ -353,7 +355,7 @@ _SPLIT = re.compile("([%s])" % re.escape(_SEPARATORS))
 def export_mode(export_dir=None, value=None):
     """The naming the tables of an export follow: `value`, else $WATCHMEN_NAMES,
     else what the export's own `_canonical_names.json` says, else "canonical"."""
-    v = value or os.environ.get(ENV)
+    v = value or run_options.raw(ENV)
     if not v and export_dir:
         try:
             with open(os.path.join(str(export_dir), RUN_FILE), encoding="utf-8") as fh:

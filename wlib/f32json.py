@@ -21,8 +21,9 @@ null is written by dumps(), the serialiser of their JSON files.
 
 import json
 import math
-import os
 import struct
+
+import run_options
 
 MODES = ("exact", "rounded")
 _F = struct.Struct("<f")
@@ -31,7 +32,7 @@ _INF = float("inf")
 
 def mode():
     """'exact' or 'rounded' ($WATCHMEN_JSON_FLOATS; default 'exact')."""
-    v = (os.environ.get("WATCHMEN_JSON_FLOATS") or "exact").strip().lower()
+    v = (run_options.raw("WATCHMEN_JSON_FLOATS") or "exact").strip().lower()
     if v not in MODES:
         raise ValueError("WATCHMEN_JSON_FLOATS must be one of %s, not %r" % ("|".join(MODES), v))
     return v
