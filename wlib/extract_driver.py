@@ -22,7 +22,7 @@ Pipeline: see docs/WATCHMEN_EXTRACTION_MASTER.md for the detail, and the
 docstring of each module for its step.
 
 Usage:
-    python wlib/extract_driver.py game.naz -o OUT
+    python -m wlib.extract_driver game.naz -o OUT
         [--no-files] [--no-textures] [--no-models] [--no-audio]
         [--exact-audio]   sample-perfect Ogg granulepos (parses Vorbis modes)
         [--flat-music]    music streams as ONE file each (the output of releases before 1.4.0)

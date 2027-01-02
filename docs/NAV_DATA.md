@@ -323,7 +323,7 @@ those strips twice. The triangles face up (+Y) in both frames.
 
 ## Library
 
-    import nav_data
+    from wlib import nav_data
     nav_data.parse_aipathdata(data); nav_data.config_summary(cfg)
     hpd = nav_data.parse_hpd(data)                 # file space (x not yet negated)
     nav_data.locate(hpd, (x, y, z))                # on which floor a FILE-space point is

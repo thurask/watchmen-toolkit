@@ -44,7 +44,7 @@ Engine rules used (KapowMultiDEDRM.exe, Part 2 PC):
   * CAMERA_CUT_TO_CHARACTER_CAM  case 61 @ 0x6aa036
   * LOOK_AT_TARGET    case 45 @ 0x6a86ae;  RUMBLE case 82 @ 0x6a7879
 
-CLI:  python3 fx_meta.py EXTRACT_OUT OUT.json [ANIM_META.json]
+CLI:  python3 -m wlib.fx_meta EXTRACT_OUT OUT.json [ANIM_META.json]
 """
 
 import json

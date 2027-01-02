@@ -38,7 +38,7 @@ shipped fragments.  Fields that are derived by this module carry "derived";
 what is inferred says so; what is not established is left out and listed under
 `combat.not_established`.
 
-CLI:  python3 combat_meta.py ANIM_META.json      (summary of an existing table)
+CLI:  python3 -m wlib.combat_meta ANIM_META.json      (summary of an existing table)
 """
 
 import json

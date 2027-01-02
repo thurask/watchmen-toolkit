@@ -101,7 +101,7 @@ uses, so none is an inferred spelling:
 
 ```
 watchmen scriptdb database.bin [OUT.json] [--find KEY_OR_NAME ...]
-python3 wlib/script_database.py database.bin [OUT.json] [--find KEY_OR_NAME ...]
+python3 -m wlib.script_database database.bin [OUT.json] [--find KEY_OR_NAME ...]
 ```
 
 prints the counts, the byte order, the type histogram and whether the file was consumed

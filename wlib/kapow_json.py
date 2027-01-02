@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Human-readable JSON emitters for Kapow property/sequence/fragment assets.
 # Used by extract_driver.py (extracted/*.json) and standalone:
-#   python3 kapow_json.py FILE            (prints JSON)
+#   python3 -m wlib.kapow_json FILE            (prints JSON)
 import json
 import struct
 import re

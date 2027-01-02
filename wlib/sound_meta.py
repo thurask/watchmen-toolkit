@@ -30,7 +30,7 @@ same-fragment, 5,448 [stem hash, id], 4 with three elements).
 Every table carries an `evidence` line: "read" = traced in the executable
 (address given), "data" = measured on the game files, "inferred" = neither.
 
-CLI:  python3 sound_meta.py EXTRACT_OUT OUT.json [ANIM_META.json]
+CLI:  python3 -m wlib.sound_meta EXTRACT_OUT OUT.json [ANIM_META.json]
 """
 
 import json

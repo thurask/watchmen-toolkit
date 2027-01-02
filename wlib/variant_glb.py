@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ONE GLB PER CHARACTER VARIANT with ALL of its animations.
-#   python3 variant_glb.py FRAGMENT.json VARIANT_NAME OUT.glb [--clips PREFIX] \
+#   python3 -m wlib.variant_glb FRAGMENT.json VARIANT_NAME OUT.glb [--clips PREFIX] \
 #       [--bind BIND.npz] [--bank CLIPBANK.pkl]
 # Uses: engine-exact bind (bind_v14b/gimp...), bake_v4 math (conjugate convention,
 # absolute root), real IBMs + joint-space TRS (interpolation-safe), real-time rates.

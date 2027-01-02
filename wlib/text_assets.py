@@ -26,8 +26,8 @@ lower-cases A-Z and hashes.  Rows without times follow each other, each
 plays.  Cutscene tables are keyed by movie time; which table a movie uses is
 data (MoviePlayerCtrl.subtitleSlot -> SubtitleSlot.textres).
 
-CLI:  python3 text_assets.py extract NAZ_OR_FILES_DIR OUT_DIR
-      python3 text_assets.py meta EXTRACT_OUT OUT.json
+CLI:  python3 -m wlib.text_assets extract NAZ_OR_FILES_DIR OUT_DIR
+      python3 -m wlib.text_assets meta EXTRACT_OUT OUT.json
 """
 
 import csv

@@ -661,7 +661,7 @@ if m.get("combat_format"):
             print(s["name"], c["attack_class"], t and t["from_entry_s"], c["reach"]["total_m"], dmg)
 ```
 
-`python3 wlib/combat_meta.py anim_meta.json` prints the per-class totals.
+`python3 -m wlib.combat_meta anim_meta.json` prints the per-class totals.
 
 Notes for consumers:
 

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **wlib is a package.** Its modules import each other relatively (`from . import kapow_block`)
+  and are imported from outside as `wlib.<module>` (`from wlib import kapow_json`; the facade
+  is `from wlib import watchmenlib as wl`). `wlib/__init__.py` and the 43 modules that repeated
+  it no longer append the `wlib` folder to `sys.path`, so no module has a second, top-level name
+  (`import kapow_block` finds nothing), none can be loaded twice as two objects, and the generic
+  names (`frame`, `materials`, `wutil`) are no longer visible to the rest of a host process.
+  The command line is `wlib/cli.py`: `watchmen` and `watchmen-kapow` after an install,
+  `python -m wlib`, and `python watchmen.py` from a checkout, where `watchmen.py` is a shim that
+  calls it (it puts its own folder first on `sys.path` when Python runs isolated). The wheel
+  installs the `wlib` package only; the top-level `watchmen` module is gone from it.
+  **Changed for callers:** a script that put `wlib/` on `sys.path` and imported flat names puts
+  the toolkit folder there and writes `from wlib import <module>`; a module's own command line
+  is `python -m wlib.<module>` (`python -m wlib.extract_driver game.naz -o OUT`), not
+  `python wlib/<module>.py`; `watchmen.main`, `watchmen.VERSION` and the other names of the old
+  `watchmen.py` are in `wlib.cli` (the shim has `cli` only). `cli._version` is gone (`VERSION`
+  is `wlib.__version__`). Tests: `test_module_homes` (every module imports as `wlib.<name>`,
+  none by a top-level name), `conftest.stand_in` for a module replaced in a test.
 - **The rest of what a command reads is its own.** The caches the first pass did not name were
   still module variables: the weapon collections, fragment nodes and texture sheets of
   `characters_export`, the attachment tables of `fx_meta`, the parsed fragment files of

@@ -734,8 +734,7 @@ existing folder keeps the spelling it has. There are two kinds of JSON:
   value, and keep its strings. Look a string up without regard to case:
 
   ```python
-  import sys; sys.path.append("wlib")
-  import canonical_names
+  from wlib import canonical_names
   canonical_names.resolve("OUT", "/art/effects/NOISE.bmp")   # 'textures/art/Effects/Noise.bmp'
   index = canonical_names.ExportIndex("OUT")                 # for many strings
   index.find("/Art/Props/Crate.model")    # ('models', 'art/props/Crate.model') or None
@@ -745,8 +744,7 @@ existing folder keeps the spelling it has. There are two kinds of JSON:
 ## Library use
 
 ```python
-import wlib                     # puts the flat modules on sys.path
-import watchmenlib as wl        # the facade — one import for everything
+from wlib import watchmenlib as wl   # the facade — one import for everything
 
 j = wl.fragment_json_file('X.fragment')          # lossless fragment JSON
 binds = wl.ensure_binds('game.naz', 'OUT/binds') # file-only engine-exact binds
@@ -755,18 +753,20 @@ wl.build_variant_glb('Gimp.fragment.json', 'Gimp2', 'out.glb',
                      binddir='OUT/binds')
 ```
 
-(The three lines after the imports need game files; `import wlib` /
-`import watchmenlib` on their own do not, and have no side effects on your
-process — no `sys.argv` rewriting, no recursion-limit changes, and the package
-directory is appended to `sys.path`, never prepended, so it cannot shadow the
-stdlib.) Once called, some modules keep state in module globals: the bind
-`bake_v4` last loaded, the folder spellings of the current `extract` run
-(`canonical_names`), the block order and console platform of the archive being
-extracted. Run one export at a time per process.
+`wlib` is a package: its modules are imported as `wlib.<module>` (`from wlib
+import kapow_json`) from a pip install, or from a checkout with the toolkit
+folder on `sys.path`. No module has a top-level name and nothing is added to
+`sys.path`. (The three lines after the import need game files; the import on
+its own does not, and has no side effects on your process — no `sys.argv`
+rewriting, no recursion-limit changes.) What the modules load and note between
+calls (the bind `bake_v4` last loaded, the folder spellings of an `extract`,
+the console of the archive being read, their caches) belongs to the command
+that is running; used as a library outside a command, one such state lives as
+long as the process (`wlib/run_state.py`).
 
 `wlib/watchmenlib.py` documents the full facade. Notable standalone modules:
 `wlib/anim_state_machine.py` (animation state-machine loader and interpreter;
-`python3 wlib/anim_state_machine.py FRAG.json --seed N` seeds its one random
+`python3 -m wlib.anim_state_machine FRAG.json --seed N` seeds its one random
 choice, the blend node per layer),
 `wlib/engine_schema.py` (441-class engine serialization schema recovered from
 the executable), `wlib/engine_enums.py` (the engine's enum tables),
@@ -1412,7 +1412,7 @@ covers what pyflakes reports plus bugbear (`B`) and pyupgrade (`UP`), `ruff
 format` is black-compatible at line length 100. The rule selection and the
 deliberate exclusions (printf-style `%` formatting, named lambdas, `zip()`
 without `strict=`, …) are in `pyproject.toml` under `[tool.ruff.lint]`; the
-`# noqa` comments in the tree mark the flat modules' `sys.path` imports
+`# noqa` comments in the tree mark imports that follow other statements
 (`E402`) and a handful of findings left for a later release (`B904`, `B006`,
 `B008`, `UP028`, `E743`).
 
@@ -1551,8 +1551,8 @@ tests and the two opt-in validator tests; measured on Python 3.13.18 with the
 skipped for want of `capstone`); the comparison with the reference jiggle
 values runs there on frozen numbers.
 `conftest.py` fails a test that leaves a `WATCHMEN_*` variable changed, so
-the result does not depend on the order the tests run in. It also puts `wlib/`,
-`tools/`, the toolkit folder and `tests/` on `sys.path` (no test file edits the
+the result does not depend on the order the tests run in. It also puts
+`tools/`, the toolkit folder and `tests/` on `sys.path`, not `wlib/` (no test file edits the
 path itself) and holds the builders and fixtures more than one test file uses:
 the fragment record writers (`u32s`, `kstr`, `frag_node`, `fragment_bytes`, …),
 a synthetic character export (`export_env`), face bakes (`face_env`,

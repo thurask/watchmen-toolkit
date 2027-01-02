@@ -9,7 +9,7 @@ files shipped next to them are needed.
 Sections: archive / assets / fragments / anim / data (solved binds, key tables)
 
 Quick start:
-    import watchmenlib as wl
+    from wlib import watchmenlib as wl
     j = wl.fragment_json_file('X.fragment')     # lossless fragment JSON
     wl.build_variant_glb('Gimp.fragment.json','Gimp2','out.glb')
 """

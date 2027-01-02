@@ -743,7 +743,7 @@ host-offset copies, above).
 
 ## Library
 
-    import level_meta
+    from wlib import level_meta
     level_meta.levels(extract_out)                 # [(scene, name, scope id, asset)]
     level_meta.build_level(scene, name, scope_id, extract_out)
     level_meta.write(extract_out, out_dir, only=None)
