@@ -53,7 +53,7 @@ def prop_names():
         with open(p) as fh:
             return json.load(fh)
     # pure aggregation of reg_dump.json - no need to ship the file
-    from gen_data import derive_prop_names
+    from .gen_data import derive_prop_names
 
     return derive_prop_names(reg())
 

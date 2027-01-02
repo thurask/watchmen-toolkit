@@ -19,13 +19,13 @@ import numpy as np
 import pytest
 from PIL import Image
 
-import bake_v4
-import build_bind_file as bbf
-import ragdoll_rig as rr
-import rig_glb
-import variant_glb as vg
-import extract_driver
-import texture_decode
+from wlib import bake_v4
+from wlib import build_bind_file as bbf
+from wlib import ragdoll_rig as rr
+from wlib import rig_glb
+from wlib import variant_glb as vg
+from wlib import extract_driver
+from wlib import texture_decode
 from conftest import (
     axis_angle,
     build_model_header,
@@ -451,7 +451,7 @@ def _nodes():
     """A header node table (parse_model_nodes.parse shape) and its header bytes."""
     raw = synthetic_nodes()
     hdr = build_model_header(raw, "<")
-    import parse_model_nodes as pmn
+    from wlib import parse_model_nodes as pmn
 
     return pmn.parse(hdr), hdr
 
@@ -654,7 +654,7 @@ def test_extract_options_set_the_rig_and_texture_size(tmp_path, monkeypatch, cap
 
 def test_cli_rig_option(monkeypatch, capsys):
     import os
-    import watchmen
+    from wlib import cli as watchmen
 
     monkeypatch.setenv("WATCHMEN_RIG", "hierarchy")
     assert watchmen.main(["w", "binds", "a", "b", "--rig", "flat"]) == 2
@@ -670,7 +670,7 @@ def test_cli_rig_option(monkeypatch, capsys):
 
 
 def test_writer_options_name_the_rig(monkeypatch):
-    import characters_export as ce
+    from wlib import characters_export as ce
 
     monkeypatch.delenv("WATCHMEN_RIG", raising=False)
     a = ce.writer_options()
@@ -797,7 +797,7 @@ def test_anim_meta_skeletons_table_matches_the_skin_extras(chain, tmp_path, monk
     of the run have: the record of a bind is the skin extras of a GLB of it."""
     import shutil
 
-    import anim_meta
+    from wlib import anim_meta
 
     monkeypatch.setenv("WATCHMEN_RIG", rig)
     binds = tmp_path / "binds"

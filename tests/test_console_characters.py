@@ -15,12 +15,12 @@ import struct
 import numpy as np
 import pytest
 
-import char_lib
-import characters_export as ce
-import ragdoll_rig as rr
-import variant_glb as vg
-import kapow_block
-import naz_archive
+from wlib import char_lib
+from wlib import characters_export as ce
+from wlib import ragdoll_rig as rr
+from wlib import variant_glb as vg
+from wlib import kapow_block
+from wlib import naz_archive
 
 import skinned_model
 import test_part1_model_header as tm
@@ -288,7 +288,7 @@ def test_model_without_joints_is_explained():
 
 
 def _binds_tree(tmp_path, model):
-    import build_bind_file
+    from wlib import build_bind_file
 
     ex = _tree(tmp_path, model, trr.build_pivot_book(SHEETS), name="Medium_Skeleton.model")
     (ex / "binds").mkdir()

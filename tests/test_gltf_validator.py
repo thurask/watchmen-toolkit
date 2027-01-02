@@ -58,10 +58,10 @@ def _validate(files, tmp_path):
 
 
 def _write_all(tmp_path, monkeypatch, rig):
-    import nav_data as nd
-    import terrain_asset as ta
-    import variant_glb as vg
-    import watchmen
+    from wlib import nav_data as nd
+    from wlib import terrain_asset as ta
+    from wlib import variant_glb as vg
+    from wlib import cli as watchmen
 
     import test_face_rule as tfr
     import test_nav_data as tn
@@ -167,8 +167,8 @@ def test_every_writer_validates(tmp_path, monkeypatch, rig):
 
 def test_the_runner_reports_an_error(tmp_path):
     """The check can fail: a GLB whose accessor points past its buffer view."""
-    import variant_glb as vg  # noqa: F401  (wlib on sys.path)
-    import wutil
+    from wlib import variant_glb as vg  # noqa: F401
+    from wlib import wutil
 
     doc = {
         "asset": {"version": "2.0"},

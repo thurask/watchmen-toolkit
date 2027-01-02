@@ -35,9 +35,7 @@ import math
 import os as _os
 
 _D = _os.path.dirname(_os.path.abspath(__file__))
-if _D not in sys.path:
-    sys.path.append(_D)  # append, never insert(0): flat module names must not shadow the stdlib
-from wutil import restricted_load as _restricted_load  # noqa: E402
+from .wutil import restricted_load as _restricted_load  # noqa: E402
 
 _KP = _os.path.join(_D, "kapow_fragment_keys.pkl")
 try:
@@ -133,14 +131,14 @@ TYPERE = re.compile(r"^[A-Za-z_0-9 ]+\([A-Za-z_0-9 ]*\)$")
 FRAGMENT_HOST_NATIVES = ("FragmentNode", "LoadBlock", "SceneNode", "StreamBlockNode")
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def _f32_writer(nd):
     """x -> the value of a stored float32: f32json.value (exact, the default: the
     shortest round trip; a NaN or an infinity stays a float, written as null by
     f32json.dumps) or round(x, nd) under $WATCHMEN_JSON_FLOATS=rounded."""
-    import f32json
+    from . import f32json
 
     if f32json.mode() == "exact":
         return f32json.value
@@ -149,7 +147,7 @@ def _f32_writer(nd):
 
 def float_values():
     """'exact' or 'rounded': how this parse writes float32 values (f32json.mode)."""
-    import f32json
+    from . import f32json
 
     return f32json.mode()
 

@@ -7,16 +7,12 @@ archive entry names turned into paths that stay under the output folder (`safe`,
 
 import functools
 import os
-import sys
 from pathlib import Path
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-from wutil import long_path  # noqa: E402
+from .wutil import long_path
 
 
 class OutputNames:
@@ -208,6 +204,6 @@ def out_rel(base, name):
 @functools.cache
 def names_module():
     """canonical_names (--names canonical|stored), imported on first use."""
-    import canonical_names as _cnm
+    from . import canonical_names as _cnm
 
     return _cnm

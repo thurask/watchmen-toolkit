@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import extract_paths
+from wlib import extract_paths
 
 
 def _under(base, p):

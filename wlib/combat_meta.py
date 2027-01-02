@@ -47,12 +47,9 @@ import re
 import struct
 import sys
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
-import anim_state_machine as asm  # noqa: E402
-import engine_enums as ee  # noqa: E402
+from . import anim_state_machine as asm
+from . import engine_enums as ee
 
 # (the marker does not count content changes: a cached table that lacks newer
 # content is told apart by anim_meta.REVISION)
@@ -1974,7 +1971,7 @@ class CombatData:
     between them resolved (sound_meta.SoundDB.resolve: [stem hash, node id])."""
 
     def __init__(self, extract_out, log=None):
-        import sound_meta
+        from . import sound_meta
 
         self.db = sound_meta.SoundDB(extract_out, log)
         self.extract_out = extract_out
@@ -2403,7 +2400,7 @@ def react(rows, history):
 def class_ids(classes):
     """{class name: AnimationClass id} (the id a CharVisual's AnimationCtrlWM
     names; face_rule uses the same link)."""
-    import face_rule
+    from . import face_rule
 
     out = {}
     for cn, c in classes.items():
@@ -2419,7 +2416,7 @@ def link_classes(data, classes, extract_out):
     """Sets CharacterDef.animation_class: CharacterDef.m_emodelfragment -> the
     FragmentNode of CharacterVisual.fragment -> the *CharVisual fragment -> its
     body AnimationCtrlWM.m_ianimationclassid -> the AnimationClass of that id."""
-    import face_rule
+    from . import face_rule
 
     ids = class_ids(classes)
     by_id = {}

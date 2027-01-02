@@ -11,7 +11,7 @@ Synthetic fragments only (the builders of test_level_models_and_path_objects).""
 
 import pytest
 
-import level_meta as lm
+from wlib import level_meta as lm
 
 import test_level_models_and_path_objects as tl
 from conftest import write_bytes

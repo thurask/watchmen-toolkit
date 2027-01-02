@@ -18,20 +18,20 @@ import zlib
 import numpy as np
 import pytest
 
-import watchmen
-import kapow_props
-import audio_decode
-import extract_driver
-import extract_paths
-import kapow_block
-import model_export
-import model_header
-import model_mesh
-import naz_archive
-import obj_mtl
-import texture_carve
-import texture_header
-import texture_sheet
+from wlib import cli as watchmen
+from wlib import kapow_props
+from wlib import audio_decode
+from wlib import extract_driver
+from wlib import extract_paths
+from wlib import kapow_block
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import naz_archive
+from wlib import obj_mtl
+from wlib import texture_carve
+from wlib import texture_header
+from wlib import texture_sheet
 from conftest import notes
 from test_formats_v2 import _TEX, _block
 
@@ -235,12 +235,12 @@ def test_cached_tables_hold_what_their_sources_give():
     import json
     import os
 
-    import canonical_names
-    import engine_enums
-    import engine_schema
-    import gen_data
-    import kapow_json
-    import level_meta
+    from wlib import canonical_names
+    from wlib import engine_enums
+    from wlib import engine_schema
+    from wlib import gen_data
+    from wlib import kapow_json
+    from wlib import level_meta
 
     wlib = os.path.dirname(os.path.abspath(kapow_block.__file__))
 
@@ -297,14 +297,16 @@ def test_python_too_old_names_the_minimum_and_the_running_version():
     )
 
 
-def test_watchmen_py_on_an_older_python_stops_before_importing_wlib():
+def test_watchmen_py_on_an_older_python_stops_before_importing_the_library():
     """`python3 watchmen.py` on 3.12 (sys.version_info replaced before the script
-    runs): exit code 2 and the one line, before anything from wlib/ is imported."""
+    runs): exit code 2 and the one line, before any module of wlib/ but the command
+    line itself is imported (wlib/cli.py stops while it is being imported)."""
     import os
     import subprocess
     import sys
 
-    script = os.path.join(os.path.dirname(os.path.abspath(watchmen.__file__)), "watchmen.py")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(watchmen.__file__)))
+    script = os.path.join(root, "watchmen.py")
     probe = (
         "import runpy, sys\n"
         "sys.version_info = (3, 12, 9, 'final', 0)\n"
@@ -312,7 +314,7 @@ def test_watchmen_py_on_an_older_python_stops_before_importing_wlib():
         "try:\n"
         "    runpy.run_path(%r, run_name='__main__')\n"
         "except SystemExit as ex:\n"
-        "    print('exit', ex.code, 'wutil' in sys.modules, 'wlib' in sys.modules)\n"
+        "    print('exit', ex.code, 'wlib.wutil' in sys.modules, 'wlib.cli' in sys.modules)\n"
         % (script, script)
     )
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
@@ -411,7 +413,8 @@ def test_blender_scripts_run_on_the_python_of_blender_36():
     minimum does not apply to them."""
     import os
 
-    tools = os.path.join(os.path.dirname(os.path.abspath(watchmen.__file__)), "tools")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(watchmen.__file__)))
+    tools = os.path.join(root, "tools")
     names = sorted(n for n in os.listdir(tools) if n.endswith(".py"))
     assert names == [
         "blender_attach_extras.py",

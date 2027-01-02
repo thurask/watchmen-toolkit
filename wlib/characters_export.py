@@ -11,17 +11,13 @@ export is resumable and variants of the same skeleton share the work.
 import dataclasses
 import os
 import struct
-import sys
 import glob
 import numpy as np
-import clip_index
-from wutil import default_naz, load_npz, order_name, platform_name
+from . import clip_index
+from .wutil import default_naz, load_npz, order_name, platform_name
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
-import run_options  # noqa: E402
-import run_state  # noqa: E402
+from . import run_options
+from . import run_state
 
 # skeleton-model ref -> bind key ; bind key -> clip prefix
 SKEL_BIND = {
@@ -83,11 +79,11 @@ ENEMY_FRAGS_P1 = [
 CLIP_PREFIX_P1 = {"large": ("EN1", "EN2"), "small": ("EN1", "EN3")}
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def _find_fragment(root, stem):
-    import kapow_json
+    from . import kapow_json
 
     return kapow_json.find_fragment(root, stem)
 
@@ -95,7 +91,7 @@ def _find_fragment(root, stem):
 def _load_fragment(path):
     """Fragment JSON, parsed from the binary `.fragment` when it is there (a
     `.fragment.json` beside it is never preferred)."""
-    import kapow_json
+    from . import kapow_json
 
     return kapow_json.load_fragment(path)
 
@@ -109,8 +105,8 @@ def bind_mismatches(extract_out):
     import io
     import shutil
     import tempfile
-    import build_bind_file
-    import watchmenlib as wl
+    from . import build_bind_file
+    from . import watchmenlib as wl
 
     bdir = os.path.join(extract_out, "binds")
     have = {
@@ -456,7 +452,7 @@ def _asset_file(extract_out, rel):
     """<extract_out>/extracted/<rel parts>: the exact spelling when it exists, else the
     file whose parts match without regard to letter case (the engine's lookup), else the
     exact path (which then does not exist)."""
-    import anim_state_machine
+    from . import anim_state_machine
 
     exact = os.path.join(extract_out, "extracted", *rel)
     if os.path.exists(exact) or not rel:
@@ -468,8 +464,8 @@ def _asset_file(extract_out, rel):
 
 def _texture_sheets(extract_out, path):
     """texture_sheet.texture_sheets of the Texture asset `path` ([] if missing)."""
-    import material_refs
-    import texture_sheet
+    from . import material_refs
+    from . import texture_sheet
 
     key = (os.path.abspath(extract_out), material_refs.texture_key(path))
     tex_sheets = loaded().tex_sheets
@@ -497,8 +493,8 @@ def variant_sheets(extract_out, stem, vname, node=None):
     node: index among the nodes named `vname` -- that outfit only.  None: every
     model takes its sheets from the first node (file order) that lists it, which
     is what a GLB holding all the variant's models needs."""
-    import material_refs
-    import texture_sheet
+    from . import material_refs
+    from . import texture_sheet
 
     nodes = [n for n in variant_nodes(extract_out, stem) if n["name"] == vname]
     if node is not None:
@@ -538,7 +534,7 @@ def _brown_hair_layers(texroots, hair_mat, tint_mat):
     """Fabricate the tinted-hair texture layer dict: recolour the hair diffuse to
     the median-brown of `tint_mat`, preserving strand detail + the alpha cutout;
     reuse the hair's own normal/spec/specSize. Returns a layers dict or None."""
-    import char_lib
+    from . import char_lib
     import io
     from PIL import Image
 
@@ -768,12 +764,12 @@ def ensure_bind(key, extract_out, naz=None):
     if os.path.exists(p):
         return p
     if key == "bs2":
-        import build_bind_file
+        from . import build_bind_file
 
         midx = _model_index(extract_out)
         build_bind_file.build(midx["BS2_WithoutWeapon"] + ".model", None, p)
         return p
-    import watchmenlib as wl
+    from . import watchmenlib as wl
 
     # extract_dir lets ensure_binds build from the skeleton .model headers
     # already on disk -- a completed extract needs no naz to make binds.
@@ -811,7 +807,7 @@ def _lerp_err(pal, bind_B4):
         2,
     )
     W = np.einsum("fkab,kbc->fkac", A4, bind_B4)[:, :, :3, :3]
-    import variant_glb as vg
+    from . import variant_glb as vg
 
     n = (F - 1) // 2
     Q = vg.batch_m2q(W[::2].reshape(-1, 3, 3)).reshape(-1, NB, 4)
@@ -876,7 +872,7 @@ def bake_is_current(path, clip=None, track_names=None, bind=None):
     sha1 of that clip file (`clip_sha`, clip_digest), with `bind` (a bind_digest) the
     digest of the bind it was baked with (`bind_sha`); a bake without them, or of other
     bytes, is baked again."""
-    import bake_v4
+    from . import bake_v4
 
     try:
         with np.load(path) as z:
@@ -986,7 +982,7 @@ def bake_cache(key, bind, extract_out, outdir, budget=None):
     run, whichever characters share the skeleton).  Returns (done, remaining).
     ADAPTIVE RATE: bake at 2x, keep 1x when LERP mid-frame error <= LERP_ERR_DEG,
     escalate to 4x (keeping 2x/4x) for fast clips -- fixes hand/finger shear."""
-    import bake_v4
+    from . import bake_v4
 
     bake_v4._load_bind(bind)
     _tn = track_names_for(extract_out)
@@ -1095,13 +1091,13 @@ def anim_meta_is_current(m, extract_out):
     build adds (face, combat, fx).  A table without one of those blocks, or with one in
     another format, is not reused by a resumed export -- it would keep the stale table
     for good."""
-    import anim_meta
-    import combat_meta
-    import f32json
-    import face_rule
-    import frame
-    import fx_meta
-    import variant_glb as vg
+    from . import anim_meta
+    from . import combat_meta
+    from . import f32json
+    from . import face_rule
+    from . import frame
+    from . import fx_meta
+    from . import variant_glb as vg
 
     return (
         isinstance(m, dict)
@@ -1123,7 +1119,7 @@ def _block_current(m, block, fmt):
     """The table has block `block` in format `fmt`, or records that building it in
     that format was attempted and failed (anim_meta.BUILD_FAILED_KEY): a failure
     is the same on every run over the same extract, so it is not retried."""
-    import anim_meta
+    from . import anim_meta
 
     if m.get(block + "_format") == fmt:
         return True
@@ -1134,7 +1130,7 @@ def _block_current(m, block, fmt):
 
 def anim_meta_failures(m):
     """["combat: attempted, failed: <reason>", ...] of a table (anim_meta.BUILD_FAILED_KEY)."""
-    import anim_meta
+    from . import anim_meta
 
     failed = m.get(anim_meta.BUILD_FAILED_KEY) if isinstance(m, dict) else None
     return [
@@ -1162,11 +1158,11 @@ def writer_options(**over):
     environment switches
     WATCHMEN_MATERIAL_OPTS / NORMALS / CONSOLE / NO_SYNTH / NO_RESTORE and GLB_REVISION.
     `over` adds the options of one command (characters_options)."""
-    import canonical_names
-    import f32json
-    import frame
-    import materials
-    import variant_glb as vg
+    from . import canonical_names
+    from . import f32json
+    from . import frame
+    from . import materials
+    from . import variant_glb as vg
 
     o = {
         "glb_revision": GLB_REVISION,
@@ -1194,9 +1190,9 @@ def characters_options(
     """writer_options of a `characters` GLB: plus the jiggle cache signature (model,
     constants, the extract's PhysicsWorld values), face rule and idle cycle, parts mode,
     ragdoll, and the format and revision of the animation table embedded in the clips."""
-    import face_rule as _fr
-    import jiggle_d6
-    import parts_rule
+    from . import face_rule as _fr
+    from . import jiggle_d6
+    from . import parts_rule
 
     return writer_options(
         jiggle=jiggle_d6.cache_signature(jiggle_model, props=world),
@@ -1269,7 +1265,7 @@ def glb_is_current(out, bakes=None, options=None, root=None, stray=()):
     `options` of a character GLB name its clip list ("clips", clip_list_id).  A record
     without one is of a GLB that holds every raw bake its cache folder had: it passes
     when that folder has no bake of a clip the extract lacks (`stray`, stray_bakes)."""
-    import frame
+    from . import frame
 
     if not os.path.exists(out):
         return False
@@ -1305,7 +1301,7 @@ def animation_meta(extract_out, outdir):
     extract has no AnimationClass fragments (it is optional decoration: a
     failure here must not stop the character export)."""
     import json
-    import anim_meta
+    from . import anim_meta
 
     path = os.path.join(outdir, "anim_meta.json")
     if os.path.exists(path):
@@ -1377,7 +1373,7 @@ def jiggle_cache_dir(cdir, jiggle_model=None, props=None):
     extract's PhysicsWorld values `props` when they differ from the shipped ones, so a
     directory baked with another model or other values -- including a bare `<key>_j`
     -- is never read.  Such directories are unused and can be deleted."""
-    from jiggle_d6 import cache_signature
+    from .jiggle_d6 import cache_signature
 
     return cdir + "_j_" + cache_signature(jiggle_model, props=props)
 
@@ -1386,7 +1382,7 @@ def bake_fps(d):
     """The rate a cached bake `d` (an opened npz) is written at: its stored header-exact `fps`,
     else bake_v4.fps_for(frames, dur).  No clip gets a multiplier (variant_glb, "Clip
     timing")."""
-    import bake_v4
+    from . import bake_v4
 
     if "fps" in d.files:
         return float(d["fps"])
@@ -1416,7 +1412,7 @@ def jiggle_memo_is_current(memo, bake, clip, fps):
 
 def clip_loops(meta, name):
     """The game's loop flag of clip `name` in an anim_meta table (False when unknown)."""
-    import variant_glb
+    from . import variant_glb
 
     return variant_glb.clip_loops(meta, name)
 
@@ -1509,10 +1505,10 @@ def _run_setup(
     the PhysicsWorld values and the options record."""
     if naz is None:
         naz = default_naz()  # 01_game.naz, else game.naz
-    import extract_out as _xo
-    import face_rule as _fr
-    import parts_rule
-    from jiggle_d6 import load_world_props
+    from . import extract_out as _xo
+    from . import face_rule as _fr
+    from . import parts_rule
+    from .jiggle_d6 import load_world_props
 
     _xo.require(extract_out)  # a mistyped folder is an error, not an empty export
     game_parts = parts_rule.mode(parts) == "game"
@@ -1561,7 +1557,7 @@ def _export_run(
     extract_out, outdir, naz, budget, only, jiggle_model, face_rule, face_idle, parts, ragdoll
 ):
     """The body of `export` (which holds the run's model index around it)."""
-    import char_lib
+    from . import char_lib
 
     run = _run_setup(
         extract_out, outdir, naz, budget, jiggle_model, face_rule, face_idle, parts, ragdoll
@@ -1618,7 +1614,7 @@ def _load_anims(run, cdir, key, bind, clips):
     jiggle failed): the raw bakes, jiggled (d6 jiggle, capture-verified), a failed one as
     it was baked.  A failure of the whole skeleton leaves every clip as it was baked, the
     ones with a memo too, so the result does not depend on what the memo holds."""
-    import jiggle_d6
+    from . import jiggle_d6
 
     jdir = jiggle_cache_dir(cdir, run.jiggle_model, run.world)  # disk memo (chunked runs)
     # a skeleton without jiggle bones gets no memo: its "jiggled" palette
@@ -1644,7 +1640,7 @@ def _raw_anims(run, cdir, jdir, memo, clips):
     """-> (anims, the indices still to jiggle).  Only the bakes of `clips` are read: the
     folder can hold the bake of a clip the extract no longer has.  With `memo` a clip's
     palette comes from its jiggle memo when that is current and usable."""
-    from jiggle_d6 import cache_file
+    from .jiggle_d6 import cache_file
 
     anims = []
     jig_todo = []  # anim indices needing a jiggle attempt
@@ -1678,7 +1674,7 @@ def _skeleton_jiggles(run, bind, bones):
     """Does the jiggle solve this skeleton at all?  Tried on its bind pose held for eight
     frames (a palette of identities; fewer than four are not solved), which depends on
     the bind, the model and the PhysicsWorld values and on no clip."""
-    from jiggle_d6 import apply_jiggle
+    from .jiggle_d6 import apply_jiggle
 
     rest = np.tile(np.eye(3, 4, dtype=np.float32), (8, bones, 1, 1))
     try:
@@ -1693,7 +1689,7 @@ def _jiggle_anims(run, anims, jig_todo, bind, jdir, memo):
     that failed, whether the whole skeleton does).  The first failure is told apart by
     _skeleton_jiggles: when that fails too no other clip is tried, else each clip stands
     for itself."""
-    from jiggle_d6 import apply_jiggle, cache_file
+    from .jiggle_d6 import apply_jiggle, cache_file
 
     failed = []
     # d6 jiggle in the character glbs (capture-verified)
@@ -1730,7 +1726,7 @@ def _variant_models(run, vname, models):
     """-> (the collection members, the models shown, the alternatives, the models
     used): the collection member the game hands out first (parts_rule) is the
     character, the other members' models are alternatives."""
-    import parts_rule
+    from . import parts_rule
 
     usemodels = list(models)
     members = parts_rule.members(run.extract_out, vname)
@@ -1777,8 +1773,8 @@ def _game_face(run, cname, vname, usemodels, midx, bind, bn):
     """The head the game itself attaches (CharacterHeadModel type -> head
     collection), or None; the static copy leaves the body mesh, and so does the
     body's eye model when the rigged head brings the same eyes."""
-    import char_lib
-    import face_rule as _fr
+    from . import char_lib
+    from . import face_rule as _fr
 
     face = None
     gh = _fr.game_head(run.extract_out, vname, [os.path.basename(m) for m in usemodels])
@@ -1819,7 +1815,7 @@ def _outfit_split(run, cname, vname, models, members, shown_models, usemodels):
     sheets from ITS OWN node, and the models that differ between outfits become
     nodes of their own (parts_rule.outfits) so that an outfit can be switched
     cleanly."""
-    import parts_rule
+    from . import parts_rule
 
     vsheets = variant_sheets(run.extract_out, cname, vname)
     outfit_nodes, msheets, common_names = [], {}, None
@@ -1845,8 +1841,8 @@ def _outfit_split(run, cname, vname, models, members, shown_models, usemodels):
 def _variant_textures(run, cname, vname, usemodels, bn, vsheets, midx, face, bind):
     """-> (the mesh pieces, their textures, the attachments): the synthetic hair, the
     texture overrides, the face's and the attachments' textures."""
-    import char_lib
-    import variant_glb as vg
+    from . import char_lib
+    from . import variant_glb as vg
 
     parts = char_lib.load_parts(usemodels, bn, sheets=vsheets)
     # synthetic variant: graft a hair submesh from another model,
@@ -1891,7 +1887,7 @@ def _variant_textures(run, cname, vname, usemodels, bn, vsheets, midx, face, bin
 
 def _outfit_parts(run, models, outfit_nodes, msheets, bn, tex):
     """The mesh pieces of each outfit node with its sheets; their textures go into `tex`."""
-    import char_lib
+    from . import char_lib
 
     by_name = {os.path.basename(m): m for m in models}
     out = []
@@ -1905,7 +1901,7 @@ def _outfit_parts(run, models, outfit_nodes, msheets, bn, tex):
 
 def _alternative_parts(run, alt_models, bn, tex):
     """The mesh pieces of the other members' models; their textures go into `tex`."""
-    import char_lib
+    from . import char_lib
 
     out = []
     for a in alt_models:
@@ -1934,7 +1930,7 @@ def _parts_record(
     """-> (the alternatives, the outfit parts, the parts record) of a variant with
     the game's parts rule (empty lists and None otherwise); their textures go
     into `tex`."""
-    import parts_rule
+    from . import parts_rule
 
     alt_parts, outfit_parts, prec = [], [], None
     if not run.game_parts:
@@ -1969,8 +1965,8 @@ def _parts_record(
 
 def _not_decoded(cname, vname, parts, face, atts, alt_parts, outfit_parts, rwhy):
     """What this GLB does not carry, stated in it and in the log."""
-    import char_lib
-    import variant_glb as vg
+    from . import char_lib
+    from . import variant_glb as vg
 
     _nd = not_decoded_extras(
         [parts, (face or {}).get("parts")]
@@ -2003,7 +1999,8 @@ def _export_variant(run, cname, vname, key, models, bind, anims, out):
     """One variant GLB: its models, head, outfits, textures, attachments, grips,
     ragdoll helpers and what it does not carry, then the file.  Its options record is
     removed before the first file is replaced (the ragdoll sidecar)."""
-    import variant_glb as vg
+    from . import fx_meta
+    from . import variant_glb as vg
 
     bv = load_npz(bind)
     bn = [str(x) for x in bv["names"]]
@@ -2069,7 +2066,7 @@ def _export_variant(run, cname, vname, key, models, bind, anims, out):
         alt_parts=alt_parts,
         parts_record=prec,
         outfit_parts=outfit_parts,
-        asset_extras=__import__("fx_meta").with_attachments(
+        asset_extras=fx_meta.with_attachments(
             ((reconstruction_extras(cname, vname) or {}) | (_nd or {})) or None,
             run.extract_out,
             cname,
@@ -2092,7 +2089,7 @@ def ragdoll_source_model(extract_out, key, models):
     variant = the model in slot 0 of its list (Character vtable slot 41, 0x4bee1e):
     the skeleton model for the enemies, the body model itself for the players and
     the Twilight Lady.  None when it is not on disk."""
-    import watchmenlib as wl
+    from . import watchmenlib as wl
 
     midx = _model_index(extract_out)
     if key in ("rsh", "nto"):
@@ -2118,8 +2115,8 @@ def ragdoll_helpers(
     if not ragdoll_enabled(enabled):
         return None
     import json
-    import jiggle_d6
-    import ragdoll_rig
+    from . import jiggle_d6
+    from . import ragdoll_rig
 
     def _none(reason):
         expected = reason.endswith((ragdoll_rig.NO_LAYOUT, ragdoll_rig.NO_BODY))
@@ -2211,7 +2208,7 @@ def weapon_sets(extract_out):
 
 def _q2m_conj(q):
     """fragment/model-node quaternion (xyzw) -> rotation in the conj bind gauge."""
-    import build_bind_file as bbf
+    from . import build_bind_file as bbf
 
     x, y, z, w = q
     return bbf.q2m(np.array([-x, -y, -z, w]))
@@ -2238,10 +2235,10 @@ def _rigid_parts(model_base, M, t, slot, fallback_name):
     """Every piece of `model_base` (mesh_loader.load_submeshes, no skin) moved
     rigidly into the body's bind space (V' = M V + t, its normal / tangent frame
     turned by M) with all weight on bind slot `slot`."""
-    import model_mesh
-    import variant_glb as _vga
-    import char_lib as _cl
-    import mesh_loader as ml
+    from . import model_mesh
+    from . import variant_glb as _vga
+    from . import char_lib as _cl
+    from . import mesh_loader as ml
 
     mh = _read_bytes(model_base + ".model")
     ms = _read_bytes(model_base + ".model.stream")
@@ -2363,8 +2360,8 @@ def _rigid_attach_parts(model_base, bone, bind, bn):
     heads with their face rig (face_attach); this rigid form is kept for
     callers of the module and reads its pieces through _rigid_parts, like the
     weapon loader."""
-    import parse_model_nodes
-    import build_bind_file as bbf
+    from . import parse_model_nodes
+    from . import build_bind_file as bbf
 
     names, pos, quat, parent = parse_model_nodes.parse(_read_bytes(model_base + ".model"))
     pos[0] = 0
@@ -2429,10 +2426,10 @@ def _face_textures(face, texroots, extract_out):
     Large_Head_1 wears the "Goatee" sheet of bikers/head.bmp, whose diffuse is
     bikers/head02.bmp), the layer is taken from there.  The part gets a material
     key of its own, so a body part with the same texture keeps the default sheet."""
-    import char_lib
-    import face_rule
-    import variant_glb as vg
-    import material_refs
+    from . import char_lib
+    from . import face_rule
+    from . import variant_glb as vg
+    from . import material_refs
 
     gh = face.get("game_head") or {}
     over = face_rule.sheet_overrides(extract_out, gh.get("texture_sheets"))
@@ -2485,7 +2482,7 @@ def _face_textures(face, texroots, extract_out):
 
 def _face_bind(model_base, extract_out):
     """The bind file of the head model's own nodes, built when it is not there yet."""
-    import build_bind_file as bbf
+    from . import build_bind_file as bbf
 
     fdir = os.path.join(extract_out, "binds", "face")
     os.makedirs(fdir, exist_ok=True)
@@ -2569,7 +2566,7 @@ def _name_proxies(fb, fbn, bv, bn, M, t):
 
 def _remap_joints(part, slotmap):
     """`part` with its joint indices replaced through `slotmap`; others stay."""
-    import variant_glb as vg
+    from . import variant_glb as vg
 
     V, SI, SW, T, UV, nm = part
     mapped = np.vectorize(lambda x: slotmap.get(int(x), int(x)))(SI)
@@ -2640,7 +2637,7 @@ def _transfer_weights(parts, ref_parts, M, t, on_face):
     rigid ride on Head over-rotates.  Each twin vertex takes the body blend of its
     nearest static-head vertex for its core (non-face-bone) weight, on per-body-slot
     PROXY joints; face-bone weight stays on the face rig."""
-    import variant_glb as vg
+    from . import variant_glb as vg
 
     refV, refSI, refSW = (np.vstack([pt[i] for pt in ref_parts]) for i in range(3))
     out, proxy_slots = [], []
@@ -2661,8 +2658,8 @@ def _transfer_weights(parts, ref_parts, M, t, on_face):
 def _expression_anims(fam, fbind, extract_out):
     """[("FACE " + clip, palette, fps)]: the expression poses of the head's family, baked
     on its own bind; a clip that fails is printed and left out."""
-    import bake_v4
-    import face_export
+    from . import bake_v4
+    from . import face_export
 
     clips = {
         k: v for k, v in face_export.face_clips(extract_out).items() if k.startswith(fam + "/")
@@ -2688,7 +2685,7 @@ def _expression_anims(fam, fbind, extract_out):
 def _synth_face_anims(poses):
     """SYNTH (tier-3) -> (anims, the closed-eyes pose or None): blink and talk loops made
     from shipped poses only."""
-    import face_synth as fs
+    from . import face_synth as fs
 
     def first(*names):
         return next((poses[n] for n in names if n in poses), None)
@@ -2710,8 +2707,8 @@ def face_attach(model_base, bone, bind, bn, cname, extract_out, outdir, align_re
     -> body bind space.  Weight on bones outside the face rides the body: through
     the bones of the same name, or with `align_ref` (the static head this one
     replaces) through that head's own blend."""
-    import char_lib
-    import face_export
+    from . import char_lib
+    from . import face_export
 
     head = os.path.basename(model_base)
     fbind = _face_bind(model_base, extract_out)

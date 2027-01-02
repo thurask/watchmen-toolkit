@@ -21,13 +21,13 @@ import os
 import numpy as np
 import pytest
 
-import char_lib
-import characters_export as ce
-import face_rule
-import fx_meta
-import jiggle_d6
-import parts_rule
-import variant_glb as vg
+from wlib import char_lib
+from wlib import characters_export as ce
+from wlib import face_rule
+from wlib import fx_meta
+from wlib import jiggle_d6
+from wlib import parts_rule
+from wlib import variant_glb as vg
 import pin_golden
 
 TABLE = pin_golden.Table("characters_export_paths")

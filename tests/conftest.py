@@ -13,19 +13,30 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-# The wlib modules are FLAT top-level modules that import each other directly
-# (``import kapow_block``), so the package directory must be on
-# sys.path before any of them can be imported.
-# watchmen.py sits in the toolkit root and the Blender scripts in tools/; the test
-# modules import each other's fixtures, so this folder goes on the path as well.
+# The toolkit is the package wlib in the toolkit root (``from wlib import
+# kapow_block``); the Blender scripts are in tools/; the test modules import each
+# other's fixtures, so this folder goes on the path as well.  wlib/ itself is not
+# on the path: no module of it has a top-level name (test_module_homes).
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
 WLIB = ROOT / "wlib"
-for _p in (TESTS, ROOT / "tools", ROOT, WLIB):
+for _p in (TESTS, ROOT / "tools", ROOT):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-import kapow_props as kp  # noqa: E402  (wlib is on the path from here on)
+from wlib import kapow_props as kp  # noqa: E402
+
+
+def stand_in(monkeypatch, name, module):
+    """For the test, `from wlib import <name>` and `from . import <name>` inside
+    wlib give `module`; with None the import fails (ImportError)."""
+    import wlib
+
+    monkeypatch.setitem(sys.modules, "wlib." + name, module)
+    if module is None:
+        monkeypatch.delattr(wlib, name, raising=False)
+    else:
+        monkeypatch.setattr(wlib, name, module, raising=False)
 
 
 # ---------------------------------------------------------------------------
@@ -179,7 +190,7 @@ def minimal_glb(frame=None):
 
 def run_frame_glb():
     """minimal_glb in the coordinate frame of this run."""
-    import frame
+    from wlib import frame
 
     return minimal_glb(frame.TRUE if frame.mode() == "true" else None)
 
@@ -418,7 +429,7 @@ def export_env(tmp_path, monkeypatch, rig):
     out = tmp_path / "chars"
     calls = {"bake": [], "faces": [], "load_parts": [], "jiggle_kw": []}
 
-    import characters_export as ce
+    from wlib import characters_export as ce
 
     monkeypatch.setattr(
         ce,
@@ -447,8 +458,8 @@ def export_env(tmp_path, monkeypatch, rig):
 
     monkeypatch.setattr(ce, "bake_cache", bake_cache)
     monkeypatch.setattr(ce, "clip_files", lambda key, e: {"clip_test": "clip_test.animation"})
-    import char_lib
-    import jiggle_d6
+    from wlib import char_lib
+    from wlib import jiggle_d6
 
     def load_parts(models, bn, sheets=None):
         calls["load_parts"].append([os.path.basename(m) for m in models])
@@ -515,18 +526,18 @@ def face_env(tmp_path, monkeypatch):
     t = np.asarray(tb[3]) - M @ np.asarray(tf[2])
     Rf[1] = M.T @ np.asarray(Rb[2])
     tf[1] = list(M.T @ (np.asarray(tb[2]) - t))
-    import build_bind_file as bbf
-    import bake_v4
-    import char_lib
-    import face_export
-    import parse_model_nodes
+    from wlib import build_bind_file as bbf
+    from wlib import bake_v4
+    from wlib import char_lib
+    from wlib import face_export
+    from wlib import parse_model_nodes
 
     def build(model, template, dst):
         _bind_npz(dst, face_names, Rf, tf, [-1, 0, 1, 2])
         return dst
 
     monkeypatch.setattr(bbf, "build", build)
-    import characters_export as ce
+    from wlib import characters_export as ce
 
     monkeypatch.setattr(ce, "_read_bytes", lambda p: b"")
     monkeypatch.setattr(
@@ -592,11 +603,11 @@ def faces_env(tmp_path, monkeypatch):
     """An extract with one face-rigged head and the face clips `clips` of its family
     (the test fills them in); the bind, the meshes and the GLB writer are replaced and
     every bake_v4.bake call is recorded as (clip, keyword arguments)."""
-    import bake_v4
-    import build_bind_file
-    import char_lib
-    import face_export
-    import variant_glb as vg
+    from wlib import bake_v4
+    from wlib import build_bind_file
+    from wlib import char_lib
+    from wlib import face_export
+    from wlib import variant_glb as vg
 
     ex, out = tmp_path / "face_ex", tmp_path / "faces"
     (ex / "extracted").mkdir(parents=True)
@@ -755,8 +766,8 @@ def rotation_angle_deg(R):
 def clear_character_caches():
     """Empty the texture, layer, fragment-node and sheet caches of the character
     export (module state of char_lib and characters_export)."""
-    import char_lib
-    import characters_export as ce
+    from wlib import char_lib
+    from wlib import characters_export as ce
 
     for c in (
         char_lib.loaded().texture_indexes,

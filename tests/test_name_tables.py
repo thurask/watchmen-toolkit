@@ -9,8 +9,8 @@ No game files."""
 import json
 import os
 
-import fx_meta
-import kapow_props as kp
+from wlib import fx_meta
+from wlib import kapow_props as kp
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 

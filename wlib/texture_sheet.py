@@ -11,18 +11,14 @@ properties and their engine names (`TEXTURE_SHEET_PROPS`, `SHEET_PROPERTIES`,
 import functools
 import os
 import struct
-import sys
 from pathlib import Path
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-import extract_log  # noqa: E402
-import kapow_block  # noqa: E402
-import texture_header  # noqa: E402
+from . import extract_log
+from . import kapow_block
+from . import texture_header
 
 
 # WM07 stores per-texture material params in the texture header as 64-bit

@@ -14,25 +14,25 @@ Synthetic fixtures only."""
 import numpy as np
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import bake_v4
-import characters_export as ce
-import combat_meta as cm
-import decode_sequence as ds
-import fx_meta
-import kapow_fragment as kf
-import kapow_props as kp
-import level_meta as lm
-import ragdoll_rig as rr
-import sound_meta as sm
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import bake_v4
+from wlib import characters_export as ce
+from wlib import combat_meta as cm
+from wlib import decode_sequence as ds
+from wlib import fx_meta
+from wlib import kapow_fragment as kf
+from wlib import kapow_props as kp
+from wlib import level_meta as lm
+from wlib import ragdoll_rig as rr
+from wlib import sound_meta as sm
 import test_level_meta as tl
 import test_level_terrain as tt
-import kapow_block
-import model_export
-import model_header
-import model_mesh
-import naz_archive
+from wlib import kapow_block
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import naz_archive
 from conftest import (
     entity_ref,
     f32s,
@@ -252,7 +252,7 @@ def test_the_character_export_binds_tracks_by_exact_name_in_both_parts(tmp_path)
 
 
 def test_the_character_libraries_bake_with_the_track_lookup_of_the_set(tmp_path, monkeypatch):
-    import char_lib
+    from wlib import char_lib
 
     ex = tmp_path / "ex"
     (ex / "extracted" / "m").mkdir(parents=True)
@@ -314,7 +314,7 @@ def _fake_archive(monkeypatch, tmp_path, blocks):
 
 def test_a_bake_outside_the_export_uses_the_exact_lookup_in_either_part(tmp_path, monkeypatch):
     import test_bake_pose_and_clip_rules as tpa
-    import watchmenlib as wl
+    from wlib import watchmenlib as wl
 
     bind = _twist_bind(tmp_path)
     h = np.radians(40.0) / 2

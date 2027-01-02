@@ -12,15 +12,12 @@ biped names.
 Node 0 is the unnamed root (empty name, parent -1) == GamePivot slot.
 """
 
-import os
 import struct
 import sys
 import numpy as np
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
 
-
-from wutil import (  # noqa: E402  (one copy, in wlib/wutil.py)
+from .wutil import (  # noqa: E402  (one copy, in wlib/wutil.py)
     order_name,
     qmat_xyzw,
     read_bytes as _read_bytes,
@@ -32,7 +29,7 @@ def _detect_order(mb):
     length, kapow_block.header_order); when it does not say, the order that
     finds more length-prefixed node names."""
     try:  # the header states its order (5,490 of 5,490 models of the six sets)
-        import kapow_block
+        from . import kapow_block
 
         o = kapow_block.header_order(mb)
     except ImportError:
@@ -69,12 +66,8 @@ def parse_header_driven(mb):
     when the blob is not a little-endian header of either layout (Part 2, or the
     stand-alone Part 1 build).  Same return shape as parse(); every
     part of the file is a node, so parent indices can never be misaligned."""
-    try:
-        import model_header
-    except ImportError:
-        if _HERE not in sys.path:
-            sys.path.append(_HERE)  # append, never insert(0)
-        import model_header
+    from . import model_header
+
     M = model_header.parse_model_header(bytes(mb), "<")
     if not M or not M["parts"]:
         return None
@@ -221,12 +214,8 @@ if __name__ == "__main__":
 # [type][0][pos][a][a'][quat]: that reading only tiles capsule-only nodes with an
 # empty second list and puts the capsule's (diameter, height, x) in `pos`.
 def _skeleton_records():
-    try:
-        import skeleton_records as _sr
-    except ImportError:
-        if _HERE not in sys.path:
-            sys.path.append(_HERE)  # append, never insert(0)
-        import skeleton_records as _sr
+    from . import skeleton_records as _sr
+
     return _sr
 
 
@@ -279,12 +268,8 @@ def model_physics(mb, order="<"):
     parse_node_aux]}], articulated_body=
     skeleton_records.parse_articulated_body(...), end, layout) or None when the
     blob follows neither layout."""
-    try:
-        import model_header
-    except ImportError:
-        if _HERE not in sys.path:
-            sys.path.append(_HERE)  # append, never insert(0)
-        import model_header
+    from . import model_header
+
     _sr = _skeleton_records()
     M = model_header.parse_model_header(mb, order)
     if M is None:
@@ -328,14 +313,9 @@ def model_tail(mb, order="<"):
     -> dict(animation=str | None, morph_channels=[{"f0", "name", "targets":
     [[target, key]]}], end) with end == len(mb), or None when the tail does not
     read to the end of the blob."""
-    try:
-        import byte_reader
-        import model_header
-    except ImportError:
-        if _HERE not in sys.path:
-            sys.path.append(_HERE)  # append, never insert(0)
-        import byte_reader
-        import model_header
+    from . import byte_reader
+    from . import model_header
+
     M = model_header.parse_model_header(mb, order)
     phys = model_physics(mb, order)
     if M is None or phys is None:

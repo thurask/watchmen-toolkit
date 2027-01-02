@@ -16,11 +16,11 @@ import struct
 
 import pytest
 
-import kapow_props
-import extract_driver
+from wlib import kapow_props
+from wlib import extract_driver
 
 try:  # the module is new: on 1.3.0 every test fails instead of erroring at import
-    import text_assets as ta
+    from wlib import text_assets as ta
 except ImportError:  # pragma: no cover
     ta = None
 
@@ -250,7 +250,7 @@ def test_extract_writes_text_for_every_language_and_nothing_else_changes(tmp_pat
 
 def test_text_command_adds_only_the_text_folder(tmp_path, capsys):
     t = need()
-    import watchmen
+    from wlib import cli as watchmen
 
     files = loose_tree(tmp_path)
     full = tmp_path / "full"
@@ -437,8 +437,8 @@ def test_textmeta_links_sounds_and_speech_to_their_subtitles(text_extract):
 
 def test_textmeta_command_and_the_key_in_sound_meta(text_extract, tmp_path, capsys):
     need()
-    import sound_meta
-    import watchmen
+    from wlib import sound_meta
+    from wlib import cli as watchmen
 
     out = tmp_path / "tm.json"
     assert watchmen.main(["watchmen", "textmeta", str(text_extract), str(out)]) == 0

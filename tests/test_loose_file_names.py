@@ -14,9 +14,9 @@ import os
 
 import pytest
 
-import canonical_names as cn
-import level_meta as lm
-import particle_meta as pm
+from wlib import canonical_names as cn
+from wlib import level_meta as lm
+from wlib import particle_meta as pm
 
 import test_canonical_names as p8
 

@@ -10,12 +10,12 @@ import os
 
 import pytest
 
-import anim_state_machine as asm
-import characters_export as ce
-import fx_meta
-import particle_meta as pm
-import variant_glb as vg
-import wutil
+from wlib import anim_state_machine as asm
+from wlib import characters_export as ce
+from wlib import fx_meta
+from wlib import particle_meta as pm
+from wlib import variant_glb as vg
+from wlib import wutil
 from conftest import parse_glb
 from test_face_rule import face_rig
 

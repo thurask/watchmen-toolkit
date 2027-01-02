@@ -21,10 +21,10 @@ import types
 import numpy as np
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import face_rule as fr
-import fx_meta as fx
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import face_rule as fr
+from wlib import fx_meta as fx
 
 _n = [0]
 
@@ -452,7 +452,7 @@ def test_anchor_frame_reaches_the_clip_extras_through_the_timeline():
 
 
 def test_contact_check_turns_each_body_with_its_game_pivot(tmp_path, monkeypatch):
-    import bake_v4
+    from wlib import bake_v4
 
     names = ["GamePivot", "interact", "Bip", "L Hand"]
     for key in ("rsh", "medium"):

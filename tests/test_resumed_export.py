@@ -9,11 +9,11 @@ import struct
 import numpy as np
 import pytest
 
-import bake_v4
-import characters_export as ce
-import frame
-import jiggle_d6
-import variant_glb as vg
+from wlib import bake_v4
+from wlib import characters_export as ce
+from wlib import frame
+from wlib import jiggle_d6
+from wlib import variant_glb as vg
 from conftest import minimal_glb, parse_glb, run_frame_glb
 
 _clip_files = ce.clip_files  # the real one: export_env replaces it
@@ -79,7 +79,7 @@ def _stamp(path):
 
 # ------------------------------------------------- the record and the replacement
 def test_faces_complete_then_partial_then_the_first_options(faces_env, monkeypatch, capsys):
-    import face_export
+    from wlib import face_export
 
     ex, out = str(faces_env["ex"]), str(faces_env["out"])
     faces_env["clips"].update({"EN1/Good": "g", "EN1/Bad": "b"})
@@ -138,8 +138,8 @@ def test_dropping_a_record_leaves_the_others(tmp_path):
 
 
 def test_the_faces_command_returns_the_status_of_the_export(monkeypatch):
-    import face_export
-    import watchmen
+    from wlib import face_export
+    from wlib import cli as watchmen
 
     monkeypatch.setattr(watchmen, "_wl", lambda: None)
     for rc in (0, 1):
@@ -205,7 +205,7 @@ def test_characters_write_a_damaged_glb_again(clips_env, damage):
 
 @pytest.mark.parametrize("damage", ["empty", "text", "cut"])
 def test_faces_write_a_damaged_glb_again(faces_env, damage):
-    import face_export
+    from wlib import face_export
 
     ex, out = str(faces_env["ex"]), faces_env["out"]
     face_export.export(ex, str(out))

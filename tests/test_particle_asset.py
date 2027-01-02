@@ -9,9 +9,9 @@ import struct
 
 import pytest
 
-import kapow_json as kj
-import kapow_props as kp
-import particle_asset as pa
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
+from wlib import particle_asset as pa
 
 T = {t: kp.name_hash(t) for t in ("number", "integer", "truth", "string", "vector", "quaternion")}
 

@@ -21,14 +21,14 @@ import struct
 import numpy as np
 import pytest
 
-import bake_v4
-import canonical_names as cn
-import characters_export as ce
-import fx_meta
-import level_meta as lm
-import nav_data as nd
-import text_assets as ta
-import variant_glb as vg
+from wlib import bake_v4
+from wlib import canonical_names as cn
+from wlib import characters_export as ce
+from wlib import fx_meta
+from wlib import level_meta as lm
+from wlib import nav_data as nd
+from wlib import text_assets as ta
+from wlib import variant_glb as vg
 
 import test_parser_fields as tf
 import test_level_models_and_path_objects as tl

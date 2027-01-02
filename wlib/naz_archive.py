@@ -8,17 +8,13 @@ at a time (`block_plan`, `iter_blocks`).
 
 import os
 import struct
-import sys
 import zlib
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-import run_options  # noqa: E402
-import byte_reader  # noqa: E402
+from . import run_options
+from . import byte_reader
 
 
 class ArchiveError(byte_reader.ReadError):
@@ -50,7 +46,7 @@ def naz_key(name):
     (0x423ca1, no 0xDF fold) of the name with '\\' turned into '/' and A-Z
     lower-cased (0x4ebe76).  The engine keeps no entry name, only this key; a
     file is looked up by its path without the leading '/' (0x43f9a1)."""
-    import kapow_props as _kp
+    from . import kapow_props as _kp
 
     low = "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in name.replace("\\", "/"))
     return _kp.kapow_hash(low.encode("utf-8", "replace").decode("latin1"))

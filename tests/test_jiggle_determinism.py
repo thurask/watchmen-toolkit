@@ -23,8 +23,8 @@ import struct
 import numpy as np
 import pytest
 
-import exact_math as em
-import jiggle_d6
+from wlib import exact_math as em
+from wlib import jiggle_d6
 
 CLAMP = 0.004  # metres: a distance limit the "clamp" bake reaches
 CLIPS = {"one-shot": (90, False), "loop": (48, True), "gain": (40, False), "clamp": (90, False)}

@@ -18,16 +18,12 @@ from a template bind (palette order is a per-skeleton empirical convention).
 import sys
 import numpy as np
 
-import os as _os
 
-_D = _os.path.dirname(_os.path.abspath(__file__))
-if _D not in sys.path:
-    sys.path.append(_D)  # append, never insert(0): flat module names must not shadow the stdlib
-from parse_model_nodes import parse  # noqa: E402
-from wutil import load_npz, qmat_xyzw  # noqa: E402
+from .parse_model_nodes import parse
+from .wutil import load_npz, qmat_xyzw
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py
 
 
 def qmul(a, b):

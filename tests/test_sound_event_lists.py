@@ -14,7 +14,7 @@ Synthetic data only: no game files.
 
 import json
 
-import sound_meta
+from wlib import sound_meta
 import test_anim_meta as ta
 
 DIR = "TNT/CharacterAnimation/SoundEvents/"
@@ -94,7 +94,7 @@ def test_a_list_the_data_does_not_contain_is_named(tmp_path):
 
 
 def test_anim_meta_and_sound_meta_name_the_same_missing_lists(tmp_path):
-    import anim_meta
+    from wlib import anim_meta
 
     out = _extract(tmp_path, gone=["SE_gone.fragment"])
     a = anim_meta.build(out)

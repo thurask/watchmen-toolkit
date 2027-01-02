@@ -8,7 +8,7 @@ Synthetic fixtures only (the builders of test_nav_data)."""
 
 import pytest
 
-import nav_data as nd
+from wlib import nav_data as nd
 import test_nav_data as tn
 
 

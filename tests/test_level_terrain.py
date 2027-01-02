@@ -9,7 +9,7 @@ import os
 
 import pytest
 
-import level_meta as lm
+from wlib import level_meta as lm
 import test_level_meta as tl
 from conftest import frag_node, fragment_bytes, write_bytes
 

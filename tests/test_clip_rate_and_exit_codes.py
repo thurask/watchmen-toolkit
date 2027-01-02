@@ -30,11 +30,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import bake_v4
-import characters_export as ce
-import jiggle_d6
-import variant_glb as vg
-import run_options
+import conftest
+
+from wlib import bake_v4
+from wlib import characters_export as ce
+from wlib import jiggle_d6
+from wlib import variant_glb as vg
+from wlib import run_options
 
 from conftest import build_clip_header, run_frame_glb
 from test_bake_pose_and_clip_rules import I4, _clip
@@ -153,7 +155,7 @@ class _FakeWl:
 
 
 def test_extract_and_all_return_the_extractors_exit_code(monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     fake = _FakeWl(2)
     monkeypatch.setattr(watchmen, "_wl", lambda: fake)
@@ -181,7 +183,7 @@ def test_extract_of_a_missing_archive_exits_with_2(tmp_path):
 
 
 def test_all_runs_the_character_export_with_its_options(monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     fake = _FakeWl(0)
     calls = {}
@@ -199,7 +201,7 @@ def test_all_runs_the_character_export_with_its_options(monkeypatch, capsys):
             return 0
 
     monkeypatch.setattr(watchmen, "_wl", lambda: fake)
-    monkeypatch.setitem(sys.modules, "characters_export", FakeExport)
+    conftest.stand_in(monkeypatch, "characters_export", FakeExport)
     monkeypatch.setattr(watchmen, "write_sound_meta", lambda ex, out: calls.update(sound=out))
     monkeypatch.delenv("WATCHMEN_PARTS", raising=False)
     argv = ["w", "all", "g.naz", "OUT", "--jiggle-model", "pinned", "--parts", "all"]
@@ -265,9 +267,9 @@ def test_a_glb_written_with_other_options_is_rewritten(tmp_path, capsys):
 
 
 def test_faces_keep_a_head_only_with_the_same_options_and_write_atomically(tmp_path, monkeypatch):
-    import build_bind_file
-    import char_lib
-    import face_export
+    from wlib import build_bind_file
+    from wlib import char_lib
+    from wlib import face_export
 
     ex, out = tmp_path / "ex", tmp_path / "faces"
     (ex / "extracted").mkdir(parents=True)
@@ -298,9 +300,9 @@ def test_faces_keep_a_head_only_with_the_same_options_and_write_atomically(tmp_p
 
 
 def test_a_face_glb_with_a_failed_bake_is_not_recorded_as_current(tmp_path, monkeypatch, capsys):
-    import build_bind_file
-    import char_lib
-    import face_export
+    from wlib import build_bind_file
+    from wlib import char_lib
+    from wlib import face_export
 
     ex, out = tmp_path / "ex", tmp_path / "faces"
     (ex / "extracted").mkdir(parents=True)
@@ -368,7 +370,7 @@ def test_characters_hand_write_glb_the_final_path(export_env, monkeypatch):
 
 
 def test_faces_hand_write_glb_the_final_path(faces_env):
-    import face_export
+    from wlib import face_export
 
     assert face_export.export(str(faces_env["ex"]), str(faces_env["out"])) == 0
     assert faces_env["written"] == [str(faces_env["out"] / "Head1.glb")]
@@ -439,7 +441,7 @@ def test_a_cached_bake_records_its_bind_and_clip(tmp_path, monkeypatch):
 
 # ------------------------------------------------------------- M5 constants
 def _game_essentials(monkeypatch, root, k_):
-    import kapow_json
+    from wlib import kapow_json
 
     f = root / "extracted" / "TNT" / "Production" / "Fragments" / "GameEssentials.fragment"
     f.parent.mkdir(parents=True)
@@ -491,7 +493,7 @@ def test_export_jiggles_with_the_constants_of_its_extract(export_env, monkeypatc
 
 
 def test_a_game_essentials_fragment_that_cannot_be_read_is_reported(tmp_path, monkeypatch, capsys):
-    import kapow_json
+    from wlib import kapow_json
 
     f = tmp_path / "extracted" / "TNT" / "Production" / "Fragments" / "GameEssentials.fragment"
     f.parent.mkdir(parents=True)
@@ -532,8 +534,8 @@ def test_char_jiggles_with_the_constants_of_its_extract(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("inside", [True, False])
 def test_the_char_command_names_the_extract_a_fragment_lies_in(tmp_path, monkeypatch, inside):
-    import watchmen
-    import watchmenlib
+    from wlib import cli as watchmen
+    from wlib import watchmenlib
 
     d = tmp_path / "ex" / "extracted" / "Frags" if inside else tmp_path / "loose"
     d.mkdir(parents=True)
@@ -589,7 +591,7 @@ def test_an_existing_folder_without_extracted_is_an_error(cmd, tmp_path):
 
 
 def test_the_characters_usage_names_the_archive_default_and_the_jiggle_values():
-    import watchmen
+    from wlib import cli as watchmen
 
     u = watchmen.__doc__
     i = u.index("  characters EXTRACT_OUT")
@@ -601,7 +603,7 @@ def test_the_characters_usage_names_the_archive_default_and_the_jiggle_values():
 
 
 def test_the_extract_test_accepts_an_extract_output(tmp_path):
-    import extract_out
+    from wlib import extract_out
 
     assert not extract_out.is_extract_out(str(tmp_path))
     (tmp_path / "extracted").mkdir()
@@ -610,7 +612,7 @@ def test_the_extract_test_accepts_an_extract_output(tmp_path):
 
 # ------------------------------------------------------------- M8 sheets
 def test_one_sheet_record_parser_reads_both_versions():
-    import face_rule
+    from wlib import face_rule
 
     v2 = "2,0,1,2,art/a.texture,5,1,0,0,art/b.texture,6,"
     v1 = "1,0,1,art/a.texture,5,"
@@ -625,8 +627,8 @@ def test_one_sheet_record_parser_reads_both_versions():
 
 
 def test_texture_headers_are_found_without_regard_to_letter_case(tmp_path, monkeypatch):
-    import face_rule
-    import texture_sheet
+    from wlib import face_rule
+    from wlib import texture_sheet
 
     f = tmp_path / "extracted" / "Art" / "Chars" / "Tex.texture"
     f.parent.mkdir(parents=True)
@@ -647,7 +649,7 @@ def test_texture_headers_are_found_without_regard_to_letter_case(tmp_path, monke
 
 # ------------------------------------------------------------- L2 / L7
 def test_a_sheet_json_that_is_not_written_is_reported(tmp_path, monkeypatch, capsys):
-    import texture_sheet
+    from wlib import texture_sheet
 
     def boom(header, order="<"):
         raise ValueError("bad sheet")
@@ -670,7 +672,7 @@ def test_a_bind_that_needs_a_missing_archive_names_the_argument(tmp_path):
 
 # ------------------------------------------------------------- L10 untiling
 def _untile_reference(data, we_, he, bpe, alw=None, yoff=0):
-    import texture_decode
+    from wlib import texture_decode
 
     alw = max(alw or we_, 32)
     out = bytearray(we_ * he * bpe)
@@ -693,7 +695,7 @@ def _untile_reference(data, we_, he, bpe, alw=None, yoff=0):
     ],
 )
 def test_the_vectorised_untiling_gives_the_loops_bytes(we_, he, bpe, alw, yoff, cut):
-    import texture_decode
+    from wlib import texture_decode
 
     rng = np.random.default_rng(we_ * he + bpe)
     n = ((max(alw or we_, 32) + 31) & ~31) * (((he + yoff) + 31) & ~31) * bpe
@@ -715,7 +717,7 @@ def test_a_root_takes_the_track_the_prefix_lookup_finds(tmp_path):
 
 # ------------------------------------------------------------- device names
 def test_windows_device_names_are_not_written(tmp_path, monkeypatch):
-    import extract_paths
+    from wlib import extract_paths
 
     monkeypatch.setenv("WATCHMEN_NAMES", "stored")
     assert extract_paths.safe(tmp_path, "a/CON.txt") == tmp_path / "a" / "_CON.txt"

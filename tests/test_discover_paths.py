@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-import characters_export as ce
+from wlib import characters_export as ce
 import pin_golden
 
 TABLE = pin_golden.Table("discover_paths")

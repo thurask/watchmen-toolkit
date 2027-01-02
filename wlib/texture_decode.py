@@ -8,9 +8,7 @@ one layer named by its descriptor on any platform (`layer_image`).
 """
 
 import io
-import os
 import struct
-import sys
 
 import numpy as np
 from PIL import Image
@@ -18,10 +16,7 @@ from PIL import Image
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-import texture_header  # noqa: E402
+from . import texture_header
 
 
 DDS_MAGIC = 0x20534444

@@ -19,10 +19,10 @@ import os
 import json
 import struct
 import argparse
-import kapow_block
-import naz_archive
-import parse_model_nodes as pmn
-import skeleton_records as _sr
+from . import kapow_block
+from . import naz_archive
+from . import parse_model_nodes as pmn
+from . import skeleton_records as _sr
 
 
 def _family(model_name):
@@ -33,7 +33,7 @@ def _family(model_name):
 def _header_order(header):
     """The order the header states (kapow_block.header_order), or None."""
     try:
-        import kapow_block
+        from . import kapow_block
     except ImportError:
         return None
     return kapow_block.header_order(header)

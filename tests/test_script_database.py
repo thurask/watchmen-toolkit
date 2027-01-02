@@ -8,9 +8,9 @@ import struct
 
 import pytest
 
-import kapow_fragment as kf
-import kapow_props as kp
-import script_database as sd
+from wlib import kapow_fragment as kf
+from wlib import kapow_props as kp
+from wlib import script_database as sd
 
 PROPS = ["_ecamera:Entity", "m_ntargetrangemax:number", "_tdebugtmp01:truth", "llist:list(Entity)"]
 MSGS = [

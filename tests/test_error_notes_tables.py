@@ -16,11 +16,11 @@ import struct
 import numpy as np
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import combat_meta as cm
-import fx_meta as fx
-import level_meta as lm
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import combat_meta as cm
+from wlib import fx_meta as fx
+from wlib import level_meta as lm
 from conftest import notes
 
 
@@ -107,7 +107,7 @@ def test_level_builder_notes_the_level_and_the_scene(tmp_path):
 
 
 def test_reapplyable_scan_notes_the_fragment(tmp_path, monkeypatch):
-    import kapow_fragment
+    from wlib import kapow_fragment
 
     frag = tmp_path / "extracted" / "A" / "Hud.fragment"
     frag.parent.mkdir(parents=True)
@@ -127,8 +127,8 @@ def test_fragment_reads_note_the_fragment_of_an_error_they_let_through(tmp_path,
     """SoundDB.nodes (the fragment reader of sound_meta, combat_meta and fx_meta) logs
     a damaged fragment and reads it as empty, as before; any other error goes through
     with a note naming the fragment."""
-    import kapow_json
-    import sound_meta as sm
+    from wlib import kapow_json
+    from wlib import sound_meta as sm
 
     rel = "TNT/Combat/Combos.fragment"
     path = str(tmp_path / "Combos.fragment")

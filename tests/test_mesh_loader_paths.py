@@ -15,11 +15,11 @@ import struct
 import numpy as np
 import pytest
 
-import char_lib
-import material_refs
-import mesh_loader
-import model_header
-import model_mesh
+from wlib import char_lib
+from wlib import material_refs
+from wlib import mesh_loader
+from wlib import model_header
+from wlib import model_mesh
 import pin_golden
 import skinned_model
 import test_formats_v2 as tf

@@ -6,12 +6,12 @@ import struct
 
 import pytest
 
-import byte_reader
-import kapow_block
-import model_header
-import naz_archive
-import sound_header
-import texture_header
+from wlib import byte_reader
+from wlib import kapow_block
+from wlib import model_header
+from wlib import naz_archive
+from wlib import sound_header
+from wlib import texture_header
 
 TYPED = [
     naz_archive.ArchiveError,

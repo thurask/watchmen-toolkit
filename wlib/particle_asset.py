@@ -50,16 +50,12 @@ the constructors' values.  Dropdown items come from the registration strings.
 
 import json
 import math
-import os
 import struct
 import sys
 from itertools import batched, pairwise
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
-import kapow_props  # noqa: E402
+from . import kapow_props
 
 FORMAT = "kapow-particle/2"
 

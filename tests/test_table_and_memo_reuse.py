@@ -13,11 +13,11 @@ import json
 
 import pytest
 
-import anim_meta as am
-import characters_export as ce
-import combat_meta as cm
-import face_rule
-import fx_meta as fx
+from wlib import anim_meta as am
+from wlib import characters_export as ce
+from wlib import combat_meta as cm
+from wlib import face_rule
+from wlib import fx_meta as fx
 
 import test_combat_meta
 import test_feature_seams as fs
@@ -88,7 +88,7 @@ def test_a_failure_recorded_for_another_block_format_is_retried(tmp_path, monkey
 def test_the_jiggle_memo_is_looked_up_with_the_loop_flag(export_env, monkeypatch):
     """A solver bake of a looping clip and of the same clip played once are two memos:
     each is written under its own name and read back under it."""
-    import jiggle_d6
+    from wlib import jiggle_d6
 
     ex, out, calls = export_env
     glb = out / "Heavy" / "Heavy.glb"

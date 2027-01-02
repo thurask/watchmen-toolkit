@@ -9,12 +9,12 @@ import json
 
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import combat_meta as cm
-import engine_enums as ee
-import face_rule
-import kapow_props
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import combat_meta as cm
+from wlib import engine_enums as ee
+from wlib import face_rule
+from wlib import kapow_props
 from test_anim_meta import Frag, write_clip
 from conftest import state_named
 
@@ -634,7 +634,7 @@ def test_upper_damage_pose_tables_follow_their_two_engine_functions():
     """Read from code: ProjectAnimationLib.IsUpperDamagePose 0x7f077c counts pose 20 as upper;
     AnimationStateWM.initialize_external 0x5f0e63 leaves it out when it sets m_tupperattack.
     The two engine tests differ only there; each toolkit table follows its own."""
-    import fx_meta
+    from wlib import fx_meta
 
     assert set(cm.POSE_UPPER) == set(fx_meta.UPPER_POSES) == asm.UPPER_DAMAGE_POSES | {20}
     assert 20 not in asm.UPPER_DAMAGE_POSES

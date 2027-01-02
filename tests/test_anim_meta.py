@@ -13,9 +13,9 @@ import struct
 import numpy as np
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import engine_enums as ee
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import engine_enums as ee
 
 RORSCHACH, ENEMY_01, ENEMY_04 = 1, 3, 7
 
@@ -430,7 +430,7 @@ def test_write_glb_embeds_names_parents_and_conventions(rig, tmp_path, monkeypat
     joint layout.  Hierarchy (default): nodes named after the bones, parented as
     `joint_parents` says, extras.index = palette index.  Flat (`--rig flat`): the
     1.4.0 names b0..bN, every joint a child of `root`."""
-    import variant_glb
+    from wlib import variant_glb
     from conftest import parse_glb
 
     monkeypatch.setenv("WATCHMEN_RIG", rig_mode)
@@ -463,7 +463,7 @@ def test_write_glb_embeds_names_parents_and_conventions(rig, tmp_path, monkeypat
 
 
 def test_write_glb_embeds_clip_metadata_when_given_the_table(rig, tmp_path):
-    import variant_glb
+    from wlib import variant_glb
     from conftest import parse_glb
 
     meta = {

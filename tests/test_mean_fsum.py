@@ -9,7 +9,7 @@ extract.  `math.fsum` is exactly rounded on every version.
 
 import math
 
-import sound_meta
+from wlib import sound_meta
 
 
 def _fold(values):

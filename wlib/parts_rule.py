@@ -35,12 +35,8 @@ under a node `alternatives` that is in no scene).
 """
 
 import os
-import sys
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
-import run_options  # noqa: E402
+from . import run_options
 
 MODES = ("game", "all")
 
@@ -82,7 +78,7 @@ def members(extract_out, variant):
     """[{index (1-based), head_model_type, head_model_type_name, models}] of the
     collection members named `variant`, in list order.  [] when the fragments
     have no such node (the player characters)."""
-    import face_rule
+    from . import face_rule
 
     body = face_rule.head_tables(extract_out)[0]
     out = []

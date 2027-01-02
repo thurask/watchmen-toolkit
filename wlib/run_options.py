@@ -16,7 +16,7 @@ import contextlib
 import dataclasses
 import os
 
-import run_state
+from . import run_state
 
 #: option (a field of RunOptions) -> the environment variable that carries it
 VARIABLES = {

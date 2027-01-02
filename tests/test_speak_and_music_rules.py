@@ -8,8 +8,8 @@ Music cues         change_on_cue = raw CRC of a cue name (0x423ca1), 0 = at once
                    1 = next cue of any name
 Synthetic fixtures only (the builders of test_audio_v2)."""
 
-import anim_meta as am
-import sound_meta as sm
+from wlib import anim_meta as am
+from wlib import sound_meta as sm
 import test_audio_v2 as ta
 
 sound_extract = ta.sound_extract  # the fixture of test_audio_v2, used below

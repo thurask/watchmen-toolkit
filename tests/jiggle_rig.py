@@ -4,7 +4,7 @@ one axis and a pivot of its choice and keeps its own palettes."""
 
 import numpy as np
 
-import jiggle_d6
+from wlib import jiggle_d6
 from conftest import rot_vector
 
 LEVER = np.array([0.0, 0.05, 0.1225])  # parent -> bone, in the parent frame (|r| = 0.1323)

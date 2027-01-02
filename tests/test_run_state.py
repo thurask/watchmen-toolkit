@@ -22,19 +22,19 @@ import os
 import numpy as np
 import pytest
 
-import bake_v4
-import canonical_names as cn
-import char_lib
-import characters_export as ce
-import fx_meta
-import kapow_block
-import kapow_json
-import level_meta as lm
-import mesh_loader as ml
-import model_mesh
-import variant_glb as vg
-import run_options
-import run_state
+from wlib import bake_v4
+from wlib import canonical_names as cn
+from wlib import char_lib
+from wlib import characters_export as ce
+from wlib import fx_meta
+from wlib import kapow_block
+from wlib import kapow_json
+from wlib import level_meta as lm
+from wlib import mesh_loader as ml
+from wlib import model_mesh
+from wlib import variant_glb as vg
+from wlib import run_options
+from wlib import run_state
 
 import skinned_model
 import test_bake_pose_and_clip_rules as tpa
@@ -140,7 +140,7 @@ def test_dropped_pieces_and_palette_names_stay_in_their_run():
 
 
 def test_a_texture_index_and_a_layer_of_one_run_are_read_again_in_the_next(tmp_path, monkeypatch):
-    import obj_mtl
+    from wlib import obj_mtl
 
     built = []
     real = obj_mtl.build_texture_index

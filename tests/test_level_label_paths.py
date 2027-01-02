@@ -4,7 +4,7 @@ and for the values its lines leave out (`tests/data/level_label_paths.json`, see
 node without a file, an enum value without a name.
 """
 
-import level_meta as lm
+from wlib import level_meta as lm
 import pin_golden
 from level_tree import LOST, Tree, ref
 

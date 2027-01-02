@@ -10,15 +10,15 @@ import struct
 
 import pytest
 
-import char_lib
-import extract_skeletons
-import kapow_fragment as kf
-import parse_model_nodes as pmn
-import ragdoll_rig as rr
-import skeleton_records as sr
-import extract_driver
-import kapow_block
-import model_export
+from wlib import char_lib
+from wlib import extract_skeletons
+from wlib import kapow_fragment as kf
+from wlib import parse_model_nodes as pmn
+from wlib import ragdoll_rig as rr
+from wlib import skeleton_records as sr
+from wlib import extract_driver
+from wlib import kapow_block
+from wlib import model_export
 
 import test_part1_streams_and_records as tp1
 from conftest import class_name_record

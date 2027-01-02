@@ -1,7 +1,7 @@
 """Interpreter v2: behaviour read from SetupNewPage 0x5b7788 / UpdatePagePlayPos
 0x5b56a9 / TransitionPlayPos 0x5ac1aa and friends.  Synthetic trees only."""
 
-import anim_state_machine as asm
+from wlib import anim_state_machine as asm
 
 _n = [0]
 

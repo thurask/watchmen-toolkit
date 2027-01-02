@@ -19,27 +19,27 @@ import os
 import numpy as np
 import pytest
 
-import anim_meta as am
-import characters_export as ce
-import face_rule
-import frame
-import fx_meta
-import level_meta as lm
-import nav_data as nd
-import ragdoll_rig as rr
-import rig_glb
-import variant_glb as vg
-import watchmen
-import extract_driver
-import model_export
-import model_mesh
+from wlib import anim_meta as am
+from wlib import characters_export as ce
+from wlib import face_rule
+from wlib import frame
+from wlib import fx_meta
+from wlib import level_meta as lm
+from wlib import nav_data as nd
+from wlib import ragdoll_rig as rr
+from wlib import rig_glb
+from wlib import variant_glb as vg
+from wlib import cli as watchmen
+from wlib import extract_driver
+from wlib import model_export
+from wlib import model_mesh
 
 import test_face_rule as tface
 import test_formats_v2 as tf
 import test_level_meta as tl
 import test_nav_data as tn
 import test_ragdoll_rig as trag
-import run_options
+from wlib import run_options
 from conftest import axis_angle, parse_glb, quat_xyzw_to_mat, skin_vertices
 
 S3 = np.diag([-1.0, 1.0, 1.0])
@@ -810,7 +810,7 @@ def _resume(tmp_path, monkeypatch, table):
 
 
 def tfs_current():
-    import combat_meta
+    from wlib import combat_meta
 
     return {
         "format": am.FORMAT,

@@ -21,22 +21,22 @@ import os
 
 import pytest
 
-import canonical_names as cn
-import nav_data as nd
-import particle_meta as pm
-import watchmen
-import extract_driver
-import extract_paths
-import material_refs
-import model_export
-import obj_mtl
-import texture_carve
-import texture_sheet
+from wlib import canonical_names as cn
+from wlib import nav_data as nd
+from wlib import particle_meta as pm
+from wlib import cli as watchmen
+from wlib import extract_driver
+from wlib import extract_paths
+from wlib import material_refs
+from wlib import model_export
+from wlib import obj_mtl
+from wlib import texture_carve
+from wlib import texture_sheet
 
 import test_formats_v2 as tf
 import test_output_names_and_sidecars as ps
 import test_particlemeta as tp
-import run_options
+from wlib import run_options
 
 GARBAGE = "/art/props/common/garbage/textures/%s"
 CABLES = "/art/props/common/junction_boxes/textures/%s"
@@ -612,11 +612,11 @@ def test_cli_names_option(cmd, monkeypatch, capsys):
 
     monkeypatch.setattr(watchmen, "_wl", stop)
     monkeypatch.setattr(pm, "write", stop)
-    import anim_meta
-    import fx_meta
-    import level_meta
-    import materials
-    import sound_meta
+    from wlib import anim_meta
+    from wlib import fx_meta
+    from wlib import level_meta
+    from wlib import materials
+    from wlib import sound_meta
 
     for mod, fn in (
         (anim_meta, "write"),
@@ -931,9 +931,9 @@ def test_tables_follow_the_naming_of_their_export(tmp_path, monkeypatch):
 def test_the_table_writers_respell_what_they_build(tmp_path, monkeypatch):
     """fxmeta, soundmeta, animmeta and grademeta hand their table to
     respell_export with the export they read."""
-    import anim_meta
-    import fx_meta
-    import sound_meta
+    from wlib import anim_meta
+    from wlib import fx_meta
+    from wlib import sound_meta
 
     monkeypatch.setenv("WATCHMEN_NAMES", "canonical")  # --names sets it: restored after
     ex = _export(tmp_path / "ex")
@@ -954,7 +954,7 @@ def test_the_table_writers_respell_what_they_build(tmp_path, monkeypatch):
     snd = sound_meta.build(str(ex))
     assert snd["p"] == "/art/props/Crate.model" and snd["stored"] == {"p": "/ART/props/crate.model"}
     grade = {"fragments": {"a": [{"noisetexture": "/ART/effects/particles/textures/fire_01.BMP"}]}}
-    import materials
+    from wlib import materials
 
     monkeypatch.setattr(materials, "level_grades", lambda e, r: json.loads(json.dumps(grade)))
     out = tmp_path / "grade.json"

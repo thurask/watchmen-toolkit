@@ -12,14 +12,14 @@ import json
 import numpy as np
 import pytest
 
-import materials as mt
-import rig_glb
+from wlib import materials as mt
+from wlib import rig_glb
 import test_formats_v2 as tf
 import test_vcolor as tv
-import variant_glb as vg
-import obj_mtl
-import texture_header
-import texture_sheet
+from wlib import variant_glb as vg
+from wlib import obj_mtl
+from wlib import texture_header
+from wlib import texture_sheet
 from conftest import parse_glb
 
 Image = pytest.importorskip("PIL.Image")

@@ -12,13 +12,14 @@ Synthetic trees only."""
 
 import json
 import os
-import sys
 
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import engine_enums as ee
+import conftest
+
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import engine_enums as ee
 
 _n = [0]
 
@@ -404,10 +405,10 @@ def test_transition_records_use_the_shared_reference_rule(corpus):
 # ------------------------------------------------------------------ GLB attributes
 import numpy as np  # noqa: E402
 
-import rig_glb  # noqa: E402
+from wlib import rig_glb  # noqa: E402
 import test_formats_v2 as tf  # noqa: E402
-import kapow_block  # noqa: E402
-import model_header  # noqa: E402
+from wlib import kapow_block  # noqa: E402
+from wlib import model_header  # noqa: E402
 from conftest import parse_glb  # noqa: E402
 
 _PAL = {"bone_count": 5, "bones": [{"name": "b%d" % i} for i in range(5)]}
@@ -870,11 +871,11 @@ def test_entry_alternatives_list_transitions_that_set_the_start():
 
 
 # ------------------------------------------------------------------ review M1 / M2: jiggle
-import jiggle_d6  # noqa: E402
+from wlib import jiggle_d6  # noqa: E402
 
 
 def test_jiggle_cache_directory_names_the_model_and_its_constants(monkeypatch):
-    import characters_export as ce
+    from wlib import characters_export as ce
 
     default = ce.jiggle_cache_dir("/out/_bake/female")
     pinned = ce.jiggle_cache_dir("/out/_bake/female", "pinned")
@@ -892,7 +893,7 @@ def test_jiggle_cache_directory_names_the_model_and_its_constants(monkeypatch):
 
 
 def test_cli_jiggle_model_option(monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     calls = {}
 
@@ -902,7 +903,7 @@ def test_cli_jiggle_model_option(monkeypatch, capsys):
             calls["characters"] = (exout, outdir, naz, jiggle_model)
             return 0
 
-    monkeypatch.setitem(sys.modules, "characters_export", FakeExport)
+    conftest.stand_in(monkeypatch, "characters_export", FakeExport)
     monkeypatch.setattr(watchmen, "_wl", lambda: object())
     assert watchmen.main(["w", "characters", "EX", "OUT", "--jiggle-model", "pivot"]) == 0
     assert calls["characters"] == ("EX", "OUT", "game.naz", "pivot")
@@ -940,7 +941,7 @@ def test_sync_flag_without_markers_has_no_opinion():
 
 
 # ------------------------------------------------------------------ review m6 - m8, m10
-import decode_sequence as ds  # noqa: E402
+from wlib import decode_sequence as ds  # noqa: E402
 
 
 def test_toc_old_attribute_names_can_be_written_too():

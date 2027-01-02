@@ -54,13 +54,11 @@ import struct
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
-import anim_state_machine as asm  # noqa: E402
-import engine_enums as ee  # noqa: E402
-import run_state  # noqa: E402
-from wutil import find_ci  # noqa: E402
+from . import anim_state_machine as asm  # noqa: E402
+from . import engine_enums as ee  # noqa: E402
+from . import run_state  # noqa: E402
+from .wutil import find_ci  # noqa: E402
 
 FORMAT = "watchmen-fx-meta/1"
 
@@ -917,7 +915,7 @@ _CUT_COORDINATES_TRUE = (
 def cut_placement(frame=None, base=None):
     """The fx.camera.cut_placement block for files in `frame` (default
     frame.mode()): only the `coordinates` sentence depends on it."""
-    import frame as _frame
+    from . import frame as _frame
 
     out = dict(base if base is not None else CUT_PLACEMENT)
     out["coordinates"] = (
@@ -949,8 +947,8 @@ def particle_facts(path):
     `particleLife` of its types.  Property names as registered by
     ParticleSystemAsset 0x55da60 / ParticleType 0x55c1d2.  None, with a
     WARNING line, when the file cannot be read."""
-    import kapow_props
-    import particle_asset
+    from . import kapow_props
+    from . import particle_asset
 
     try:
         with open(path, "rb") as fh:
@@ -1013,7 +1011,7 @@ class FxDB:
     EFFECT_CLASSES = ("EffectBase", "EffectParticle", "EffectSound", "EffectSpeak")
 
     def __init__(self, extract_out, log=None, db=None):
-        import sound_meta
+        from . import sound_meta
 
         self.sm = sound_meta
         self.db = db or sound_meta.SoundDB(extract_out, log)
@@ -2457,7 +2455,7 @@ _ATTACHMENT_SPACE = (
 
 
 def _attachment_space():
-    import frame as _frame
+    from . import frame as _frame
 
     if not _frame.is_true():
         return _ATTACHMENT_SPACE
@@ -2527,14 +2525,14 @@ def build(extract_out, anim=None, log=None):
     if isinstance(cam, dict) and isinstance(cam.get("cut_placement"), dict):
         cam = out["camera"] = dict(cam)
         cam["cut_placement"] = cut_placement(None, cam["cut_placement"])
-    import canonical_names
+    from . import canonical_names
 
     # strings that name a file of the export: spelled as that file is written
     return canonical_names.respell_export(out, extract_out)
 
 
 def write(extract_out, out_json, anim=None, log=print):
-    import extract_out as _xo
+    from . import extract_out as _xo
 
     _xo.require(extract_out)  # a mistyped folder is an error, not an empty table
     meta = build(extract_out, anim, log)

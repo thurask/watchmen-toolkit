@@ -11,9 +11,9 @@ import json
 
 import pytest
 
-import anim_meta as am
-import combat_meta as cm
-import engine_enums as ee
+from wlib import anim_meta as am
+from wlib import combat_meta as cm
+from wlib import engine_enums as ee
 import test_combat_meta
 from test_anim_meta import Frag, write_clip
 from test_combat_meta import _action, _write

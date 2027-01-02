@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-import watchmen
+from wlib import cli as watchmen
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -36,7 +36,7 @@ def test_facade_import():
     """`import watchmenlib` works in a checkout: the data tables are there and
     readable.  Tests that need the facade import it without a guard, so a broken
     facade fails them instead of skipping them."""
-    import watchmenlib as wl
+    from wlib import watchmenlib as wl
 
     assert wl.kapow_hash("position") == 0x15DE4806
     assert callable(wl.extract_all) and callable(wl.ensure_binds)
@@ -228,9 +228,9 @@ def test_fragment_exit_code_3_for_a_parse_that_stops_early(tmp_path, capsys):
 
 
 def test_charlibs_reads_the_same_default_archive_as_characters(tmp_path, monkeypatch):
-    import extract_out
-    import watchmenlib as wl
-    import char_lib
+    from wlib import extract_out
+    from wlib import watchmenlib as wl
+    from wlib import char_lib
 
     seen = []
     monkeypatch.chdir(tmp_path)
@@ -250,12 +250,12 @@ def test_charlibs_reads_the_same_default_archive_as_characters(tmp_path, monkeyp
 def test_library_defaults_use_default_naz(tmp_path, monkeypatch, capsys):
     import inspect
 
-    import bake_v4
-    import characters_export as ce
-    import jiggle_d6
-    import naz_archive
-    import watchmenlib as wl
-    import wutil
+    from wlib import bake_v4
+    from wlib import characters_export as ce
+    from wlib import jiggle_d6
+    from wlib import naz_archive
+    from wlib import watchmenlib as wl
+    from wlib import wutil
 
     assert bake_v4.default_naz is wutil.default_naz
     for fn in (
@@ -284,7 +284,7 @@ def test_library_defaults_use_default_naz(tmp_path, monkeypatch, capsys):
     (tmp_path / "ex" / "extracted").mkdir(parents=True)
     monkeypatch.setattr(watchmen, "run_characters", lambda ex, out, naz, jm: seen.append(naz))
     monkeypatch.setattr(wl, "ensure_binds", lambda naz, out, extract_dir=None: seen.append(naz))
-    monkeypatch.setattr("char_lib.build_all", lambda ex, binds, out: None)
+    monkeypatch.setattr("wlib.char_lib.build_all", lambda ex, binds, out: None)
     commands = (["characters", "ex", "out"], ["charlibs", "ex", "out"])
     for cmd in commands:
         watchmen.main(["w", *cmd])
@@ -358,13 +358,6 @@ def test_the_versions_agree():
 
     head = re.search(r"^## (\S+) ", (REPO / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
     assert _pyproject_version() == wlib.__version__ == watchmen.VERSION == head.group(1)
-
-
-def test_version_falls_back_to_the_text_of_wlib_init(monkeypatch):
-    import wlib
-
-    monkeypatch.setitem(sys.modules, "wlib", None)  # `from wlib import ...` fails
-    assert watchmen._version() == wlib.__version__
 
 
 def test_version_command():

@@ -19,10 +19,10 @@ import struct
 import numpy as np
 import pytest
 
-import anim_meta as am
-import bake_v4
-import characters_export as ce
-import face_rule
+from wlib import anim_meta as am
+from wlib import bake_v4
+from wlib import characters_export as ce
+from wlib import face_rule
 
 import test_anim_meta as ta
 import test_combat_meta
@@ -158,7 +158,7 @@ def test_the_attached_face_bakes_keep_their_roots_at_the_bind_position(face_env)
 
 
 def test_the_face_export_bakes_keep_their_roots_at_the_bind_position(faces_env):
-    import face_export
+    from wlib import face_export
 
     faces_env["clips"].update({"EN1/A": b"a", "EN1/B": b"b", "EN2/C": b"c"})
     assert face_export.export(str(faces_env["ex"]), str(faces_env["out"])) == 0
@@ -358,8 +358,8 @@ def test_a_class_without_missing_lists_has_no_such_key(extract):
 
 
 def test_sound_meta_counts_a_spliced_list_once(tmp_path):
-    import anim_state_machine as asm
-    import sound_meta
+    from wlib import anim_state_machine as asm
+    from wlib import sound_meta
 
     _class_with_event_list(tmp_path)
     classes = am.load_classes(str(tmp_path))

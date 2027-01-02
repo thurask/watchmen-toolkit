@@ -17,12 +17,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import char_lib
-import characters_export as ce
-import rig_glb
-import variant_glb as vg
-import material_refs
-import obj_mtl
+from wlib import char_lib
+from wlib import characters_export as ce
+from wlib import rig_glb
+from wlib import variant_glb as vg
+from wlib import material_refs
+from wlib import obj_mtl
 from conftest import parse_glb
 
 Image = pytest.importorskip("PIL.Image")

@@ -15,10 +15,10 @@ import struct
 
 import pytest
 
-import anim_state_machine as asm
-import kapow_fragment as kf
-import kapow_json as kj
-import kapow_props as kp
+from wlib import anim_state_machine as asm
+from wlib import kapow_fragment as kf
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
 
 H = kp.name_hash
 UNK_A, UNK_B = 0xF89F0455, 0xCEACAED5  # in no table

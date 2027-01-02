@@ -13,11 +13,11 @@ import json
 import os
 import struct
 
-import kapow_fragment as kf
-import kapow_json as kj
-import kapow_props as kp
-import kapow_block
-import sound_header
+from wlib import kapow_fragment as kf
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
+from wlib import kapow_block
+from wlib import sound_header
 import test_formats_v2 as tf
 import test_console_sound_headers as ta
 from conftest import frag_node, fragment_bytes, u32s
@@ -179,8 +179,8 @@ def test_key_names_are_spelled_as_the_executable_registers_them():
 
 
 def test_readers_take_both_spellings_of_a_respelled_key():
-    import anim_state_machine as asm
-    import level_meta as lm
+    from wlib import anim_state_machine as asm
+    from wlib import level_meta as lm
 
     for key in ("Visible", "visible"):
         n = asm.Node("1", "PivotNode", "x")

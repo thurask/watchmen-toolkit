@@ -16,11 +16,11 @@ import pathlib
 
 import pytest
 
-import anim_state_machine as asm
-import kapow_fragment as kf
-import kapow_json as kj
-import kapow_props as kp
-import level_meta as lm
+from wlib import anim_state_machine as asm
+from wlib import kapow_fragment as kf
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
+from wlib import level_meta as lm
 from conftest import frag_node, fragment_bytes, u32s, write_bytes
 
 
@@ -410,7 +410,7 @@ def test_unresolved_references_are_listed_and_counted(level):
 
 
 def test_levelmeta_command_writes_one_file_per_level(extract, tmp_path, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     out = tmp_path / "meta"
     assert watchmen.main(["watchmen", "levelmeta", str(extract), str(out)]) == 0
@@ -446,7 +446,7 @@ def test_levelmeta_spells_asset_strings_as_the_files_are_written(extract, tmp_pa
     """--names canonical (default): every string of a level JSON that names an
     exported file has the letter case of that file; the string the game stores
     stays beside it under "stored"."""
-    import canonical_names as cn
+    from wlib import canonical_names as cn
 
     monkeypatch.delenv("WATCHMEN_NAMES", raising=False)
     # the model the level names as /art/props/crate.model, as `extract` wrote it
@@ -543,7 +543,7 @@ def test_save_file_records():
 
 
 def test_savemeta_command(tmp_path, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     src = tmp_path / "PROGRESS.kpw"
     write_bytes(src, _save("User Settings", [(1, "m_tsubtitles", "truth", [0])]))

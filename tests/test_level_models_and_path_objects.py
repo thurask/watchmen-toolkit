@@ -16,10 +16,10 @@ Synthetic binary fixtures only: every file below is built in the test."""
 
 import pytest
 
-import kapow_fragment as kf
-import kapow_props as kp
-import level_meta as lm
-import nav_data as nd
+from wlib import kapow_fragment as kf
+from wlib import kapow_props as kp
+from wlib import level_meta as lm
+from wlib import nav_data as nd
 from conftest import f32s, kstr, u32s, write_bytes
 
 

@@ -14,9 +14,9 @@ import threading
 
 import pytest
 
-import decode_sequence as ds
-import parse_model_nodes as pmn
-import naz_archive
+from wlib import decode_sequence as ds
+from wlib import parse_model_nodes as pmn
+from wlib import naz_archive
 from conftest import build_model_header, synthetic_nodes
 
 TIME_GUARD = 10.0  # generous: these parsers finish in milliseconds when sane

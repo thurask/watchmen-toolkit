@@ -4,9 +4,9 @@ lookup of a key that could be a hash or a name.  Synthetic database files only."
 import json
 import os
 
-import kapow_props as kp
-import script_database as sd
-import watchmen
+from wlib import kapow_props as kp
+from wlib import script_database as sd
+from wlib import cli as watchmen
 
 PROPS = ["_tuseteleport:truth", "_nsteplengthinmeters:number", "deadbeef:integer"]
 MSGS = ["command_lock_player(entity)", "getspeed():number"]

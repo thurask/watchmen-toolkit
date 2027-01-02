@@ -8,9 +8,9 @@ import json
 
 import pytest
 
-import kapow_json as kj
-import particle_asset as pa
-import particle_meta as pm
+from wlib import kapow_json as kj
+from wlib import particle_asset as pa
+from wlib import particle_meta as pm
 
 
 def P(name, typ, value):
@@ -349,7 +349,7 @@ def test_output_is_deterministic(extract, tmp_path):
 
 
 def test_particlemeta_command(extract, tmp_path, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     assert "particlemeta" in watchmen.USAGE and "particlemeta EXTRACT_OUT" in watchmen.__doc__
     out = tmp_path / "OUT"

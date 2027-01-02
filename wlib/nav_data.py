@@ -39,11 +39,8 @@ import sys
 
 import numpy as np
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0)
-import frame as _frame  # noqa: E402
-from wutil import GlbPacker, glb_bytes  # noqa: E402
+from . import frame as _frame
+from .wutil import GlbPacker, glb_bytes
 
 FORMAT = "watchmen-nav/1"
 
@@ -1546,7 +1543,7 @@ def stage_loose_source(source, extract_out, log=None, names=None):
     canonical_names.Run) records the folder's spelling."""
     import shutil
 
-    import canonical_names
+    from . import canonical_names
 
     done = []
     for name, path in loose_source_files(source, log or print):

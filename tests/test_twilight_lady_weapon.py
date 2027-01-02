@@ -2,7 +2,7 @@
 
 import os
 
-import characters_export as ce
+from wlib import characters_export as ce
 
 
 def test_tw_weapon_found_when_reference_case_differs(tmp_path, monkeypatch):

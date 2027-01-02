@@ -68,11 +68,9 @@ import struct
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
 
-from kapow_props import kapow_hash, name_hash  # noqa: E402
-from wutil import restricted_load  # noqa: E402
+from .kapow_props import kapow_hash, name_hash  # noqa: E402
+from .wutil import restricted_load  # noqa: E402
 
 _REEXPORTED = (kapow_hash,)  # gen_data.kapow_hash stays importable for compatibility
 
@@ -80,7 +78,7 @@ _REEXPORTED = (kapow_hash,)  # gen_data.kapow_hash stays importable for compatib
 # ---- PE helpers -------------------------------------------------------------
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def pe_sections(d):
@@ -146,8 +144,8 @@ def exe_string_map(d):
 def naz_source_strings(src):
     """String harvest over every decompressed block payload of a naz archive
     (or Part 1 loose directory): asset names + all inline string payloads."""
-    import kapow_block
-    import naz_archive
+    from . import kapow_block
+    from . import naz_archive
 
     out = set()
     for _stem, b in naz_archive.iter_blocks(src):

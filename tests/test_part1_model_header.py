@@ -11,15 +11,15 @@ import struct
 import numpy as np
 import pytest
 
-import kapow_props as kp
-import parse_model_nodes as pmn
-import ragdoll_rig as rr
-import skeleton_records as sr
-import variant_glb as vg
-import model_export
-import model_header
-import model_mesh
-import obj_mtl
+from wlib import kapow_props as kp
+from wlib import parse_model_nodes as pmn
+from wlib import ragdoll_rig as rr
+from wlib import skeleton_records as sr
+from wlib import variant_glb as vg
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import obj_mtl
 
 TEXTURES = ["/art/t/Wall_01.bmp", "/art/t/Trim_02.bmp"]
 _BODY_KEYS = (

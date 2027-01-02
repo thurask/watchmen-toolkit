@@ -23,17 +23,17 @@ import zlib
 import numpy as np
 import pytest
 
-import decode_sequence as ds
-import engine_enums as ee
-import gen_data
-import kapow_props
-import parse_model_nodes as pmn
-import skeleton_records as sr
-import text_assets as ta
-import kapow_block
-import model_export
-import model_header
-import naz_archive
+from wlib import decode_sequence as ds
+from wlib import engine_enums as ee
+from wlib import gen_data
+from wlib import kapow_props
+from wlib import parse_model_nodes as pmn
+from wlib import skeleton_records as sr
+from wlib import text_assets as ta
+from wlib import kapow_block
+from wlib import model_export
+from wlib import model_header
+from wlib import naz_archive
 
 import test_audio_v2 as au
 import test_formats_v2 as tf
@@ -768,7 +768,7 @@ def test_add_dispatch_kinds():
 
 
 def test_shipped_reg_dump_dispatch_totals():
-    import engine_schema as es
+    from wlib import engine_schema as es
 
     reg = es.reg()
     entries, rows = {0: 0, 1: 0, 2: 0, 3: 0}, 0

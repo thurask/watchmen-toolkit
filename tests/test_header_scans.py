@@ -7,7 +7,7 @@ import struct
 import time
 
 
-import texture_sheet
+from wlib import texture_sheet
 import test_texture_sheets as tts
 
 

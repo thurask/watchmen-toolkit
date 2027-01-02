@@ -44,7 +44,7 @@ VOLUME_TYPES = {2: "concave_mesh", 4: "convex_mesh", 5: "box", 6: "sphere", 7: "
 _MAX_VOLUMES = 4096  # sanity bound on a count field, not an engine limit
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def parse_volume_lists(mb, p, order="<", limit=None):
@@ -520,16 +520,8 @@ _UNTYPED_WORDS = {"truth": 1, "integer": 1, "number": 1, "vector": 3, "quaternio
 def untyped_record_types():
     """{keyHash: type id} for the records of an untyped articulated-body blob."""
     if not _UNTYPED:
-        try:
-            import kapow_props as _kp
-        except ImportError:
-            import os
-            import sys
+        from . import kapow_props as _kp
 
-            _d = os.path.dirname(os.path.abspath(__file__))
-            if _d not in sys.path:
-                sys.path.append(_d)  # append, never insert(0)
-            import kapow_props as _kp
         ids = {v: k for k, v in RECORD_TYPES.items()}
         for typ, names in _UNTYPED_SRC.items():
             for nm in names.split():

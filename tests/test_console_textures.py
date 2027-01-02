@@ -19,10 +19,10 @@ import struct
 
 import pytest
 
-import texture_carve
-import texture_decode
-import texture_header
-import texture_sheet
+from wlib import texture_carve
+from wlib import texture_decode
+from wlib import texture_header
+from wlib import texture_sheet
 
 np = pytest.importorskip("numpy")
 pytest.importorskip("PIL")

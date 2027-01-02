@@ -22,17 +22,17 @@ import os
 
 import pytest
 
-import anim_meta as am
-import characters_export as ce
-import combat_meta as cm
-import face_rule
-import fx_meta as fx
-import level_meta as lm
-import materials
-import nav_data as nd
-import sound_meta
-import text_assets
-import extract_driver
+from wlib import anim_meta as am
+from wlib import characters_export as ce
+from wlib import combat_meta as cm
+from wlib import face_rule
+from wlib import fx_meta as fx
+from wlib import level_meta as lm
+from wlib import materials
+from wlib import nav_data as nd
+from wlib import sound_meta
+from wlib import text_assets
+from wlib import extract_driver
 
 import test_level_meta as tl
 import test_nav_data as tn
@@ -50,8 +50,8 @@ fx_extract = test_fx_meta.fx_extract
 
 # ----------------------------------------------------------- the cached table
 def _current():
-    import f32json
-    import variant_glb
+    from wlib import f32json
+    from wlib import variant_glb
 
     return {
         "format": am.FORMAT,

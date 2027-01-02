@@ -9,7 +9,7 @@ the order they write them, so the output of either writer does not change.
 
 import numpy as np
 
-from wutil import GlbPacker, glb_bytes
+from .wutil import GlbPacker, glb_bytes
 
 #: glTF constants used below
 FLOAT = 5126
@@ -108,7 +108,7 @@ class GltfDoc:
     def finish(self):
         """The .glb bytes: frame.finish_gltf on the document, its one buffer
         entry, the two chunks."""
-        import frame as _frame
+        from . import frame as _frame
 
         _frame.finish_gltf(self.j, self.bin)
         self.j["buffers"].append({"byteLength": len(self.bin)})

@@ -10,9 +10,9 @@ import os
 
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import engine_enums as ee
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import engine_enums as ee
 from test_anim_meta import Frag, crit, with_criteria, write_clip
 
 RORSCHACH, NITE_OWL, ENEMY_01, BIG_GUY, ENEMY_03 = 1, 2, 3, 4, 6

@@ -18,11 +18,11 @@ import re
 
 import pytest
 
-import anim_state_machine as asm
-import kapow_json as kj
-import terrain_asset as ta
+from wlib import anim_state_machine as asm
+from wlib import kapow_json as kj
+from wlib import terrain_asset as ta
 import test_raw_formats as p3
-import model_header
+from wlib import model_header
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

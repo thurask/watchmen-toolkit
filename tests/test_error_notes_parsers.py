@@ -18,24 +18,24 @@ import struct
 import numpy as np
 import pytest
 
-import bake_v4
-import run_options
-import build_bind_file
-import char_lib
-import decode_sequence as ds
-import exact_math as em
-import extract_skeletons
-import jiggle_d6
-import kapow_fragment as kf
-import kapow_props as kp
-import mesh_loader
-import parse_model_nodes as pmn
-import particle_asset as pa
-import ragdoll_rig as rr
-import script_database as sdb
-import skeleton_records as sr
-import terrain_asset as ta
-import text_assets as txt
+from wlib import bake_v4
+from wlib import run_options
+from wlib import build_bind_file
+from wlib import char_lib
+from wlib import decode_sequence as ds
+from wlib import exact_math as em
+from wlib import extract_skeletons
+from wlib import jiggle_d6
+from wlib import kapow_fragment as kf
+from wlib import kapow_props as kp
+from wlib import mesh_loader
+from wlib import parse_model_nodes as pmn
+from wlib import particle_asset as pa
+from wlib import ragdoll_rig as rr
+from wlib import script_database as sdb
+from wlib import skeleton_records as sr
+from wlib import terrain_asset as ta
+from wlib import text_assets as txt
 import test_part1_model_header as tm
 from conftest import notes
 
@@ -259,7 +259,7 @@ def test_bake_failure_names_the_clip(tmp_path):
 
 
 def test_mesh_loader_failure_names_the_model_and_submesh(monkeypatch):
-    import rig_glb
+    from wlib import rig_glb
 
     def broken(*a):
         raise struct.error("unpack requires a buffer of 4 bytes")

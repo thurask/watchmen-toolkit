@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import wutil
+from wlib import wutil
 
 REPO = Path(__file__).resolve().parent.parent
 WLIB = REPO / "wlib"
@@ -91,7 +91,7 @@ def test_load_npz_of_a_npy_and_other_errors(tmp_path):
 
 def test_bake_refuses_an_object_bind(tmp_path):
     """The bind loaders go through load_npz: the baker refuses an object array."""
-    import bake_v4
+    from wlib import bake_v4
 
     p = _bind(tmp_path / "bind_x_file_v1.npz", names_dtype=object)
     with pytest.raises(ValueError, match="holds Python objects; rebuild it with watchmen binds"):
@@ -222,9 +222,8 @@ def _checkout(tmp_path, table_bytes):
 
 
 _IMPORT = (
-    "import sys; sys.path.insert(0, 'wlib')\n"
     "try:\n"
-    "    import kapow_fragment\n"
+    "    import wlib.kapow_fragment\n"
     "except BaseException as ex:\n"
     "    print(type(ex).__name__); print(str(ex))\n"
     "else:\n"
@@ -275,13 +274,15 @@ def test_variant_glb_bank_refuses_a_code_pickle(tmp_path):
     r = subprocess.run(
         [
             sys.executable,
-            str(WLIB / "variant_glb.py"),
+            "-m",
+            "wlib.variant_glb",
             "f.json",
             "V",
             str(tmp_path / "o.glb"),
             "--bank",
             str(bank),
         ],
+        cwd=str(REPO),
         capture_output=True,
         text=True,
         timeout=120,
@@ -292,7 +293,7 @@ def test_variant_glb_bank_refuses_a_code_pickle(tmp_path):
 
 
 def test_gendata_respell_refuses_a_code_pickle(tmp_path):
-    import gen_data
+    from wlib import gen_data
 
     marker = tmp_path / "ran.txt"
     src = tmp_path / "dict.pkl"
@@ -329,7 +330,7 @@ def test_gendata_respell_refuses_a_code_pickle(tmp_path):
     ],
 )
 def test_csv_cell(cell, out):
-    import text_assets as ta
+    from wlib import text_assets as ta
 
     assert ta.csv_cell(cell) == out
 
@@ -338,7 +339,7 @@ def test_rows_csv_guards_keys_and_texts_and_the_json_stays_verbatim():
     import csv
     import io
 
-    import text_assets as ta
+    from wlib import text_assets as ta
 
     rows = [("KEY_A", "=1+1"), ("", ""), ("@KEY", "-3"), ("K", "--Huh?")]
     text = ta.rows_csv(rows)
@@ -375,13 +376,13 @@ def test_rows_csv_guards_keys_and_texts_and_the_json_stays_verbatim():
     ],
 )
 def test_no_trailing_dots(part, out):
-    import extract_paths
+    from wlib import extract_paths
 
     assert extract_paths._no_trailing_dots(part) == out
 
 
 def test_safe_replaces_trailing_dots_and_spaces_on_every_system(tmp_path):
-    import extract_paths
+    from wlib import extract_paths
 
     assert extract_paths.safe(tmp_path, "Art/Foo. /x.png") == tmp_path / "Art" / "Foo__" / "x.png"
     assert extract_paths.safe(tmp_path, "Art/Foo/x.png") == tmp_path / "Art" / "Foo" / "x.png"
@@ -417,7 +418,7 @@ def test_plain_path_and_rel_path():
 
 def test_safe_is_unchanged_here(tmp_path):
     """On this system (not Windows) safe() gives the plain path even when it is long."""
-    import extract_paths
+    from wlib import extract_paths
 
     name = "/".join(["folder_%02d_xxxxxxxxxxxxxxxxxxxxxxxx" % i for i in range(10)]) + "/x.png"
     out = extract_paths.safe(tmp_path, name)
@@ -434,7 +435,7 @@ def test_safe_is_unchanged_here(tmp_path):
 def test_nearest_rotation_keeps_a_reflection():
     """The polar factor keeps det < 0: a mirrored input gives a reflection back
     (documented; the callers feed near-rotations)."""
-    import exact_math as em
+    from wlib import exact_math as em
 
     near = ((1.0, 1e-9, 0.0), (-1e-9, 1.0, 0.0), (0.0, 0.0, 1.0 + 1e-9))
     R = np.array(em.nearest_rotation(near))

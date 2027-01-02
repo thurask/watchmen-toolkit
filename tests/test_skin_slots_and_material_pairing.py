@@ -33,23 +33,23 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import bake_v4
-import jiggle_d6
-import kapow_props as kp
-import parse_model_nodes as pmn
-import rig_glb
-import skeleton_records as sr
-import variant_glb as vg
-import kapow_block
-import material_refs
-import model_export
-import model_header
-import naz_archive
+from wlib import bake_v4
+from wlib import jiggle_d6
+from wlib import kapow_props as kp
+from wlib import parse_model_nodes as pmn
+from wlib import rig_glb
+from wlib import skeleton_records as sr
+from wlib import variant_glb as vg
+from wlib import kapow_block
+from wlib import material_refs
+from wlib import model_export
+from wlib import model_header
+from wlib import naz_archive
 import skinned_model
 from conftest import build_clip_header, build_model_header, rot_vector, synthetic_nodes
 from skinned_model import STRIDE
 
-import watchmenlib as wl  # a broken facade (missing table, bad import) is an error
+from wlib import watchmenlib as wl  # a broken facade (missing table, bad import) is an error
 
 REPO = Path(__file__).resolve().parent.parent
 WLIB = REPO / "wlib"
@@ -330,9 +330,8 @@ def test_missing_key_table_raises_import_error_not_system_exit(tmp_path):
     """
     root = _checkout_without_key_table(tmp_path)
     code = (
-        "import sys; sys.path.insert(0, 'wlib')\n"
         "try:\n"
-        "    import kapow_fragment\n"
+        "    import wlib.kapow_fragment\n"
         "except BaseException as ex:\n"
         "    print(type(ex).__name__); print(isinstance(ex, Exception)); print(str(ex))\n"
         "else:\n"
@@ -372,12 +371,11 @@ def test_hash_command_does_not_import_the_facade():
     (and failing when any data table was missing).
     """
     code = (
-        "import sys, importlib.util\n"
-        "spec = importlib.util.spec_from_file_location('watchmen_cli', 'watchmen.py')\n"
-        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
-        "rc = m.main(['watchmen.py', 'hash', 'POSITION'])\n"
-        "heavy = sorted(x for x in sys.modules if x.split('.')[0] in "
-        "('numpy', 'PIL', 'watchmenlib', 'kapow_fragment', 'extract_driver'))\n"
+        "import sys\n"
+        "from wlib import cli\n"
+        "rc = cli.main(['watchmen.py', 'hash', 'POSITION'])\n"
+        "heavy = sorted(x for x in sys.modules if x.split('.')[0] in ('numpy', 'PIL') or x in "
+        "('wlib.watchmenlib', 'wlib.kapow_fragment', 'wlib.extract_driver'))\n"
         "print('RC', rc); print('HEAVY', ' '.join(heavy))\n"
     )
     r = _run(None, REPO, code)

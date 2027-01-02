@@ -13,19 +13,14 @@ decode takes (`select_model_buffers`, `BUFFER_KINDS`), and the part transforms
            stride 44 (rigid) / 56 (skinned), then a u16 triangle-list index buffer.
 """
 
-import os
 import struct
-import sys
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-from wutil import qrows_conj_xyzw  # noqa: E402
-import byte_reader  # noqa: E402
-import kapow_block  # noqa: E402
+from .wutil import qrows_conj_xyzw
+from . import byte_reader
+from . import kapow_block
 
 
 class ModelHeaderError(byte_reader.ReadError):
@@ -486,7 +481,7 @@ def model_surfaces(header, model=None, order="<"):
     M = model or parse_model_header(header, order)
     if M is None:
         return None
-    import skeleton_records as _sr
+    from . import skeleton_records as _sr
 
     out = []
     for pi, P in enumerate(M["parts"]):

@@ -74,9 +74,6 @@ import struct
 import sys
 from itertools import batched
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
 FORMAT = "kapow-terrain/2"
 COLORING_FORMAT = "kapow-terraincoloring/1"
@@ -142,7 +139,7 @@ def _named(d, name, alias):
     return d[name] if name in d else d[alias]
 
 
-from wutil import (  # noqa: E402  (one copy, in wlib/wutil.py)
+from .wutil import (  # noqa: E402  (one copy, in wlib/wutil.py)
     GlbPacker,
     glb_bytes,
     read_bytes as _read_bytes,
@@ -866,7 +863,7 @@ def build_glb(doc, lay):
     node name and `extras`).  Written in the frame of the toolkit's model exports
     (frame.finish_gltf: x negated and file winding by default).  None without numpy
     or without triangles."""
-    import frame as _frame
+    from . import frame as _frame
 
     np = _np()
     per_layer = {}
@@ -1056,7 +1053,7 @@ _TCA_DESC = 29
 
 def coloring_parse(data, order=None):
     """.terraincoloringasset header -> JSON dict (reader 0x52da01)."""
-    import texture_header as th
+    from . import texture_header as th
 
     if len(data) != struct.calcsize("<" + _TCA) + _TCA_DESC:
         raise TerrainError("a terrain colouring header is 64 bytes, not %d" % len(data))
@@ -1146,7 +1143,7 @@ COLORING_ALIASES = (
 
 
 def coloring_build(doc):
-    import texture_header as th
+    from . import texture_header as th
 
     bo = doc["order"]
     t = doc["texture"]
@@ -1159,8 +1156,8 @@ def coloring_image(doc, stream):
     """The texture of a colouring asset as a numpy array, or None when the platform
     layout / format is not decoded.  Sets doc['stream'] = {bytes, expected_bytes,
     leftover_bytes}."""
-    import texture_decode
-    import texture_header as th
+    from . import texture_decode
+    from . import texture_header as th
 
     t = doc["texture"]
     en, w, h = t["enum"], t["width"], t["height"]

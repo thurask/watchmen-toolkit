@@ -12,8 +12,8 @@ import json
 import numpy as np
 import pytest
 
-import rig_glb
-import variant_glb as vg
+from wlib import rig_glb
+from wlib import variant_glb as vg
 from conftest import COMPONENT, NCOMP, iter_json, parse_glb
 
 # glTF 2.0 schema sets "minItems": 1 on these; an empty array is invalid.

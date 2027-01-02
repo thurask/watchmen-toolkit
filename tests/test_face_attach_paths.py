@@ -17,14 +17,14 @@ import os
 import numpy as np
 import pytest
 
-import bake_v4
-import build_bind_file
-import char_lib
-import characters_export as ce
-import face_export
-import parse_model_nodes
+from wlib import bake_v4
+from wlib import build_bind_file
+from wlib import char_lib
+from wlib import characters_export as ce
+from wlib import face_export
+from wlib import parse_model_nodes
 import pin_golden
-import variant_glb as vg
+from wlib import variant_glb as vg
 
 TABLE = pin_golden.Table("face_attach_paths")
 

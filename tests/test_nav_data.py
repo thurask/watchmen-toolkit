@@ -17,7 +17,7 @@ import sys
 import numpy as np
 import pytest
 
-import nav_data as nd
+from wlib import nav_data as nd
 from conftest import parse_glb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

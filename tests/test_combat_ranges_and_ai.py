@@ -9,9 +9,9 @@ import os
 
 import pytest
 
-import anim_meta as am
-import combat_meta as cm
-import engine_enums as ee
+from wlib import anim_meta as am
+from wlib import combat_meta as cm
+from wlib import engine_enums as ee
 
 import test_combat_meta as tc
 from test_anim_meta import Frag

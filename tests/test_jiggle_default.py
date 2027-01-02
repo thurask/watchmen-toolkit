@@ -17,8 +17,10 @@ import os
 import numpy as np
 import pytest
 
-import characters_export as ce
-import jiggle_d6
+import conftest
+
+from wlib import characters_export as ce
+from wlib import jiggle_d6
 from jiggle_rig import LEVER, PARENT_ORIGIN, PROPS, dev, palettes, solver
 
 
@@ -58,7 +60,7 @@ def _old_inputs():
 
 
 def test_solver_is_the_default_everywhere(tmp_path):
-    import watchmen
+    from wlib import cli as watchmen
 
     bind = _bind(tmp_path)
     P = _old_inputs()
@@ -80,7 +82,7 @@ def test_solver_is_the_default_everywhere(tmp_path):
 def test_cli_default_and_explicit_models(monkeypatch, capsys):
     """`characters` without the flag passes None (-> DEFAULT_MODEL); `--jiggle-model pinned`
     is how the 1.3.0 jiggle is asked for."""
-    import watchmen
+    from wlib import cli as watchmen
 
     calls = []
 
@@ -90,7 +92,7 @@ def test_cli_default_and_explicit_models(monkeypatch, capsys):
             calls.append(jiggle_model)
             return 0
 
-    monkeypatch.setitem(__import__("sys").modules, "characters_export", FakeExport)
+    conftest.stand_in(monkeypatch, "characters_export", FakeExport)
     assert watchmen.main(["w", "characters", "EX", "OUT"]) == 0
     assert watchmen.main(["w", "characters", "EX", "OUT", "--jiggle-model", "pinned"]) == 0
     assert watchmen.main(["w", "characters", "EX", "OUT", "--jiggle-model", "pivot"]) == 0

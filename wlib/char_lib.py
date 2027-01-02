@@ -8,19 +8,15 @@ docs/ENGINE_CONSTANTS.md).
 """
 
 import os
-import sys
 import glob
 import numpy as np
-from wutil import load_npz
+from .wutil import load_npz
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
-import run_options  # noqa: E402
-import run_state  # noqa: E402
+from . import run_options
+from . import run_state
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py
 
 
 def _clip_bank(animroot):
@@ -64,7 +60,7 @@ def _texindex(root):
     indexes = loaded().texture_indexes
     idx = indexes.get(root)
     if idx is None:
-        import obj_mtl
+        from . import obj_mtl
 
         idx = indexes[root] = obj_mtl.build_texture_index(root, require_diffuse=False)
     return idx
@@ -106,7 +102,7 @@ SHEET_TAG = "#sheet="  # TexRef path suffix naming a texture sheet other than th
 def sheet_ref(ref, sheet_name):
     """`ref` (a TexRef) wearing the named sheet of its texture: same material name,
     path + '#sheet=<name>', so it is a material of its own."""
-    import material_refs
+    from . import material_refs
 
     base = (getattr(ref, "path", None) or "").partition(SHEET_TAG)[0]
     if not base or not sheet_name:
@@ -119,7 +115,7 @@ def _sheet_table(texdir, root):
     dicts): from its sheet.json when that lists them, else from the Texture header
     under <extract_out>/extracted (a tree whose sheet.json holds no table), else
     the one sheet such a sheet.json describes."""
-    import texture_sheet
+    from . import texture_sheet
 
     js = texture_sheet.read_sheet_json(texdir)
     if js.get("sheets"):
@@ -166,9 +162,9 @@ def _find_layers_uncached(matname, texroots, flip_normal_g=True):
     'sheet': the sheet in use (alpha threshold, normal-map power, blend ...), if known.
     mr: glTF occlusion/roughness/metallic from the render-verified roughnessGen.png."""
     import io
-    import materials as _mt
-    import material_refs
-    import texture_sheet
+    from . import materials as _mt
+    from . import material_refs
+    from . import texture_sheet
 
     engine = _mt.mode() == "engine"
     base, _, sname = (getattr(matname, "path", None) or "").partition(SHEET_TAG)
@@ -304,7 +300,7 @@ def _blend_layer(layers):
     texture_sheet.blend_layer_image (black ink / the lit colour, coverage in
     alpha) to be drawn alphaMode BLEND; layers['blend'] = the blend type and
     layers['blend_info'] = the sheet_blend dict tell variant_glb."""
-    import texture_sheet
+    from . import texture_sheet
 
     info = texture_sheet.sheet_blend(layers.get("sheet"))
     if not info or info.get("gltf") not in ("ink", "glow") or "diffuse" not in layers:
@@ -329,7 +325,7 @@ def header_order(header):
     """Byte order of an extracted asset header, read from the header itself
     (kapow_block.header_order: the [u32 length][class name] it opens with is
     valid in one order only).  None when the header does not say."""
-    import kapow_block
+    from . import kapow_block
 
     return kapow_block.header_order(header)
 
@@ -423,7 +419,7 @@ def dropped_palette_names(reset=False):
             out.append(dict(r))
     if reset:
         del noted[:]
-        import mesh_loader
+        from . import mesh_loader
 
         mesh_loader.reset_notes()
     return out
@@ -442,10 +438,10 @@ def load_parts(models, bn, sheets=None):
     is logged and noted (dropped_palette_names); a piece with a skin influence
     the palette does not cover keeps its other weights, and a vertex left
     without any marks the piece not decoded (note_dropped)."""
-    import material_refs
-    import model_mesh
-    import variant_glb as _vg
-    import mesh_loader as ml
+    from . import material_refs
+    from . import model_mesh
+    from . import variant_glb as _vg
+    from . import mesh_loader as ml
 
     parts = []
     for base in models:
@@ -484,7 +480,7 @@ def skinned_part(name, sb, remap, order, lost=()):
     lost: palette_remap's dropped names; one that sits after the last name with
     a slot is noted (note_palette_names) when a weighted influence of this
     piece uses palette index 0, the index it changes."""
-    import mesh_loader as ml
+    from . import mesh_loader as ml
 
     si_, nv, st, ib = sb["index"], sb["vertex_count"], sb["stride"], sb["index_bytes"]
     skidx, skw = sb["skin"]
@@ -551,8 +547,8 @@ def build_lib(bind, models, clips, out, animroot, texroots=(), upsample=2, track
     clips: iterable of clip names; out: .glb path; animroot: extracted
     Animation dir; texroots: texture trees (<root>/**/<mat>.bmp/*_diffuse_*.png);
     track_names: bake_v4.bake's track lookup ("exact" or "prefix")."""
-    import bake_v4
-    import variant_glb as vg
+    from . import bake_v4
+    from . import variant_glb as vg
 
     bake_v4._load_bind(bind)
     bank = _clip_bank(animroot)
@@ -628,7 +624,7 @@ LIBS = {
 def build_all(extract_out, binds, outdir):
     """extract_out: watchmen.py-extract output dir; binds: {key: npz} from
     ensure_binds; outdir: where the glbs go."""
-    import characters_export
+    from . import characters_export
 
     os.makedirs(outdir, exist_ok=True)
     ex = os.path.join(extract_out, "extracted")

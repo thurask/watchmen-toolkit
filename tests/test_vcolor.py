@@ -20,14 +20,14 @@ import struct
 import numpy as np
 import pytest
 
-import rig_glb
+from wlib import rig_glb
 import test_formats_v2 as tf
-import variant_glb as vg
-import kapow_props
-import model_export
-import model_mesh
-import texture_decode
-import texture_sheet
+from wlib import variant_glb as vg
+from wlib import kapow_props
+from wlib import model_export
+from wlib import model_mesh
+from wlib import texture_decode
+from wlib import texture_sheet
 from conftest import parse_glb
 
 Image = pytest.importorskip("PIL.Image")
@@ -357,7 +357,7 @@ def test_no_vertex_attrs_restores_the_130_output(tmp_path, rig_on):
 
 
 def test_cli_switch_is_parsed(monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     assert watchmen.main(["watchmen.py", "hash", "--no-vertex-attrs", "x"]) == 2
     assert "--no-vertex-attrs applies to" in capsys.readouterr().out

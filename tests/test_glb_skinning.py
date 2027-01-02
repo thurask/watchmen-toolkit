@@ -18,8 +18,8 @@ vertex displacement and a mesh collapsed to about a fifth of its animated size.
 import numpy as np
 import pytest
 
-import rig_glb
-import variant_glb as vg
+from wlib import rig_glb
+from wlib import variant_glb as vg
 from conftest import parse_glb, skin_vertices
 
 

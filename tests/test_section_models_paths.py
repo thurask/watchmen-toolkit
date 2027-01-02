@@ -6,7 +6,7 @@ node below ancestors without a transform, copies at a host's offset with and wit
 a twin, cube maps by distance and by culling group.
 """
 
-import level_meta as lm
+from wlib import level_meta as lm
 import pin_golden
 from level_tree import ID, Tree
 

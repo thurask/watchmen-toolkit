@@ -17,15 +17,15 @@ import struct
 import numpy as np
 import pytest
 
-import decode_sequence as ds
-import parse_model_nodes as pmn
-import kapow_block
-import model_export
-import model_header
-import model_mesh
-import obj_mtl
-import texture_carve
-import texture_header
+from wlib import decode_sequence as ds
+from wlib import parse_model_nodes as pmn
+from wlib import kapow_block
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import obj_mtl
+from wlib import texture_carve
+from wlib import texture_header
 
 
 def _str(s):

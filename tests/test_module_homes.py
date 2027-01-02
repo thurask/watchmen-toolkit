@@ -1,12 +1,14 @@
-"""Where the flat wlib modules come from, and the extractor's entry point.
+"""Where the wlib modules come from, and the extractor's entry point.
 
-`wlib\\` is appended to sys.path, so an installed top-level module with the same
-name as a wlib module would be imported in its place; the first test names
-that case.  The extractor lives in the modules below and is run as
-`python wlib/extract_driver.py`; the old single-file name no longer imports.
+wlib is a package: every module of it is imported as `wlib.<name>` and from the
+wlib folder, and none has a top-level name (the folder is not on sys.path), so
+no module can be loaded twice under two names.  The extractor lives in the
+modules below and is run as `python -m wlib.extract_driver`; the old single-file
+name no longer imports.
 """
 
 import importlib
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +17,7 @@ import pytest
 
 WLIB = Path(__file__).resolve().parent.parent / "wlib"
 
-#: the flat modules the extractor is made of
+#: the modules the extractor is made of
 EXTRACTOR_MODULES = {
     "extract_log",
     "byte_reader",
@@ -38,16 +40,33 @@ EXTRACTOR_MODULES = {
 
 
 def _wlib_modules():
-    return sorted(p.stem for p in WLIB.glob("*.py") if p.stem != "__init__")
+    return sorted(p.stem for p in WLIB.glob("*.py") if p.stem not in ("__init__", "__main__"))
 
 
 @pytest.mark.parametrize("name", _wlib_modules())
 def test_every_wlib_module_is_imported_from_wlib(name):
-    mod = importlib.import_module(name)
-    assert Path(mod.__file__).resolve().parent == WLIB, (
-        "%s is imported from %s, not from wlib: an installed module of that name "
-        "shadows it" % (name, mod.__file__)
-    )
+    mod = importlib.import_module("wlib." + name)
+    assert Path(mod.__file__).resolve().parent == WLIB
+
+
+def test_no_wlib_module_has_a_top_level_name():
+    """The wlib folder is not on sys.path, and a module name without `wlib.` finds
+    nothing of wlib (a name the standard library or an installed package also uses
+    finds that one, and not a second copy of the wlib module)."""
+    assert not [p for p in sys.path if p and Path(p).resolve() == WLIB]
+    flat = {}
+    for name in _wlib_modules():
+        spec = importlib.util.find_spec(name)
+        if spec is not None and spec.origin and Path(spec.origin).resolve().parent == WLIB:
+            flat[name] = spec.origin
+    assert flat == {}
+    twice = [n for n in _wlib_modules() if n in sys.modules and "wlib." + n in sys.modules]
+    assert [n for n in twice if sys.modules[n] is not sys.modules["wlib." + n]] == []
+    assert [
+        n
+        for n in twice
+        if Path(getattr(sys.modules[n], "__file__", "") or ".").resolve().parent == WLIB
+    ] == []
 
 
 def test_the_extractor_modules_are_in_wlib():
@@ -56,14 +75,16 @@ def test_the_extractor_modules_are_in_wlib():
 
 def test_the_old_single_file_module_is_gone():
     assert "watchmen_extract" not in _wlib_modules()
-    sys.modules.pop("watchmen_extract", None)
-    with pytest.raises(ModuleNotFoundError):
-        importlib.import_module("watchmen_extract")
+    for name in ("watchmen_extract", "wlib.watchmen_extract"):
+        sys.modules.pop(name, None)
+        with pytest.raises(ModuleNotFoundError):
+            importlib.import_module(name)
 
 
 def test_the_script_entry_point_runs():
     r = subprocess.run(
-        [sys.executable, str(WLIB / "extract_driver.py"), "--help"],
+        [sys.executable, "-m", "wlib.extract_driver", "--help"],
+        cwd=str(WLIB.parent),
         capture_output=True,
         text=True,
         stdin=subprocess.DEVNULL,

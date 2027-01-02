@@ -29,11 +29,9 @@ import struct
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
 
-import frame as _frame  # noqa: E402
-import run_state  # noqa: E402
+from . import frame as _frame  # noqa: E402
+from . import run_state  # noqa: E402
 
 FORMAT = "watchmen-level-meta/1"
 SAVE_FORMAT = "watchmen-save-meta/1"
@@ -765,7 +763,7 @@ def enum_name(family, value):
     family this module does not list is looked up in engine_enums (CHARACTER_TYPES)."""
     if family in ENUMS:
         return ENUMS[family].get(_signed(value))
-    import engine_enums
+    from . import engine_enums
 
     try:
         return engine_enums.name(family, value)
@@ -863,7 +861,7 @@ def _is_level_scope(n):
 
 def scene_levels(scene_path):
     """[(name, node id, asset)] of the load-block scopes of a scene file, in tree order."""
-    import anim_state_machine as asm
+    from . import anim_state_machine as asm
 
     try:
         roots = asm.load_tree(scene_path, resolve_fragments=False)
@@ -877,7 +875,7 @@ def load_level_tree(scene_path, scope_id):
     """The scene with ONE level instanced: every fragment host is spliced (the game
     essentials too, which the level's references point into) except the other
     levels' load blocks.  -> (roots, scope node)."""
-    import anim_state_machine as asm
+    from . import anim_state_machine as asm
 
     sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
 
@@ -930,7 +928,7 @@ class _Level:
     transforms, effective enabled state, reference resolution."""
 
     def __init__(self, roots, scope):
-        import anim_state_machine as asm
+        from . import anim_state_machine as asm
 
         self.asm = asm
         self.roots, self.scope = roots, scope
@@ -1806,7 +1804,7 @@ def _section_characters(lv, defs):
 
 
 def _engine_name(fam, value):
-    import engine_enums
+    from . import engine_enums
 
     return engine_enums.name(fam, value)
 
@@ -2691,7 +2689,7 @@ def find_nav(extract_out, name, assets=()):
     second lookup is what links Part 1's `Streets2` (folder `Street2`) and
     `Undergound` (folder `Underground`), whose load blocks are not named like their
     folders."""
-    import nav_data
+    from . import nav_data
 
     found = nav_data.find_inputs(nav_data.extract_trees(extract_out))
     hit = next((e for e in found if e["level"].lower() == (name or "").lower() and e["hpd"]), None)
@@ -3247,7 +3245,7 @@ def _section_fragments(lv):
 def reapplyable_fragments(extract_out):
     """Fragments whose header has reapplyable = 1: the ones the game applies to a
     node again at run time (character root templates, visuals, HUDs)."""
-    import kapow_fragment
+    from . import kapow_fragment
 
     base = extract_out
     if os.path.isdir(os.path.join(extract_out, "extracted")):
@@ -3550,7 +3548,7 @@ def write(extract_out, out_dir, only=None, log=print):
     os.makedirs(out_dir, exist_ok=True)
     want = set(x.lower() for x in only) if only else None
     done = []
-    import canonical_names
+    from . import canonical_names
 
     # --names canonical: one listing of the export's files serves every level
     names = None
@@ -3770,7 +3768,7 @@ def button_map(value):
 
 
 def _type_ids():
-    import kapow_props
+    from . import kapow_props
 
     return {kapow_props.name_hash(t): t for t in _SAVE_TYPES}
 
@@ -3817,8 +3815,8 @@ def parse_save(data):
     records [u32 entity id][u32 property name hash][u32 type id][u32 nWords][words]:
     the fragment reader's typed mode with the entity in front (type id = name hash of
     the type name).  A record whose type is not known keeps `raw_words`."""
-    import kapow_fragment
-    import kapow_props
+    from . import kapow_fragment
+    from . import kapow_props
 
     if len(data) < 21 or data[4:8] != b"KPWF":
         raise ValueError("not a .kpw save file (no KPWF magic)")

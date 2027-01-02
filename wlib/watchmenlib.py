@@ -15,26 +15,23 @@ Quick start:
 """
 
 import os
-import sys
 
 import numpy as np
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert: must not shadow stdlib
 
-import extract_driver  # noqa: E402
-import kapow_block  # noqa: E402
-import material_refs  # noqa: E402
-import naz_archive  # noqa: E402
-import extract_skeletons as _es  # skeleton .model record parsing  # noqa: E402
-import rig_glb as _rig  # skin indices/weights decode  # noqa: E402
-import kapow_props as _kp  # property hash + prop-bag JSON  # noqa: E402
-import kapow_json as _kj  # per-asset-type JSON emitters  # noqa: E402
-import kapow_fragment as _kf  # LOSSLESS fragment parser  # noqa: E402
+from . import extract_driver  # noqa: E402
+from . import kapow_block  # noqa: E402
+from . import material_refs  # noqa: E402
+from . import naz_archive  # noqa: E402
+from . import extract_skeletons as _es  # skeleton .model record parsing  # noqa: E402
+from . import rig_glb as _rig  # skin indices/weights decode  # noqa: E402
+from . import kapow_props as _kp  # property hash + prop-bag JSON  # noqa: E402
+from . import kapow_json as _kj  # per-asset-type JSON emitters  # noqa: E402
+from . import kapow_fragment as _kf  # LOSSLESS fragment parser  # noqa: E402
 
-import bake_v4 as _bake_mod  # engine-exact clip -> palette baker  # noqa: E402
-import variant_glb as _vg  # character-variant GLB builder  # noqa: E402
+from . import bake_v4 as _bake_mod  # engine-exact clip -> palette baker  # noqa: E402
+from . import variant_glb as _vg  # character-variant GLB builder  # noqa: E402
 
 # ---- data: solved constants ------------------------------------------------
 # Binds are FILE-ONLY + engine-exact, built straight from each
@@ -50,13 +47,13 @@ import variant_glb as _vg  # character-variant GLB builder  # noqa: E402
 #     binds = wl.ensure_binds('game.naz', 'OUT/binds')   # {'female': path, ...}
 
 
-from wutil import default_naz, load_npz, read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import default_naz, load_npz, read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def bind_from_skeleton_header(header_bytes_or_path, template_npz=None, out_npz="bind_file.npz"):
     """ENGINE-EXACT file-only bind from any skeleton/mesh ModelRes header (bytes or a
     path), written to `out_npz` (default: bind_file.npz in the current directory)."""
-    import build_bind_file as _bbf
+    from . import build_bind_file as _bbf
     import tempfile
 
     if not isinstance(header_bytes_or_path, (bytes, bytearray)):
@@ -109,7 +106,7 @@ def _build_bind(header_path, dst):
     import contextlib
     import io
 
-    import build_bind_file
+    from . import build_bind_file
 
     tmp = dst + ".tmp.npz"
     said = io.StringIO()
@@ -272,7 +269,7 @@ def decode_skin(stream, vbo, nv, stride, order="<"):
 
 
 def skeleton_records(mb):
-    import skeleton_records as _sr
+    from . import skeleton_records as _sr
 
     return _sr.parse(mb)
 

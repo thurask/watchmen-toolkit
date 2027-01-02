@@ -7,24 +7,19 @@ through `carve_texture_console`; PC cube maps level by level,
 layers do not tile the stream, is not decoded and gets a WARNING line.
 """
 
-import os
 import struct
-import sys
 
 from PIL import Image
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-from wutil import order_name  # noqa: E402
+from .wutil import order_name
 
-import kapow_block  # noqa: E402
-import texture_header  # noqa: E402
-import texture_sheet  # noqa: E402
-import texture_decode  # noqa: E402
+from . import kapow_block
+from . import texture_header
+from . import texture_sheet
+from . import texture_decode
 
 
 def _console_prefix(frames, frame, faces, face):

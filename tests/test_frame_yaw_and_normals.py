@@ -14,10 +14,10 @@ import math
 import numpy as np
 import pytest
 
-import anim_meta as am
-import frame
-import variant_glb as vg
-import obj_mtl
+from wlib import anim_meta as am
+from wlib import frame
+from wlib import variant_glb as vg
+from wlib import obj_mtl
 
 import test_frame as tfr
 from conftest import parse_glb, quat_xyzw_to_mat

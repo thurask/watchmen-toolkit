@@ -79,7 +79,7 @@ def test_read_bytes_is_defined_once():
                 if any(a.name == "read_bytes" and a.asname == "_read_bytes" for a in node.names):
                     users.append(os.path.basename(p))
     assert defs == ["wutil.py"]
-    assert len(users) >= 15 and "watchmen.py" in users
+    assert len(users) >= 15 and "cli.py" in users
 
 
 @pytest.fixture
@@ -93,13 +93,13 @@ def strict():
 
 
 def test_read_bytes_reads_and_closes(tmp_path, strict):
-    import characters_export
-    import kapow_json
-    import watchmenlib
+    from wlib import characters_export
+    from wlib import kapow_json
+    from wlib import watchmenlib
 
     p = tmp_path / "x.bin"
     p.write_bytes(b"\x00\x01kapow\xff")
-    import wutil
+    from wlib import wutil
 
     for mod in (characters_export, kapow_json, watchmenlib):
         assert mod._read_bytes is wutil.read_bytes
@@ -110,7 +110,7 @@ def test_read_bytes_reads_and_closes(tmp_path, strict):
 
 
 def test_write_wav_gives_the_same_file_and_closes(tmp_path, strict):
-    import audio_decode
+    from wlib import audio_decode
 
     pcm = struct.pack("<8h", 0, 1000, -1000, 32767, -32768, 5, -5, 0)
     out = tmp_path / "sub" / "a.wav"
@@ -134,8 +134,8 @@ def test_write_wav_gives_the_same_file_and_closes(tmp_path, strict):
 
 
 def test_the_data_tables_load_without_leaving_a_handle(strict, monkeypatch):
-    import engine_schema
-    import ragdoll_rig
+    from wlib import engine_schema
+    from wlib import ragdoll_rig
 
     monkeypatch.setattr(engine_schema, "_reg", None)
     reg = engine_schema.reg()
@@ -156,7 +156,7 @@ def test_the_data_tables_load_without_leaving_a_handle(strict, monkeypatch):
 
 
 def test_fragment_json_of_a_path_closes_the_file(tmp_path, strict, monkeypatch):
-    import watchmenlib
+    from wlib import watchmenlib
 
     p = tmp_path / "t.fragment"
     p.write_bytes(b"\x00" * 17)

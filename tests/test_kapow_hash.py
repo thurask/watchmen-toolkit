@@ -8,9 +8,9 @@ regenerated ``prop_hash_dict.pkl`` silently stops matching shipped files.
 
 import pytest
 
-import kapow_props as kp
+from wlib import kapow_props as kp
 
-import watchmenlib as wl  # a broken facade (missing table, bad import) is an error
+from wlib import watchmenlib as wl  # a broken facade (missing table, bad import) is an error
 
 POLY = 0x04C11DB7
 GEN = (1 << 32) | POLY  # x^32 + poly, as a GF(2) polynomial

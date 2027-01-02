@@ -6,10 +6,10 @@
 import sys
 import struct
 import numpy as np
-import kapow_block
-import naz_archive
-import run_state
-from wutil import load_npz, order_name, qmats_xyzw
+from . import kapow_block
+from . import naz_archive
+from . import run_state
+from .wutil import load_npz, order_name, qmats_xyzw
 
 # bake() takes bind= and conj= directly; argv is parsed only under __main__,
 # never at import time, so a caller (watchmenlib included) does not have to
@@ -248,7 +248,7 @@ def resample_keys(x, n):
 
 
 # 01_game.naz, else game.naz (kept importable as bake_v4.default_naz)
-from wutil import default_naz  # noqa: E402
+from .wutil import default_naz  # noqa: E402
 
 
 def archive_clip(clipname, naz, marks=None):

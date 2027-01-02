@@ -29,17 +29,13 @@ Engine sources (KapowMultiDEDRM.exe):
 import math
 import os
 import random
-import sys
 import zlib
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
-import run_options  # noqa: E402
+from . import run_options
 
-import anim_state_machine as asm  # noqa: E402
-import kapow_json as _kj  # noqa: E402
-import engine_enums as ee  # noqa: E402
+from . import anim_state_machine as asm
+from . import kapow_json as _kj
+from . import engine_enums as ee
 
 FACE_FORMAT = "watchmen-face/2"  # 2: speech categories, fixed-wave talk segments, talk_clips
 
@@ -1138,7 +1134,7 @@ def build(extract_out, classes, states, pairs, am, log=None):
 def _speech(extract_out, log=None):
     """sound_meta.Speech of the extract, or None when it has no sound data."""
     try:
-        import sound_meta
+        from . import sound_meta
 
         sp = sound_meta.Speech(extract_out, log)
         return sp if sp.groups or sp.db.sound_fragments() else None
@@ -1773,7 +1769,7 @@ def texture_sheets(header, order="<"):
     payload is the id's high dword, then its low dword."""
     import struct
 
-    import kapow_props
+    from . import kapow_props
 
     keys = {kapow_props.name_hash(k): v for k, v in SHEET_OVERRIDES.items()}
     k_name, k_id = kapow_props.name_hash("name"), kapow_props.name_hash("uniqueID")
@@ -1805,7 +1801,7 @@ def texture_sheets(header, order="<"):
 def sheet_records(description):
     """textureSheetsDescription -> [{slot, pivot, lod, path, sheet_id}]: the records of
     characters_export.sheet_records (versions "2," and "1,"; lod 0 in version 1)."""
-    import characters_export
+    from . import characters_export
 
     return [
         {"slot": s, "pivot": p, "lod": lod, "path": path, "sheet_id": i}
@@ -1819,7 +1815,7 @@ def sheet_overrides(extract_out, records):
     <extract_out>/extracted; a texture whose header is missing, or whose sheets
     do not include the id, is left alone."""
     out = {}
-    import characters_export
+    from . import characters_export
 
     for r in records or []:
         rel = [x for x in r["path"].replace("\\", "/").split("/") if x]

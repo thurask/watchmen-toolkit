@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pytest
 
-import engine_schema as es
-import gen_data
-import kapow_fragment as kf
-import kapow_json as kj
-import kapow_props as kp
-import watchmenlib as wl
+from wlib import engine_schema as es
+from wlib import gen_data
+from wlib import kapow_fragment as kf
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
+from wlib import watchmenlib as wl
 
 ROOT = Path(__file__).resolve().parent.parent
 WLIB = ROOT / "wlib"

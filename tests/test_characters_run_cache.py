@@ -5,8 +5,8 @@ weapon lookups read that index too, and a clip is hashed once per run."""
 import glob
 import os
 
-import characters_export as ce
-import jiggle_d6
+from wlib import characters_export as ce
+from wlib import jiggle_d6
 import numpy as np
 import test_clip_rate_and_exit_codes as tcr
 

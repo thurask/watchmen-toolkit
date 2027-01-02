@@ -5,7 +5,7 @@ the level, a node of no fragment instance, disabled ancestors, sequences with an
 without actions, a camera tour and a camera that is none.
 """
 
-import level_meta as lm
+from wlib import level_meta as lm
 import pin_golden
 from level_tree import ID, LOST, Tree, ref
 

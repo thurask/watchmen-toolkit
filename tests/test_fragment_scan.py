@@ -15,7 +15,7 @@ import time
 
 import pytest
 
-import kapow_json
+from wlib import kapow_json
 
 
 def _reference_scan(d, bo="<"):

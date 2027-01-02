@@ -11,12 +11,12 @@ import zlib
 
 import pytest
 
-import extract_driver
-import extract_log
-import kapow_block
-import naz_archive
-import texture_sheet
-import watchmenlib as wl
+from wlib import extract_driver
+from wlib import extract_log
+from wlib import kapow_block
+from wlib import naz_archive
+from wlib import texture_sheet
+from wlib import watchmenlib as wl
 import test_parser_fields as tp1
 import test_part1_streams_and_records as tpp
 
@@ -87,7 +87,7 @@ def test_a_later_entry_of_the_same_name_replaces_the_earlier_one(tmp_path):
 
 
 def test_archive_clip_reads_headers_only(tmp_path, monkeypatch):
-    import bake_v4
+    from wlib import bake_v4
 
     naz, _ents = _prison_naz(tmp_path)
     reads = []
@@ -387,7 +387,7 @@ def test_a_bomb_in_a_block_is_named_and_the_run_goes_on(tmp_path, monkeypatch, c
 def test_skeleton_collect_reads_header_halves_one_at_a_time(tmp_path, monkeypatch):
     """extract --glb's skeleton pass (extract_skeletons.collect) held every block
     of the archive in 1.4.0; it reads the header halves only, in sorted order."""
-    import extract_skeletons as es
+    from wlib import extract_skeletons as es
 
     naz, _ents = _prison_naz(tmp_path)
     reads = []

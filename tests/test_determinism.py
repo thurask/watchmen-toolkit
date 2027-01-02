@@ -11,8 +11,8 @@ non-reproducibility that makes "it works here" bug reports unfalsifiable.
 import os
 from pathlib import Path
 
-import naz_archive
-import obj_mtl
+from wlib import naz_archive
+from wlib import obj_mtl
 
 # Two directories whose *basenames collide* after the ".texture" suffix is
 # stripped -- the case where enumeration order actually decides the winner.

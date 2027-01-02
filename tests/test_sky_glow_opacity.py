@@ -13,9 +13,9 @@ import json
 
 import pytest
 
-import material_refs
-import obj_mtl
-import texture_sheet
+from wlib import material_refs
+from wlib import obj_mtl
+from wlib import texture_sheet
 
 from conftest import parse_glb
 
@@ -105,7 +105,7 @@ def _texture_dir(root, asset, sheet):
 def test_extract_glb_writes_the_opacity_into_the_material(tmp_path):
     """rig_glb, the writer of `extract --glb`."""
     import numpy as np
-    import rig_glb
+    from wlib import rig_glb
 
     _texture_dir(tmp_path, "/art/sky/Sky_SunRay_01.bmp", dict(SUNRAY, opacity=0.6))
     idx = obj_mtl.TextureIndex(tmp_path / "textures")
@@ -140,8 +140,8 @@ def test_extract_glb_writes_the_opacity_into_the_material(tmp_path):
 
 def test_a_character_material_takes_it_from_its_sheet(tmp_path, rig):
     """variant_glb, the writer of the character GLBs."""
-    import char_lib
-    import variant_glb as vg
+    from wlib import char_lib
+    from wlib import variant_glb as vg
 
     _texture_dir(tmp_path, "/art/r/streak.bmp", {"renderType": 1, "blendType": 1, "opacity": 0.25})
     char_lib.loaded().layers.clear()

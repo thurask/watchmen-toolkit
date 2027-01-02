@@ -13,17 +13,17 @@ import zlib
 import pytest
 
 import blender_place_pair as bpp
-import combat_meta
-import extract_driver
-import fx_meta
-import kapow_block
-import model_export
-import naz_archive
-import rig_glb
-import script_database as sd
-import sound_meta
-import text_assets
-import watchmen
+from wlib import combat_meta
+from wlib import extract_driver
+from wlib import fx_meta
+from wlib import kapow_block
+from wlib import model_export
+from wlib import naz_archive
+from wlib import rig_glb
+from wlib import script_database as sd
+from wlib import sound_meta
+from wlib import text_assets
+from wlib import cli as watchmen
 
 import test_formats_v2 as tf
 import test_parser_fields as tp1
@@ -32,7 +32,7 @@ import test_part1_model_header as tm
 import test_script_database as tsd
 import test_text_assets as tt
 import test_extract_end_to_end as e2e
-import run_options
+from wlib import run_options
 
 PC_STANDALONE = (0xEFD1E8BB).to_bytes(4, "little") + (1).to_bytes(4, "little")
 GARBAGE = b"\xff\xfe\xfd\xfc not deflate"

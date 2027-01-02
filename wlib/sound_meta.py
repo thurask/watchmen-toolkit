@@ -38,15 +38,12 @@ import os
 import struct
 import sys
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
-import anim_state_machine as asm  # noqa: E402
-import engine_enums as ee  # noqa: E402
-import extract_log  # noqa: E402
-import kapow_props  # noqa: E402
-from wutil import order_name  # noqa: E402
+from . import anim_state_machine as asm
+from . import engine_enums as ee
+from . import extract_log
+from . import kapow_props
+from .wutil import order_name
 
 FORMAT = "watchmen-sound-meta/1"
 
@@ -280,7 +277,7 @@ class SoundDB:
     def nodes(self, rel):
         """{node id: node} of one fragment ({} when it does not parse)."""
         if rel not in self._trees:
-            import kapow_json as kj
+            from . import kapow_json as kj
 
             hit = self.files().get((rel or "").lower())
             roots, nodes = [], {}
@@ -305,7 +302,7 @@ class SoundDB:
         lossless (a small big-endian fragment whose little-endian chunk walk
         happens to end on the last byte): parse it in each order and keep the
         one that reads the whole file.  Says so in the log."""
-        import kapow_json as kj
+        from . import kapow_json as kj
 
         try:
             with open(path, "rb") as fh:
@@ -464,7 +461,7 @@ class SoundDB:
     @staticmethod
     def _header_facts(head):
         """Wave facts from the bytes of a raw 'sound' / stream descriptor asset."""
-        import sound_header
+        from . import sound_header
 
         for order in ("<", ">"):
             try:
@@ -816,7 +813,7 @@ def music_setups_from_bytes(data, name="x.fragment", order=None):
     """music_setups() of a raw .fragment payload ([] when it holds none)."""
     if b"MusicStreamSlot" not in data:
         return []
-    import kapow_json as kj
+    from . import kapow_json as kj
 
     try:
         j = kj.to_json(name.lower(), data, order=order)
@@ -872,7 +869,7 @@ def _effect_of(db, ref, home):
 def _subtitle_key(wave):
     """Key of the wave's rows in the subtitle table (text_assets.subtitle_key,
     SubtitleSlot 0x4d89d0); the texts are in `watchmen textmeta` output."""
-    import text_assets
+    from . import text_assets
 
     return text_assets.subtitle_key(wave)
 
@@ -944,8 +941,8 @@ _DAMAGE_SLOTS = (
 
 def _body_classes(db):
     """({class id: body class name}, {CharVisual fragment rel: row})."""
-    import anim_meta
-    import face_rule
+    from . import anim_meta
+    from . import face_rule
 
     ids = {}
     for cn, path in anim_meta.find_class_fragments(db.out).items():
@@ -1165,7 +1162,7 @@ def event_sound(db, ev, home):
 
 
 def _class_states(db, chars, groups, anim=None):
-    import anim_meta
+    from . import anim_meta
 
     out = {}
     try:
@@ -1464,7 +1461,7 @@ def build(extract_out, anim=None, log=None):
     """The whole table.  anim: an anim_meta dict (or its path): gives the
     events their play time in seconds (clip durations are not in the
     fragments); without it events carry the raw trigger value only."""
-    import kapow_json as _kj
+    from . import kapow_json as _kj
 
     with _kj.tree_cache(os.path.join(extract_out, "extracted")):  # the extract is only read
         return _build(extract_out, anim, log)
@@ -1537,7 +1534,7 @@ def _build(extract_out, anim, log):
             "whose header no reader took and that have no decoded file (their duration_s "
             "is null everywhere)",
         )
-    import canonical_names
+    from . import canonical_names
 
     # strings that name a file of the export: spelled as that file is written
     return canonical_names.respell_export(out, extract_out)
@@ -1685,7 +1682,7 @@ def _table(db, groups, chars, damage, classes, foot, music):
 
 
 def write(extract_out, out_json, anim=None, log=print):
-    import extract_out as _xo
+    from . import extract_out as _xo
 
     _xo.require(extract_out)  # a mistyped folder is an error, not an empty table
     meta = build(extract_out, anim=anim, log=log)

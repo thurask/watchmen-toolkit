@@ -13,8 +13,8 @@ import struct
 
 import pytest
 
-import anim_meta as am
-import ragdoll_rig as rr
+from wlib import anim_meta as am
+from wlib import ragdoll_rig as rr
 import test_ragdoll_rig as tr
 
 

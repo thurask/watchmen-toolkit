@@ -77,7 +77,7 @@ import random
 import re
 import struct
 
-from wutil import find_ci
+from .wutil import find_ci
 
 # ---------------------------------------------------------------- tree
 
@@ -119,7 +119,7 @@ class Instance:
         h = self.header
         if not h or not h.get("singleton"):
             return None
-        import kapow_props
+        from . import kapow_props
 
         stem = os.path.basename(self.path or self.asset or "").replace("\\", "/")
         stem = stem.removesuffix(".json")
@@ -188,7 +188,7 @@ def _load_fragment_json(path):
     every lookup in this module is by the current names.
     Falls back to the JSON on disk when the binary is not there.
     """
-    import kapow_json as _kj
+    from . import kapow_json as _kj
 
     return _kj.load_fragment(path)
 

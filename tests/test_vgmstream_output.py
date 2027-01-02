@@ -11,7 +11,7 @@ import wave
 
 import pytest
 
-import audio_decode
+from wlib import audio_decode
 import test_audio_v2 as au
 import test_console_sound_headers as p2
 
@@ -139,7 +139,7 @@ def test_failure_is_the_container_written_now(tmp_path, decoder, mode, old):
 
 
 def test_the_index_of_an_extract_names_the_container(tmp_path, decoder, capsys, monkeypatch):
-    import extract_driver
+    from wlib import extract_driver
 
     src = tmp_path / "files" / "levels"
     src.mkdir(parents=True)

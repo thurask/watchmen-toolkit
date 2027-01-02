@@ -48,14 +48,13 @@
 # duration never fires; a loop wrap skips the rest.  actions_fired() is that test.
 # The position advances by speedFactor x the node's frame step (0x49d7fe).
 import math
-import os
 import struct
 import sys
 import threading
 from itertools import batched
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py
 
 
 def rdname(b, p, maxl=64, bo="<"):
@@ -113,7 +112,6 @@ ASSET_CLASSES = frozenset(
 INTERPOLATION = ("inherited", "step", "linear", "spline")
 #: property data types whose tracks use spline keys (FUN_00539dd9)
 SPLINE_TYPES = ("number", "vector", "quaternion")
-_HERE = os.path.dirname(os.path.abspath(__file__))
 _TYPES = {"loaded": False, "names": None, "hash": None}
 
 
@@ -124,10 +122,8 @@ def property_type(name):
     if not _TYPES["loaded"]:
         _TYPES["loaded"] = True
         try:
-            if _HERE not in sys.path:
-                sys.path.append(_HERE)  # append, never insert(0)
-            import kapow_fragment as _kf
-            import kapow_props as _kp
+            from . import kapow_fragment as _kf
+            from . import kapow_props as _kp
 
             _TYPES["names"] = _kf.NAMES
             _TYPES["hash"] = getattr(_kp, "name_hash", None) or (
@@ -353,7 +349,7 @@ def _writer5():
     """x -> value of a stored float32 key: exact (f32json.value, the default; a NaN
     or an infinity stays a float, written as null by f32json.dumps) or rounded to 5
     places ($WATCHMEN_JSON_FLOATS=rounded, the 1.4.0 output)."""
-    import f32json
+    from . import f32json
 
     if f32json.mode() == "exact":
         return f32json.value
@@ -665,7 +661,7 @@ def _parse_scan(b, order=None):
 if __name__ == "__main__":
     b = _read_bytes(sys.argv[1])
     d = parse(b)
-    import f32json
+    from . import f32json
 
     j = f32json.dumps(d, indent=1)  # exact mode: NaN / infinity -> null
     if len(sys.argv) > 2:

@@ -27,7 +27,7 @@ import math
 import os
 from itertools import pairwise
 
-import run_options
+from . import run_options
 
 MODES = ("engine", "legacy")
 #: materials written when neither the caller nor $WATCHMEN_MATERIALS says otherwise

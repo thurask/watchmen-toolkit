@@ -1,27 +1,15 @@
-"""wlib — extraction library for Watchmen: The End Is Nigh (Kapow engine).
+"""wlib -- extraction library for Watchmen: The End Is Nigh (Kapow engine).
 
-The modules in this package are flat top-level modules that import each
-other directly (``import kapow_block``, ...).  Importing this package
-puts the package directory on ``sys.path`` so those flat imports work,
-whether the package is used from a source checkout or a pip install.
+A package: its modules import each other relatively (``from . import
+kapow_block``) and are imported from outside as ``wlib.<module>``.  Nothing is
+added to ``sys.path``; no module has a second, top-level name.
 
 Typical entry points:
 
-    import wlib                       # enables the flat sibling imports
-    import watchmenlib as wl          # the facade: one import for everything
+    from wlib import watchmenlib as wl      # the facade: one import for everything
     wl.extract_all('game.naz', 'OUT')
 
-or just use the ``watchmen`` command-line tool (see ``watchmen --help``).
+or the ``watchmen`` command-line tool (``watchmen --help``; ``python -m wlib``).
 """
-
-import os as _os
-import sys as _sys
-
-_HERE = _os.path.dirname(_os.path.abspath(__file__))
-if _HERE not in _sys.path:
-    # APPEND, never insert(0): these are flat, generic module names (char_lib,
-    # gen_data, engine_schema, ...) and must not shadow the stdlib or any other
-    # installed package for the rest of the host process.
-    _sys.path.append(_HERE)
 
 __version__ = "1.11.0"

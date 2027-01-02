@@ -16,18 +16,18 @@ import struct
 
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import characters_export as ce
-import combat_meta as cm
-import face_rule
-import fx_meta as fx
-import gen_data
-import kapow_fragment as kf
-import kapow_props as kp
-import level_meta as lm
-import materials as mt
-import sound_meta as sm
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import characters_export as ce
+from wlib import combat_meta as cm
+from wlib import face_rule
+from wlib import fx_meta as fx
+from wlib import gen_data
+from wlib import kapow_fragment as kf
+from wlib import kapow_props as kp
+from wlib import level_meta as lm
+from wlib import materials as mt
+from wlib import sound_meta as sm
 
 WLIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wlib")
 

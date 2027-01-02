@@ -18,10 +18,10 @@
 import struct
 import json
 import pickle
-from wutil import restricted_load
+from .wutil import restricted_load
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py
 
 
 def kapow_hash(s):
@@ -388,7 +388,7 @@ def _value(tn, typ, b, q, k, bo):
             return iv[0] if k == 1 else iv
     # a type with no reader here (vector, color, quaternion, unknown): the raw value
     fs = [struct.unpack_from(bo + "f", b, q + 4 * j)[0] for j in range(k)]
-    import f32json
+    from . import f32json
 
     if f32json.mode() == "exact":
         # every finite value as stored (f32json); NaN and the infinities: null

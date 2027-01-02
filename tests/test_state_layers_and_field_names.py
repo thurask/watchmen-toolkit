@@ -17,16 +17,16 @@ import struct
 
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import combat_meta as cm
-import font_asset as fa
-import kapow_json as kj
-import kapow_props as kp
-import skeleton_records as sr
-import terrain_asset as ta
-import model_header
-import texture_header
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import combat_meta as cm
+from wlib import font_asset as fa
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
+from wlib import skeleton_records as sr
+from wlib import terrain_asset as ta
+from wlib import model_header
+from wlib import texture_header
 from test_interp_v2 import node
 
 
@@ -129,7 +129,7 @@ def test_underboss_movement_flee_and_flamer_volumes():
 
 # ------------------------------------------------------------------ cameras, sound
 def test_exploration_camera_collision_is_exported_as_read():
-    import fx_meta
+    from wlib import fx_meta
 
     text = json.dumps([fx_meta._GAMEPLAY_CAMERAS, fx_meta._NOT_ESTABLISHED])
     assert "not_traced" not in text and "not traced" not in text

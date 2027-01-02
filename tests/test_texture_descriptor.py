@@ -10,9 +10,9 @@ import struct
 import numpy as np
 import pytest
 
-import texture_carve
-import texture_decode
-import texture_header as th
+from wlib import texture_carve
+from wlib import texture_decode
+from wlib import texture_header as th
 
 
 def _desc(order, w, h, en, mips, typ=1, alpha=0, size=0, usage=0):

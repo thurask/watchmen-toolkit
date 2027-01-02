@@ -10,22 +10,18 @@ arrays, read where the header puts them (`decode_model_mesh`,
 import itertools
 import os
 import struct
-import sys
 
 import numpy as np
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-import run_options  # noqa: E402
-import run_state  # noqa: E402
-import kapow_block  # noqa: E402
-import material_refs  # noqa: E402
-import model_header  # noqa: E402
-import naz_archive  # noqa: E402
+from . import run_options
+from . import run_state
+from . import kapow_block
+from . import material_refs
+from . import model_header
+from . import naz_archive
 
 
 def _dec1110(u):

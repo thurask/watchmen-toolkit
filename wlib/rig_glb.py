@@ -25,8 +25,8 @@ import dataclasses
 import io
 import numpy as np
 
-import gltf_build
-from wutil import glb_bytes
+from . import gltf_build
+from .wutil import glb_bytes
 
 
 # ---------------- skin read ----------------
@@ -221,18 +221,8 @@ def mesh_vertex_attributes(header, stream, subs, lod=0):
     stored bitangent)): the handedness for the green-inverted glTF normal texture
     (model_mesh.gltf_tangents); a vertex whose stored tangent has no length
     makes `tangents` None for the whole model."""
-    try:
-        import model_header
-        import model_mesh
-    except ImportError:
-        import os
-        import sys
-
-        here = os.path.dirname(os.path.abspath(__file__))
-        if here not in sys.path:
-            sys.path.append(here)  # append, never insert(0)
-        import model_header
-        import model_mesh
+    from . import model_header
+    from . import model_mesh
 
     mesh = model_mesh.decode_model_mesh(header, stream, lod)
     if mesh is None:
@@ -280,8 +270,8 @@ def header_rig(tpl, nodes, rig=None):
     rotations by fk_conj (conjugated locals, parent then child), positions
     t_k = t_p + R_p pos_k -- the conventions the binds of `watchmen binds` use, so
     a model whose header carries a bind's skeleton gets that bind's Rb / tb."""
-    import variant_glb as _vg
-    import build_bind_file as _bbf
+    from . import variant_glb as _vg
+    from . import build_bind_file as _bbf
 
     if _vg.rig_mode(rig) == "flat":
         return None, None, None
@@ -365,7 +355,7 @@ class _Materials:
     engine materials, per vertex alpha and normal map)."""
 
     def __init__(self, doc, tex_index, engine_materials, tex_size, log):
-        import materials as _mt
+        from . import materials as _mt
 
         self.doc = doc
         self.tex_index = tex_index
@@ -412,13 +402,13 @@ class _Materials:
             td = self.tex_index.get(str(texname).lower()) if self.tex_index else None
         sheet, over, sblend = {}, {}, None
         if self.engine and td:
-            import texture_sheet
+            from . import texture_sheet
 
             sheet = texture_sheet.first_sheet(td)  # in full, as the MTL writer reads it
         # the sheet may take single layers from another texture, and may not be
         # a plain alpha blend (texture_sheet.sheet_blend)
         if self.engine and sheet:
-            import obj_mtl
+            from . import obj_mtl
 
             over = obj_mtl.sheet_layer_dirs(self.tex_index, sheet, log)
             sblend = texture_sheet.sheet_blend(sheet)
@@ -444,7 +434,7 @@ class _Materials:
         if not self.engine:
             return None, None, None
         if self.pbr and sheet:
-            import materials as _mt
+            from . import materials as _mt
 
             return _mt.alpha(sheet, tex_alpha, vertex_alpha, pixel_alpha)
         legacy = not self.pbr
@@ -480,7 +470,7 @@ class _Materials:
         """-> (the diffuse image, its RGBA form when it has an alpha channel, whether the
         texture has alpha by the rule in force, whether its pixels have)."""
         from PIL import Image
-        import texture_sheet
+        from . import texture_sheet
 
         img, rgba, pix_alpha = Image.open(src.diffuse), None, False
         if src.rewritten():
@@ -492,7 +482,7 @@ class _Materials:
         if self.pbr and src.sheet and not src.rewritten():
             # the engine's alpha test follows the texture header's alpha
             # flag (0x429e77 -> 0x571d5d), not the pixels
-            import materials as _mt
+            from . import materials as _mt
 
             folder = src.layer_dirs.get("diffuse", src.folder)
             tex_alpha, _hdr = _mt.texture_has_alpha(
@@ -512,7 +502,7 @@ class _Materials:
         if factor is not None:
             mat["pbrMetallicRoughness"]["baseColorFactor"] = [1.0, 1.0, 1.0, factor]
         if src.blend:
-            import texture_sheet
+            from . import texture_sheet
 
             base = mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]
             texture_sheet.blend_material(mat, src.blend, base, src.sheet.get("opacity"))
@@ -574,7 +564,7 @@ class _Materials:
     def _engine_layers(self, mat, texname, src, diffuse):
         """Roughness / specular / emission from the sheet (materials.py)."""
         from PIL import Image
-        import materials as _mt
+        from . import materials as _mt
 
         def layer(label):
             path = src.layer(label)
@@ -691,7 +681,7 @@ def _primitive(doc, vd, mats, si, sub, T, mat_name):
             Cf = np.ascontiguousarray(linear_vertex_colors(Cp))
             attrs["COLOR_0"] = attribute(Cf, 5126, "VEC4")
     if vd.skin_indices is not None:
-        import variant_glb as _vg
+        from . import variant_glb as _vg
 
         Wp = np.ascontiguousarray(vd.skin_weights[vidx]).astype(np.float32)
         # JOINTS_0 of a zero-weight influence is 0 (glTF 3.7.3.3; skinning unchanged)
@@ -741,7 +731,7 @@ def _joint_nodes(j, tpl, rig_W, rig_par, stem):
     if rig_W is None:
         j["nodes"] += [{"name": nm} for nm in names]
         return bn
-    import variant_glb as _vg
+    from . import variant_glb as _vg
 
     joint_names = _vg.joint_node_names(names, ("Armature", stem + "_mesh"))
     L = _vg.local_from_world(rig_W, rig_par)
@@ -910,7 +900,7 @@ def build_rigged_glb(
     write_normals / write_colors / write_tangents = False switch one off; with
     all three off (or no data passed) the file is byte-identical to what this
     function wrote before these attributes existed."""
-    import frame as _frame
+    from . import frame as _frame
 
     # the arrays below are engine numbers; _frame.finish_gltf reflects the finished
     # document when the output frame is "true" (default)

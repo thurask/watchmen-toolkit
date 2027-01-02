@@ -17,14 +17,14 @@ import struct
 
 import pytest
 
-import sound_meta as sm
+from wlib import sound_meta as sm
 import test_audio_v2 as au
 import test_text_assets as tt
-import text_assets as ta
-import audio_decode
-import extract_driver
-import kapow_block
-import sound_header
+from wlib import text_assets as ta
+from wlib import audio_decode
+from wlib import extract_driver
+from wlib import kapow_block
+from wlib import sound_header
 
 text_extract = tt.text_extract  # the fixture of test_text_assets, used below
 
@@ -442,7 +442,7 @@ def test_empty_looking_fragment_is_read_again_in_each_byte_order(tmp_path, monke
     """SE_Countered_victim02.fragment (393 bytes, big-endian) passes the
     little-endian chunk walk by accident, so the automatic test read it as an
     empty little-endian fragment: 3 sound events were missing on console."""
-    import kapow_json as kj
+    from wlib import kapow_json as kj
 
     rel = "TNT/Fragments/SoundEvents/SE_x.fragment"
     f = tmp_path / "extracted" / rel

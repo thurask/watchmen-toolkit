@@ -5,7 +5,7 @@ index; the bake names such tracks in one WARNING line per clip."""
 import numpy as np
 import pytest
 
-import bake_v4
+from wlib import bake_v4
 import test_bake_pose_and_clip_rules as tpa
 import test_engine_rules as ts5
 from conftest import rotation_angle_deg

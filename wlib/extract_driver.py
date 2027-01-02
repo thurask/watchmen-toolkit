@@ -47,22 +47,19 @@ from pathlib import Path
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-import audio_decode  # noqa: E402
-import extract_log  # noqa: E402
-import extract_paths  # noqa: E402
-import kapow_block  # noqa: E402
-import model_export  # noqa: E402
-import model_header  # noqa: E402
-import model_mesh  # noqa: E402
-import naz_archive  # noqa: E402
-import obj_mtl  # noqa: E402
-import run_options  # noqa: E402
-import sound_header  # noqa: E402
-import texture_carve  # noqa: E402
-import texture_sheet  # noqa: E402
+from . import audio_decode
+from . import extract_log
+from . import extract_paths
+from . import kapow_block
+from . import model_export
+from . import model_header
+from . import model_mesh
+from . import naz_archive
+from . import obj_mtl
+from . import run_options
+from . import sound_header
+from . import texture_carve
+from . import texture_sheet
 
 
 #: asset classes / name suffixes that some step of the toolkit decodes (extract itself,
@@ -81,7 +78,7 @@ def _kapow_json():
     """Lazy import of kapow_json (fragment/pb/sequence/particle/... -> JSON); None
     (kept) when it does not import, the reason in _KAPOW_JSON_ERROR."""
     try:
-        import kapow_json as _kj
+        from . import kapow_json as _kj
     except ImportError as e:
         _KAPOW_JSON_ERROR[:] = ["%s: %s" % (type(e).__name__, e)]
         return None
@@ -427,7 +424,7 @@ class ExtractRun:
         text_writer = None
         if opts.text:
             try:
-                import text_assets as _ta
+                from . import text_assets as _ta
 
                 text_writer = _ta.TextWriter(opts.out, log)
             except Exception as ex:
@@ -743,7 +740,7 @@ class ExtractRun:
                 if d and low.endswith(".fragment"):
                     # never silent: a fragment not decoded exactly, or
                     # with values typed by guess, is named in the log
-                    import kapow_fragment as _kfr
+                    from . import kapow_fragment as _kfr
 
                     _lines = _kfr.notes(name, d)
                 _why = kj.undecoded(d)
@@ -758,7 +755,7 @@ class ExtractRun:
                 for _ln in _lines:
                     log("      " + _ln)
                 if d:
-                    import f32json as _f32j
+                    from . import f32json as _f32j
 
                     with open(
                         _ep.parent / (_ep.name + ".json"),
@@ -922,7 +919,7 @@ class ExtractRun:
         setups = self.setups
         for fname, fhead, forder in aq.music_frags:
             try:
-                import sound_meta as _sm
+                from . import sound_meta as _sm
 
                 setups += _sm.music_setups_from_bytes(fhead, fname, forder)
             except Exception as ex:
@@ -1101,7 +1098,7 @@ class ExtractRun:
         # stream, so they never enter model_jobs; collect them straight from the naz).
         if self.opts.model_glb is not None:
             try:
-                import extract_skeletons as _es
+                from . import extract_skeletons as _es
                 import json as _json
 
                 _sk = _es.collect(str(opts.naz))
@@ -1115,7 +1112,7 @@ class ExtractRun:
                 log("\nSKELETONS: %d base skeletons decoded from file -> %s" % (len(_sk), skdir))
                 for _fam, _s in sorted(_sk.items()):
                     log("  skeleton_%-12s %3d bones" % (_fam, _s["bone_count"]))
-                import skeleton_records as _skr
+                from . import skeleton_records as _skr
 
                 _note = _skr.scan_note()
                 if _note:
@@ -1202,7 +1199,7 @@ class ExtractRun:
         stats, name_run = self.report.stats, self.name_run
         if opts.nav:  # navigation data of the levels this run (or an earlier one) wrote
             try:
-                import nav_data as _nav
+                from . import nav_data as _nav
 
                 trees = _nav.extract_trees(opts.out)
                 if opts.naz.is_dir():
@@ -1547,6 +1544,6 @@ def _parser():
 if __name__ == "__main__":
     # run through the module of that name, so a module that imports
     # extract_driver shares this run's state with it
-    import extract_driver
+    from . import extract_driver
 
     sys.exit(extract_driver.main(sys.argv[1:]))

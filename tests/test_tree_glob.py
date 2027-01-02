@@ -15,7 +15,7 @@ import os
 
 import pytest
 
-import kapow_json as kj
+from wlib import kapow_json as kj
 
 
 def _touch(root, *rel):
@@ -132,8 +132,8 @@ def test_cache_is_released_when_the_build_raises(tree):
 
 
 def test_the_finders_use_it_and_find_the_same(tree):
-    import anim_meta
-    import face_rule
+    from wlib import anim_meta
+    from wlib import face_rule
 
     out = os.path.dirname(tree)
     plain = (anim_meta.find_class_fragments(out), face_rule.find_face_fragments(out))

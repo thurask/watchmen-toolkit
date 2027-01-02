@@ -57,13 +57,9 @@ hold the same values and remain as aliases (`build` takes the name when the dict
 is not put into the JSON; `atlas_image` decodes its top mip to RGBA.
 """
 
-import os
 import struct
 import sys
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
 FORMAT = "kapow-font/1"
 _DESC_LEN = 29  # the texture descriptor (texture_header.read_descriptor)
@@ -95,7 +91,7 @@ def _named(d, name, alias):
 FALLBACK_CODE = 64
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 class FontError(ValueError):
@@ -104,7 +100,7 @@ class FontError(ValueError):
 
 def detect_order(data):
     """'<' or '>' from the texture descriptor (texture_header.descriptor_ok)."""
-    import texture_header as th
+    from . import texture_header as th
 
     for bo in "<>":
         try:
@@ -120,7 +116,7 @@ def _pixel_bytes(data, tex, bo):
     """(offset, length) of the inline atlas block that follows the descriptor
     (texture_header.layer_bytes: PC mip chain, Xbox 360 stored size, PS3 RSX
     descriptor and chain)."""
-    import texture_header as th
+    from . import texture_header as th
 
     p = 1 + _DESC_LEN
     try:
@@ -140,7 +136,7 @@ def parse(data, order=None):
         return {"format": FORMAT, "order": order or "<", "has_data": False, "glyphs": []}
     if data[0] != 1:
         raise FontError("has_data byte is %d" % data[0])
-    import texture_header as th
+    from . import texture_header as th
 
     bo = order or detect_order(data)
     try:
@@ -236,7 +232,7 @@ def build(doc, pixel_block=b""):
         return b"\0"
     bo = doc["order"]
     t = doc["texture"]
-    import texture_header as th
+    from . import texture_header as th
 
     out = [b"\1"]
     out.append(th.pack_descriptor(dict(t, usage=_named(t, "usage", "x")), bo))
@@ -269,7 +265,7 @@ def atlas_image(data, doc):
     linear; Xbox 360 tiled; PS3 RSX)."""
     if not doc.get("has_data"):
         return None
-    import texture_decode
+    from . import texture_decode
 
     return texture_decode.layer_image(doc["texture"], pixels(data, doc), doc["order"])
 

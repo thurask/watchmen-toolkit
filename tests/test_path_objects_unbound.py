@@ -15,7 +15,7 @@ unbound copy of a template's nodes).
 Synthetic levels only (the level of test_level_models_and_path_objects): no game files.
 """
 
-import level_meta as lm
+from wlib import level_meta as lm
 import test_level_models_and_path_objects as t1
 from conftest import write_bytes
 

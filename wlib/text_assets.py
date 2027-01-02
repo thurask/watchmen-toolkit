@@ -39,11 +39,8 @@ import struct
 import sys
 from pathlib import Path
 
-from wutil import rel_path
+from .wutil import rel_path
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
 FORMAT = "watchmen-text/1"
 INDEX_FORMAT = "watchmen-text-index/1"
@@ -616,7 +613,7 @@ def subtitle_key(wave):
 def key_hash(name):
     """Hash the engine files a subtitle key under (0x4d24aa): the raw Kapow
     hash of the lower-cased (A-Z only) name; 0 for an empty name."""
-    import kapow_props
+    from . import kapow_props
 
     low = "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in name)
     return kapow_props.kapow_hash(low) if name else 0
@@ -701,7 +698,7 @@ def block_text_assets(h_data, warn=None):
     the textRes assets of one block header file (`*.block_h_z`).  A slot whose
     blob is missing or inflates past the ceiling is None; a blob that does not
     inflate is kept as stored.  Both give a WARNING line through `warn`."""
-    import kapow_block
+    from . import kapow_block
 
     warn = warn or (lambda *a: None)
 
@@ -824,7 +821,7 @@ class TextWriter:
         return len(found)
 
     def _safe(self, code, name, suffix=""):
-        import extract_paths
+        from . import extract_paths
 
         return str(extract_paths.safe(Path(self.root) / code, name + suffix))
 
@@ -910,7 +907,7 @@ def extract_text(naz, out_dir, log=print, failed=None):
     reads the block header files, touches nothing else.  Returns the index (None:
     no text asset).  A block that does not read is logged and left out; its name
     goes into the list `failed` when the caller passes one."""
-    import naz_archive
+    from . import naz_archive
 
     w = TextWriter(out_dir, log)
     for e in naz_archive.naz_entries(naz):
@@ -1243,7 +1240,7 @@ class _SubtitleLines:
     SoundDefs."""
 
     def __init__(self, db, frags, by_lang, default_duration):
-        import sound_meta
+        from . import sound_meta
 
         self.db = db
         self.by_lang = by_lang
@@ -1333,7 +1330,7 @@ class _SubtitleLines:
 
     def speech(self, frags):
         """{speak group: its speaks, voices and the subtitle of each wave}."""
-        import sound_meta
+        from . import sound_meta
 
         out = {}
         groups = sound_meta._speak_groups(self.db, frags)
@@ -1480,8 +1477,8 @@ _NOT_ESTABLISHED = [
 
 def build(extract_out, log=None):
     """The text table of an extract (see docs/TEXT_ASSETS.md)."""
-    import canonical_names
-    import sound_meta
+    from . import canonical_names
+    from . import sound_meta
 
     log = log or (lambda *a: None)
     index, tables = load_text(extract_out)

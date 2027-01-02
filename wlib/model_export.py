@@ -6,23 +6,18 @@ the `--glb` switches the caller passes to `decode_model` (`glb_options`).
 """
 
 import dataclasses
-import os
 import struct
-import sys
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-from wutil import order_name, platform_name  # noqa: E402
-import extract_log  # noqa: E402
-import kapow_block  # noqa: E402
-import material_refs  # noqa: E402
-import model_header  # noqa: E402
-import model_mesh  # noqa: E402
-import obj_mtl  # noqa: E402
+from .wutil import order_name, platform_name
+from . import extract_log
+from . import kapow_block
+from . import material_refs
+from . import model_header
+from . import model_mesh
+from . import obj_mtl
 
 
 # ---- rigged/textured .glb export (optional; --glb). FILE-DERIVED:
@@ -50,7 +45,7 @@ class GlbOptions:
 def glb_options(attrs=True, tex_size=None):
     """GlbOptions with `rig_glb` loaded.  Raises ImportError when it does not
     import."""
-    import rig_glb
+    from . import rig_glb
 
     return GlbOptions(rig_glb, attrs, tex_size)
 
@@ -61,7 +56,7 @@ def _model_palette(header, name=None):
     Part 2 every weighted joint index names the bone the character export's
     rotate-by-one palette names, measured). Returns {'bone_count','bones':[{'name'}]}."""
     try:
-        import extract_skeletons as _es
+        from . import extract_skeletons as _es
 
         sk = _es.skeleton_from_header(header, "palette")
     except (struct.error, ValueError, IndexError, KeyError) as e:
@@ -81,7 +76,7 @@ def _model_is_body(header, name=None):
     NOT be rigged with the shared body skeleton (their joint indices reference their own
     palette, which would otherwise collapse the head into the chest)."""
     try:
-        import parse_model_nodes as _pmn
+        from . import parse_model_nodes as _pmn
 
         names, _p, _q, _par = _pmn.parse(header)
         if len(names) <= 1:
@@ -167,7 +162,7 @@ def _model_tail_meta(header, order="<"):
     only on a model that has them: "animation" (the path of the model's own
     .animation) and "morph_channels"."""
     try:
-        import parse_model_nodes as _pmn
+        from . import parse_model_nodes as _pmn
     except ImportError:
         return {}
     T = _pmn.model_tail(header, order)
@@ -470,7 +465,7 @@ def _glb_skin_inputs(header, out_path, skin_i, skin_w):
     rig_nodes = None
     if _is_body:
         try:
-            import parse_model_nodes as _pmn
+            from . import parse_model_nodes as _pmn
 
             rig_nodes = _pmn.parse(header)
         except Exception:  # no table: header_rig writes the flat rig and says why

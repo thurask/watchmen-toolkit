@@ -13,10 +13,10 @@ import types
 
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
 import blender_place_pair as bpp
-import face_rule
+from wlib import face_rule
 import test_anim_meta as ta
 
 BLEND_CAPTION = "{pos %s, %s.animation}"
@@ -215,8 +215,8 @@ def test_the_blender_placer_applies_the_height():
 
 # --------------------------------------------------------------- the sidecar
 def test_sound_meta_is_written_again_after_the_animation_table(tmp_path, monkeypatch):
-    import sound_meta
-    import watchmen
+    from wlib import sound_meta
+    from wlib import cli as watchmen
 
     built = []
 

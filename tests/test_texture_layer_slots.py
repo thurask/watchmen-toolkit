@@ -10,10 +10,10 @@ import struct
 
 import pytest
 
-import obj_mtl
-import texture_carve
-import texture_header
-import texture_sheet
+from wlib import obj_mtl
+from wlib import texture_carve
+from wlib import texture_header
+from wlib import texture_sheet
 
 import test_formats_v2 as tf
 import test_vcolor as tv

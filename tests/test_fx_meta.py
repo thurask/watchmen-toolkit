@@ -11,13 +11,13 @@ import math
 
 import pytest
 
-import anim_meta as am
-import engine_enums as ee
-import kapow_props
+from wlib import anim_meta as am
+from wlib import engine_enums as ee
+from wlib import kapow_props
 from conftest import state_named
 
 try:  # the module is new: every test fails (not errors at import) on the base tree
-    import fx_meta as fx
+    from wlib import fx_meta as fx
 except ImportError:  # pragma: no cover
     fx = None
 
@@ -653,7 +653,7 @@ def test_pair_events_of_the_partner_follow_the_master_clock(meta):
 
 # --------------------------------------------------------------------- tables
 def test_effect_table_and_sound_meta_keys(meta, fx_extract):
-    import sound_meta
+    from wlib import sound_meta
 
     top = meta["fx"]
     assert top["format"] == need().FORMAT == meta["fx_format"]
@@ -794,7 +794,7 @@ def test_fxmeta_sidecar_and_command(meta, fx_extract, tmp_path, capsys):
     assert p["pair"] == 0 and len(p["camera_cuts"]) == 3 and p["camera_return"]["time_s"] == 1.4
     # without an anim_meta: the tables only
     assert "states" not in f.build(str(fx_extract))
-    import watchmen
+    from wlib import cli as watchmen
 
     out = tmp_path / "fx.json"
     watchmen.main(["watchmen.py", "fxmeta", str(fx_extract), str(out)])

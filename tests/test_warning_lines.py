@@ -12,21 +12,23 @@ import zlib
 
 import pytest
 
-import anim_meta
-import characters_export as ce
-import combat_meta
-import face_export
-import fx_meta
-import gen_data
-import text_assets as ta
-import kapow_props
-import extract_driver
-import extract_log
-import kapow_block
-import obj_mtl
-import sound_meta
-import texture_header
-import texture_sheet
+import conftest
+
+from wlib import anim_meta
+from wlib import characters_export as ce
+from wlib import combat_meta
+from wlib import face_export
+from wlib import fx_meta
+from wlib import gen_data
+from wlib import text_assets as ta
+from wlib import kapow_props
+from wlib import extract_driver
+from wlib import extract_log
+from wlib import kapow_block
+from wlib import obj_mtl
+from wlib import sound_meta
+from wlib import texture_header
+from wlib import texture_sheet
 
 import test_formats_v2 as tf
 
@@ -48,7 +50,7 @@ def _warnings(lines):
 
 # ------------------------------------------------------------ kapow_json import
 def test_kapow_json_import_failure_keeps_its_reason(monkeypatch):
-    monkeypatch.setitem(__import__("sys").modules, "kapow_json", None)  # import -> ImportError
+    conftest.stand_in(monkeypatch, "kapow_json", None)  # import -> ImportError
     extract_driver._kapow_json.cache_clear()
     try:
         assert extract_driver._kapow_json() is None
@@ -68,7 +70,7 @@ def test_kapow_json_import_failure_names_each_asset_left_raw(tmp_path, monkeypat
     lv = files / "derived_pc" / "levels"
     (lv / "seq.block_h_z").write_bytes(h)
     (lv / "seq.block_s_z").write_bytes(s)
-    monkeypatch.setitem(__import__("sys").modules, "kapow_json", None)
+    conftest.stand_in(monkeypatch, "kapow_json", None)
     extract_driver._kapow_json.cache_clear()
     try:
         extract_driver.main([str(files), "-o", str(tmp_path / "o"), "--no-textures", "--no-models"])
@@ -307,7 +309,7 @@ def test_a_code_error_while_reading_spec_txt_is_not_swallowed(tmp_path, monkeypa
 
 
 def test_find_heads_takes_a_model_whatever_the_case_of_its_extension(tmp_path, monkeypatch):
-    import parse_model_nodes
+    from wlib import parse_model_nodes
 
     d = tmp_path / "extracted" / "art" / "characters" / "x"
     d.mkdir(parents=True)
@@ -319,7 +321,7 @@ def test_find_heads_takes_a_model_whatever_the_case_of_its_extension(tmp_path, m
 
 
 def test_a_failed_jiggle_is_a_warning_line(monkeypatch, capsys):
-    import jiggle_d6
+    from wlib import jiggle_d6
     import numpy as np
 
     def boom(*a, **k):

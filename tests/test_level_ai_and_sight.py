@@ -14,8 +14,8 @@ import struct
 
 import pytest
 
-import kapow_props as kp
-import level_meta as lm
+from wlib import kapow_props as kp
+from wlib import level_meta as lm
 import conftest
 import test_level_meta as tl
 from conftest import ENTITY_KEYS, frag_node, fragment_bytes, u32s, write_bytes

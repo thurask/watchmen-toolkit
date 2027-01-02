@@ -18,11 +18,11 @@ import zlib
 import numpy as np
 import pytest
 
-import font_asset as fa
-import kapow_json as kj
-import kapow_props as kp
-import terrain_asset as ta
-import extract_driver
+from wlib import font_asset as fa
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
+from wlib import terrain_asset as ta
+from wlib import extract_driver
 
 import test_fragment_json as tf
 import test_part1_streams_and_records as p1

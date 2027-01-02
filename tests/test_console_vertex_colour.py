@@ -12,16 +12,16 @@ import json
 import numpy as np
 import pytest
 
-import characters_export as ce
+from wlib import characters_export as ce
 import test_output_names_and_sidecars as ps
 import test_part1_model_header as pm
-import variant_glb as vg
-import extract_driver
-import model_export
-import model_header
-import model_mesh
-import obj_mtl
-import texture_carve
+from wlib import variant_glb as vg
+from wlib import extract_driver
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import obj_mtl
+from wlib import texture_carve
 
 #: stored bytes of the colour RGBA (255, 20, 255, 255) on each console: first
 #: and last byte are 255 on both, so the alpha rule cannot tell the order

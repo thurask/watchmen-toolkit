@@ -27,17 +27,15 @@ import pickle
 import struct
 import sys
 from itertools import batched
-from wutil import order_name, restricted_load
+from .wutil import order_name, restricted_load
 
 import numpy as np
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0)
-import frame as _frame  # noqa: E402
-import kapow_props  # noqa: E402
-import parse_model_nodes as _pmn  # noqa: E402
-import skeleton_records as _sr  # noqa: E402
+from . import frame as _frame  # noqa: E402
+from . import kapow_props  # noqa: E402
+from . import parse_model_nodes as _pmn  # noqa: E402
+from . import skeleton_records as _sr  # noqa: E402
 
 FORMAT = "watchmen_ragdoll/1"
 SKIN_WIDTH = 0.025  # shape inflation and skinWidth: 0xa23760 (double), 0x9e600c
@@ -140,7 +138,7 @@ _PROP_NAMES = (
 _names_cache = {}
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def property_names():
@@ -279,7 +277,7 @@ def byte_order(blob, pivot_book=False):
             return "<"
         le, be = (struct.unpack_from(bo + "I", blob, 12)[0] for bo in ("<", ">"))
         return ">" if be <= 64 < le else "<"
-    import char_lib
+    from . import char_lib
 
     return char_lib.header_order(blob) or "<"
 
@@ -391,7 +389,7 @@ def world_fixes_applied(mesh_format, props):
 def _model_header(mb, order):
     """parse_model_header(mb), or None (a blob the mesh reader does not follow)."""
     try:
-        import model_header
+        from . import model_header
 
         return model_header.parse_model_header(mb, order)
     except Exception:
@@ -1107,7 +1105,7 @@ def sidecar(
     gravity: the PhysicsWorld gravity of the extract (jiggle_d6.load_world_props);
     None = the shipped value (jiggle_d6.FILE_DEFAULTS)."""
     if gravity is None:
-        import jiggle_d6
+        from . import jiggle_d6
 
         gravity = jiggle_d6.FILE_DEFAULTS["gravity"]
     slots = bone_slots(rig, bind_names) if bind_names is not None else {}

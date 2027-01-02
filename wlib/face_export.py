@@ -17,16 +17,11 @@ locals differ slightly so bakes are per-head).
 
 import os
 import struct
-import sys
 import glob
-from wutil import load_npz
-
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
+from .wutil import load_npz
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py
 
 
 def find_heads(extract_out):
@@ -36,7 +31,7 @@ def find_heads(extract_out):
     GimpHead1-3 and Heavies_Head_1).  A model that does not parse is left
     out with a WARNING line."""
     ex = os.path.join(extract_out, "extracted")
-    from parse_model_nodes import parse
+    from .parse_model_nodes import parse
 
     heads = []
     cands = []
@@ -88,12 +83,12 @@ def export(extract_out, outdir, budget=None):
     written without it, names it under asset extras `watchmen.not_baked`, and is not
     recorded, so the next run writes it again.  Returns 1 when a GLB lacks a clip or the
     budget ran out, else 0."""
-    import bake_v4
-    import char_lib
-    import variant_glb as vg
-    import build_bind_file as bbf
-    import characters_export as ce
-    import extract_out as _xo
+    from . import bake_v4
+    from . import char_lib
+    from . import variant_glb as vg
+    from . import build_bind_file as bbf
+    from . import characters_export as ce
+    from . import extract_out as _xo
 
     _xo.require(extract_out)  # a mistyped folder is an error, not an empty export
     clips = face_clips(extract_out)

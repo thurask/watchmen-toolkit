@@ -19,11 +19,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-import materials as mt
-import rig_glb
-import model_export
-import obj_mtl
-import texture_sheet
+from wlib import materials as mt
+from wlib import rig_glb
+from wlib import model_export
+from wlib import obj_mtl
+from wlib import texture_sheet
 from conftest import parse_glb
 
 import test_texture_sheets as ts

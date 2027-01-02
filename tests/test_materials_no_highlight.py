@@ -18,13 +18,13 @@ import io
 import numpy as np
 import pytest
 
-import char_lib
-import materials as mt
-import rig_glb
-import variant_glb as vg
-import material_refs
-import obj_mtl
-import texture_sheet
+from wlib import char_lib
+from wlib import materials as mt
+from wlib import rig_glb
+from wlib import variant_glb as vg
+from wlib import material_refs
+from wlib import obj_mtl
+from wlib import texture_sheet
 import test_materials_v2 as tm
 import test_texture_sheets as ts
 from conftest import parse_glb

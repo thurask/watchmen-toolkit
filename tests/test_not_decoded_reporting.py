@@ -22,13 +22,13 @@ import json
 
 import pytest
 
-import kapow_fragment as kf
-import kapow_json as kj
-import kapow_props
-import extract_driver
-import model_export
-import obj_mtl
-import texture_carve
+from wlib import kapow_fragment as kf
+from wlib import kapow_json as kj
+from wlib import kapow_props
+from wlib import extract_driver
+from wlib import model_export
+from wlib import obj_mtl
+from wlib import texture_carve
 
 import test_formats_v2 as tf
 import test_fragment_json as pf

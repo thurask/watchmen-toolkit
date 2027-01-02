@@ -15,16 +15,16 @@ import wave
 
 import pytest
 
-import anim_meta as am
-import anim_state_machine as asm
-import face_rule as fr
-import kapow_props
-import audio_decode
-import extract_driver
-import sound_header as sound_header_mod
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
+from wlib import face_rule as fr
+from wlib import kapow_props
+from wlib import audio_decode
+from wlib import extract_driver
+from wlib import sound_header as sound_header_mod
 
 try:  # the module is new: every sound_meta test fails (not errors at import) on 1.3.0
-    import sound_meta as sm
+    from wlib import sound_meta as sm
 except ImportError:  # pragma: no cover
     sm = None
 
@@ -938,7 +938,7 @@ def test_stop_speak_input_ends_the_talk_state(sound_extract):
 
 # ----------------------------------------------------------------------- CLI
 def test_soundmeta_command_and_characters_sidecar(sound_extract, tmp_path, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     out = tmp_path / "sm.json"
     assert watchmen.main(["watchmen", "soundmeta", str(sound_extract), str(out)]) == 0

@@ -23,10 +23,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-import characters_export as ce
-import naz_archive
-import texture_carve
-import texture_decode
+from wlib import characters_export as ce
+from wlib import naz_archive
+from wlib import texture_carve
+from wlib import texture_decode
 from conftest import parse_glb
 
 # ---------------------------------------------------------------------------
@@ -97,8 +97,8 @@ def test_export_outfits_synthetic_hair_and_restored_textures(export_env, monkeyp
     """A variant with two outfits (one node per outfit model), the reconstructed
     Dominatrix_3 (a hair submesh grafted from another model, brown-tinted) and a
     texture override."""
-    import char_lib
-    import parts_rule
+    from wlib import char_lib
+    from wlib import parts_rule
 
     ex, out, calls = export_env
     monkeypatch.setattr(
@@ -222,7 +222,7 @@ def _png(arr, mode):
 
 
 def test_brown_hair_layers(monkeypatch):
-    import char_lib
+    from wlib import char_lib
 
     hair = np.zeros((4, 4, 4), np.uint8)
     hair[..., 0] = hair[..., 1] = hair[..., 2] = np.arange(16).reshape(4, 4) * 10 + 20
@@ -367,8 +367,8 @@ def test_console_carve_of_something_that_is_not_a_texture(tmp_path):
 
 
 def test_archive_walk_and_mesh_arrays(monkeypatch, capsys):
-    import mesh_loader
-    import watchmenlib as wl
+    from wlib import mesh_loader
+    from wlib import watchmenlib as wl
 
     blocks = [("a", {"h": b"1", "s": b"2"}), ("b", {"h": b"3", "s": b"4"})]
     monkeypatch.setattr(naz_archive, "iter_blocks", lambda naz, streams=True: iter(blocks))

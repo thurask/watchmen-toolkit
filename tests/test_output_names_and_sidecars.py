@@ -27,16 +27,16 @@ import warnings
 import numpy as np
 import pytest
 
-import jiggle_d6
-import level_meta as lm
-import nav_data as nd
-import skeleton_records as sr
-import text_assets as ta
-import extract_driver
-import extract_paths
-import model_export
-import model_header
-import texture_carve
+from wlib import jiggle_d6
+from wlib import level_meta as lm
+from wlib import nav_data as nd
+from wlib import skeleton_records as sr
+from wlib import text_assets as ta
+from wlib import extract_driver
+from wlib import extract_paths
+from wlib import model_export
+from wlib import model_header
+from wlib import texture_carve
 
 import test_feature_seams as fs
 import test_formats_v2 as tf
@@ -679,7 +679,7 @@ def test_instance_stable_id_is_the_hash_of_the_host_chain():
 
 # ----------------------------------------------------------------------- usage
 def test_gendata_usage_lists_respell(capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     assert watchmen.main(["watchmen", "gendata"]) == 2
     text = capsys.readouterr()

@@ -19,12 +19,12 @@ import sys
 import numpy as np
 import pytest
 
-import characters_export as ce
-import kapow_props
-import parse_model_nodes as pmn
-import ragdoll_rig as rr
-import skeleton_records as sr
-import variant_glb as vg
+from wlib import characters_export as ce
+from wlib import kapow_props
+from wlib import parse_model_nodes as pmn
+from wlib import ragdoll_rig as rr
+from wlib import skeleton_records as sr
+from wlib import variant_glb as vg
 from conftest import parse_glb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -763,7 +763,7 @@ def test_d6_swing_keys_resolve_in_the_fragment_key_table():
         assert kapow_props.name_hash(name) == h
         got = kd["keytable"].get(h) or kd["promoted"].get(h)
         assert tuple(got) == (name, typ), name
-    import gen_data
+    from wlib import gen_data
 
     assert gen_data.keys_import(json.loads(json.dumps(gen_data.keys_export()))) == kd
 
@@ -781,16 +781,16 @@ def _with_tail(h, tail, animation=None):
 
 
 def test_the_model_tail_reads_to_the_end_of_the_header():
-    import parse_model_nodes as pmn
+    from wlib import parse_model_nodes as pmn
 
     T = pmn.model_tail(build_model())
     assert T == {"animation": None, "morph_channels": [], "end": len(build_model())}
 
 
 def test_the_morph_channel_list_and_the_animation_path_are_parsed():
-    import parse_model_nodes as pmn
-    import model_export
-    import model_header
+    from wlib import parse_model_nodes as pmn
+    from wlib import model_export
+    from wlib import model_header
 
     ch = struct.pack("<f", 0.5) + _str("default03") + struct.pack("<I", 2)
     ch += struct.pack("<If", 1, 0.5) + struct.pack("<If", 2, 1.0)

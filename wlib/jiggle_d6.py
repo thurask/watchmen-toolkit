@@ -55,8 +55,8 @@ Usage: from jiggle_d6 import apply_jiggle;  apply_jiggle(P, fps, bind_npz)
 import numpy as np
 import os
 import math
-import exact_math as _em
-from wutil import default_naz, load_npz
+from . import exact_math as _em
+from .wutil import default_naz, load_npz
 
 _FRAG_CANDIDATES = ("extracted/TNT/Production/Fragments/GameEssentials.fragment.json",)
 
@@ -85,7 +85,7 @@ def load_world_props(extract_root=None):
             if not (os.path.exists(p) or os.path.exists(p.removesuffix(".json"))):
                 continue
             try:
-                import kapow_json
+                from . import kapow_json
 
                 j = kapow_json.load_fragment(p)  # the binary first, never a stale JSON
             except Exception as e:
@@ -158,7 +158,7 @@ def solver_soften(k, zeta, dts=1.0 / 120.0):
     return k / den, d / den
 
 
-from wutil import qmat_xyzw as _q2m  # v -> q v q*, (x, y, z, w), not normalised  # noqa: E402
+from .wutil import qmat_xyzw as _q2m  # v -> q v q*, (x, y, z, w), not normalised  # noqa: E402
 
 _SKEL_ASSETS = {
     "female": "Female_Skeleton.model",
@@ -205,8 +205,8 @@ def joint_frames(bindpath, naz=None):
             )
             raise
     try:
-        import watchmenlib as W
-        import parse_model_nodes as PMN
+        from . import watchmenlib as W
+        from . import parse_model_nodes as PMN
         import struct
 
         hdr = None

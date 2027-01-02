@@ -2,7 +2,7 @@
 BuiltinModule::RegisterMembers (0x47ff8c).  Pins the counts read from the code and the
 internal consistency of the table."""
 
-import script_builtins as sb
+from wlib import script_builtins as sb
 
 
 def test_counts_read_from_the_registration_routine():

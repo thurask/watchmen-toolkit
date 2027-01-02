@@ -16,16 +16,16 @@ import struct
 import numpy as np
 import pytest
 
-import char_lib
-import materials as mt
-import rig_glb
-import variant_glb as vg
-import kapow_props
-import material_refs
-import model_export
-import model_header
-import model_mesh
-import obj_mtl
+from wlib import char_lib
+from wlib import materials as mt
+from wlib import rig_glb
+from wlib import variant_glb as vg
+from wlib import kapow_props
+from wlib import material_refs
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import obj_mtl
 import test_formats_v2 as tf
 import test_texture_sheets as ts
 from conftest import parse_glb
@@ -465,7 +465,7 @@ def test_fragment_grades_reads_the_gfx_nodes():
 
 def test_cli_materials_option(tmp_path, monkeypatch, capsys):
     import os
-    import watchmen
+    from wlib import cli as watchmen
 
     monkeypatch.delenv("WATCHMEN_MATERIALS", raising=False)
     assert watchmen.main(["w", "binds", "a", "b", "--materials", "legacy"]) == 2

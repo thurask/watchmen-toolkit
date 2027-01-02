@@ -5,7 +5,7 @@ buttons without a code, buttons and devices without a name, codes with and witho
 a name on a pad and on the keyboard and mouse.
 """
 
-import level_meta as lm
+from wlib import level_meta as lm
 import pin_golden
 
 TABLE = pin_golden.Table("button_map_paths")

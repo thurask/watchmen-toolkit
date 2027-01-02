@@ -25,15 +25,11 @@ message.
 """
 
 import json
-import os
 import struct
 import sys
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0)
 
-import kapow_props  # noqa: E402
+from . import kapow_props
 
 FORMAT = "kapow-script-database/1"
 MAX_LEN = 0x3FE  # 0x47c5f5: `len + 1 > 0x3ff` aborts the load

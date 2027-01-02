@@ -18,20 +18,20 @@ import os
 
 import pytest
 
-import canonical_names
-import characters_export
-import extract_driver
-import f32json
-import face_rule
-import frame
-import materials
-import model_mesh
-import naz_archive
-import parts_rule
+from wlib import canonical_names
+from wlib import characters_export
+from wlib import extract_driver
+from wlib import f32json
+from wlib import face_rule
+from wlib import frame
+from wlib import materials
+from wlib import model_mesh
+from wlib import naz_archive
+from wlib import parts_rule
 import pin_golden
-import run_options
-import variant_glb
-import watchmen
+from wlib import run_options
+from wlib import variant_glb
+from wlib import cli as watchmen
 
 TABLE = pin_golden.Table("run_options_paths")
 

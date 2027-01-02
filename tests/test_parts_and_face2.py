@@ -10,9 +10,9 @@ import os
 import numpy as np
 import pytest
 
-import face_rule as fr
-import parts_rule as pr
-import variant_glb as vg
+from wlib import face_rule as fr
+from wlib import parts_rule as pr
+from wlib import variant_glb as vg
 
 from conftest import parse_glb, rig_part
 from test_face_rule import Frag, model
@@ -94,7 +94,7 @@ def test_mode_switch(monkeypatch):
 
 
 def test_cli_parts_flag(monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     monkeypatch.delenv("WATCHMEN_PARTS", raising=False)
     assert watchmen.main(["watchmen", "characters", "x", "y", "--parts", "most"]) == 2
@@ -332,7 +332,7 @@ def test_head_and_neck_copy_space_is_recorded_as_bone_local():
 
 
 def test_metadata_says_the_mode_basis_and_what_a_hit_from_behind_would_show(face_extract):
-    import anim_meta as am
+    from wlib import anim_meta as am
 
     tf._face_fragment(face_extract)
     tf._charvisual(face_extract, 3, 7)
@@ -355,7 +355,7 @@ def test_metadata_says_the_mode_basis_and_what_a_hit_from_behind_would_show(face
 
 
 def test_metadata_gives_the_weapon_class_of_a_clip(face_extract):
-    import anim_meta as am
+    from wlib import anim_meta as am
     import test_anim_meta as tam
 
     e = tam.Frag()

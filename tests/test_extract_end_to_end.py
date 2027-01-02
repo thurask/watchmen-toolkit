@@ -20,11 +20,11 @@ import zlib
 import numpy as np
 from PIL import Image
 
-import watchmen
-import kapow_props
-import audio_decode
-import extract_driver
-import naz_archive
+from wlib import cli as watchmen
+from wlib import kapow_props
+from wlib import audio_decode
+from wlib import extract_driver
+from wlib import naz_archive
 import test_audio_v2 as ta
 import skinned_model
 import test_formats_v2 as tf

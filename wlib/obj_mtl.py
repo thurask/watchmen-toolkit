@@ -14,13 +14,10 @@ from pathlib import Path
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-from wutil import rel_path  # noqa: E402
-import extract_log  # noqa: E402
-import material_refs  # noqa: E402
-import texture_sheet  # noqa: E402
+from .wutil import rel_path
+from . import extract_log
+from . import material_refs
+from . import texture_sheet
 
 
 def sheet_layer_dirs(tex_index, sheet, warn=None):
@@ -206,7 +203,7 @@ def _make_roughness(texdir, specsize_png, exponent):
 
 
 def materials_mode():
-    import materials as _mt
+    from . import materials as _mt
 
     return _mt.mode()
 
@@ -221,7 +218,7 @@ def mtl_no_highlight(texdir, inten, specmap_png):
     a plain `Ns`), as its glTF material gets roughnessFactor 1.0 and no
     roughness texture."""
     try:
-        import materials as _mt
+        from . import materials as _mt
 
         black = False
         if specmap_png is not None and not (inten is not None and inten <= 0.0):
@@ -281,7 +278,7 @@ def _mtl_emission(sheet):
 def mtl_const_roughness(exponent):
     """glTF roughness of a material without a specSize layer: the sheet's exponent
     alone (materials.roughness)."""
-    import materials as _mt
+    from . import materials as _mt
 
     return float(_mt.roughness(_mt.exponent(exponent)))
 
@@ -308,7 +305,7 @@ def _make_roughness_engine(texdir, specsize_png, exponent):
     try:
         import numpy as np
         from PIL import Image
-        import materials as _mt
+        from . import materials as _mt
 
         if specsize_png is not None:
             g = np.asarray(Image.open(specsize_png).convert("L"), dtype=np.float32) / 255.0
@@ -362,7 +359,7 @@ def write_obj_mtl(path, name, v, n, uv, tris, subs, mats, tex_index, log):
     names = [_san(x) for x in unique_material_names(mats)]
     mtl_path = path.with_suffix(".mtl")
     objdir = path.parent
-    import frame as _frame
+    from . import frame as _frame
 
     # true frame (default): x negated; the faces stay in file order, which is the
     # counter-clockwise (front) order there.  mirrored: the engine numbers

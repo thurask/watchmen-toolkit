@@ -9,8 +9,8 @@
 import numpy as np
 
 
-import characters_export as ce
-import variant_glb as vg
+from wlib import characters_export as ce
+from wlib import variant_glb as vg
 
 
 def _part(n, attrs):

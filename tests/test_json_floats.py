@@ -9,11 +9,11 @@ import struct
 
 import pytest
 
-import decode_sequence
-import f32json
-import kapow_fragment as kf
-import kapow_json
-import kapow_props as kp
+from wlib import decode_sequence
+from wlib import f32json
+from wlib import kapow_fragment as kf
+from wlib import kapow_json
+from wlib import kapow_props as kp
 from conftest import frag_node, fragment_bytes
 
 F = struct.Struct("<f")
@@ -155,7 +155,7 @@ def test_property_bag_raw_floats(monkeypatch):
 
 
 def test_cli_option(monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     monkeypatch.delenv("WATCHMEN_JSON_FLOATS", raising=False)
     assert watchmen.main(["watchmen", "fragment", "x.fragment", "--json-floats", "nope"]) == 2

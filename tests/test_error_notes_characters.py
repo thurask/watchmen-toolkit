@@ -19,14 +19,14 @@ import types
 import numpy as np
 import pytest
 
-import anim_state_machine as asm
-import characters_export as ce
-import face_rule as fr
-import nav_data as nd
-import sound_meta as sm
-import variant_glb as vg
-import kapow_block
-import naz_archive
+from wlib import anim_state_machine as asm
+from wlib import characters_export as ce
+from wlib import face_rule as fr
+from wlib import nav_data as nd
+from wlib import sound_meta as sm
+from wlib import variant_glb as vg
+from wlib import kapow_block
+from wlib import naz_archive
 from conftest import notes
 from test_nav_data import demo_hpd, make_aipathdata
 
@@ -174,7 +174,7 @@ def test_face_class_failure_names_the_class(tmp_path):
 
 
 def test_music_fragment_failure_names_file_and_byte_order(monkeypatch):
-    import kapow_json
+    from wlib import kapow_json
 
     def boom(name, data, order=None):
         raise ValueError("chunk walk ends past the data")
@@ -220,8 +220,8 @@ def test_weapon_fragment_failure_names_the_fragment(monkeypatch, tmp_path):
 
 
 def test_rigid_model_failure_names_model_order_and_platform(monkeypatch, tmp_path):
-    import char_lib
-    import mesh_loader
+    from wlib import char_lib
+    from wlib import mesh_loader
 
     base = tmp_path / "WPN_Bat"
     (tmp_path / "WPN_Bat.model").write_bytes(b"\0" * 12)
@@ -242,8 +242,8 @@ def test_rigid_model_failure_names_model_order_and_platform(monkeypatch, tmp_pat
 
 
 def test_variant_mesh_failure_names_model_archive_and_platform(monkeypatch):
-    import char_lib
-    import mesh_loader
+    from wlib import char_lib
+    from wlib import mesh_loader
 
     entry = types.SimpleNamespace(name="art/characters/Body.model")
     monkeypatch.setattr(
@@ -270,7 +270,7 @@ def test_variant_mesh_failure_names_model_archive_and_platform(monkeypatch):
 
 
 def test_variant_fragment_failure_names_fragment_and_variant(monkeypatch):
-    import kapow_json
+    from wlib import kapow_json
 
     def bad(path):
         raise OSError(2, "No such file or directory")

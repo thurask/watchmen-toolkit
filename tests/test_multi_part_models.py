@@ -19,13 +19,13 @@ import struct
 import numpy as np
 import pytest
 
-import skeleton_records as sr
-import extract_paths
-import kapow_block
-import model_export
-import model_header
-import model_mesh
-import obj_mtl
+from wlib import skeleton_records as sr
+from wlib import extract_paths
+from wlib import kapow_block
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import obj_mtl
 from conftest import parse_glb
 
 import test_parser_fields as tp1

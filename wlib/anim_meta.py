@@ -56,12 +56,12 @@ import os
 import struct
 import sys
 
-import anim_state_machine as asm
-import clip_index
-import engine_enums as ee
-import frame as _frame
-import kapow_json as _kj
-from wutil import load_npz, order_name
+from . import anim_state_machine as asm
+from . import clip_index
+from . import engine_enums as ee
+from . import frame as _frame
+from . import kapow_json as _kj
+from .wutil import load_npz, order_name
 
 FORMAT = "watchmen-anim-meta/2"
 # Content revision of the table (top-level "revision").  The format strings name
@@ -817,7 +817,7 @@ def _yaw_deg(q):
 
 def clip_facts(path):
     """Header + root-track facts of one .animation file."""
-    import bake_v4
+    from . import bake_v4
 
     with open(path, "rb") as fh:
         h = fh.read()
@@ -1635,7 +1635,7 @@ def _clip_table(states, fact, pairs, extract_out):
 def _face_block(extract_out, classes, states, pairs, log, said, failed):
     """The face controllers: per state / pair records and the top-level block (additive);
     None when the step failed, with what it wrote taken back."""
-    import face_rule
+    from . import face_rule
 
     try:
         return face_rule.build(extract_out, classes, states, pairs, sys.modules[__name__], log)
@@ -1653,7 +1653,7 @@ def _face_block(extract_out, classes, states, pairs, log, said, failed):
 
 def _table_head(event_names, all_nodes, binds):
     """The keys of the table before `classes`: format, conventions, names, skeletons."""
-    import f32json
+    from . import f32json
 
     return {
         "format": FORMAT,
@@ -1688,7 +1688,7 @@ def _build(extract_out, binds, log, frame):
     out_classes, states, rec_of = _class_tables(classes, event_names, fact, extract_out, log)
     contact = None
     if binds:
-        import characters_export
+        from . import characters_export
 
         contact = ContactCheck(binds, characters_export.track_names_for(extract_out))
     pairs = _pair_records(classes, out_classes, states, rec_of, event_names, fact, contact, log)
@@ -1705,12 +1705,12 @@ def _build(extract_out, binds, log, frame):
     out = _table_head(event_names, all_nodes, binds)
     out |= {"classes": out_classes, "clips": dict(sorted(clips.items())), "pairs": pairs}
     if face is not None:
-        import face_rule
+        from . import face_rule
 
         out["face_format"] = face_rule.FACE_FORMAT
         out["face"] = face
     # combat rules: per-state `combat`, per-pair `trigger`, top-level block (additive)
-    import combat_meta
+    from . import combat_meta
 
     combat = combat_meta.build_or_none(
         extract_out, classes, states, pairs, sys.modules[__name__], _log
@@ -1721,13 +1721,13 @@ def _build(extract_out, binds, log, frame):
     else:
         _block_failed(failed, "combat", combat_meta.COMBAT_FORMAT, said, combat_meta.SKIPPED_PREFIX)
     # the weapon class each clip is played with (criteria and weapon blends)
-    import parts_rule
+    from . import parts_rule
 
     for name, use in parts_rule.clip_weapon_use(out).items():
         if name in out["clips"]:
             out["clips"][name]["weapon_use"] = use
     # effects / camera cuts / rumble: event payload, state `fx`, pair camera cuts (additive)
-    import fx_meta
+    from . import fx_meta
 
     fx_meta.attach(out, extract_out, classes, states, pairs, sys.modules[__name__], _log)
     if out.get("fx_format") != fx_meta.FORMAT:
@@ -1742,7 +1742,7 @@ def _asset_names(meta, extract_out):
     """Strings that name a file of the export in the spelling of that file, the
     stored one beside them under "stored" (canonical_names.respell_export; with
     --names stored the table is left as it is)."""
-    import canonical_names
+    from . import canonical_names
 
     return canonical_names.respell_export(meta, extract_out)
 
@@ -1813,7 +1813,7 @@ def _set_frame_text(meta, mode):
     meta["conventions"] = conventions(mode)
     cam = (meta.get("fx") or {}).get("camera")
     if isinstance(cam, dict) and isinstance(cam.get("cut_placement"), dict):
-        import fx_meta
+        from . import fx_meta
 
         cam["cut_placement"] = fx_meta.cut_placement(mode, cam["cut_placement"])
 
@@ -1850,7 +1850,7 @@ def to_frame(meta, frame=None):
 
 
 def _rig_mode():
-    import variant_glb
+    from . import variant_glb
 
     return variant_glb.rig_mode()
 
@@ -1867,7 +1867,7 @@ def skeletons(binddir, rig=None):
     on top: the GLB's own `joint_nodes` is the authority).  A bind whose parent
     table is not a tree is written flat, as write_glb writes it.  "flat": the 1.4.0
     layout, joint nodes b0..bN holding world transforms."""
-    import variant_glb
+    from . import variant_glb
 
     mode = variant_glb.rig_mode(rig)
     out = {}
@@ -2359,7 +2359,7 @@ class ContactCheck:
 
     def _load(self, f):
         import numpy as np
-        import bake_v4
+        from . import bake_v4
 
         if f in self._clip:
             return self._clip[f]
@@ -2446,7 +2446,7 @@ _ContactCheck = ContactCheck  # the private spelling, kept for existing callers
 
 # ---------------------------------------------------------------------- CLI
 def write(extract_out, out_json, binds=None, log=print, frame=None):
-    import extract_out as _xo
+    from . import extract_out as _xo
 
     _xo.require(extract_out)  # a mistyped folder is an error, not an empty table
     meta = build(extract_out, binds=binds, log=log, frame=frame)

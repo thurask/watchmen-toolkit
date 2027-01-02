@@ -6,8 +6,8 @@ the blend; with and without clip durations; a master that starts late, by its st
 and by a given start; a master that turns, with and without positions.
 """
 
-import anim_meta as am
-import anim_state_machine as asm
+from wlib import anim_meta as am
+from wlib import anim_state_machine as asm
 import pin_golden
 from test_anim_meta_v2 import _rec, event
 

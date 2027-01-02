@@ -20,10 +20,10 @@ import struct
 import numpy as np
 import pytest
 
-import extract_skeletons as es
-import jiggle_d6
-import parse_model_nodes as pmn
-import skeleton_records as sr
+from wlib import extract_skeletons as es
+from wlib import jiggle_d6
+from wlib import parse_model_nodes as pmn
+from wlib import skeleton_records as sr
 from conftest import joint_origin, rot_vector
 
 # ---------------------------------------------------------------------------
@@ -530,7 +530,7 @@ def test_bind_is_unaffected_by_volume_data(tmp_path):
     import contextlib
     import io
 
-    import build_bind_file as bbf
+    from wlib import build_bind_file as bbf
 
     outs = []
     for flag in (True, False):

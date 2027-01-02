@@ -14,8 +14,8 @@ off-by-one, a dropped record or a byte-order slip cannot pass by coincidence.
 import numpy as np
 import pytest
 
-import extract_skeletons as es
-import parse_model_nodes as pmn
+from wlib import extract_skeletons as es
+from wlib import parse_model_nodes as pmn
 from conftest import build_model_header, synthetic_nodes
 
 ORDERS = ["<", ">"]

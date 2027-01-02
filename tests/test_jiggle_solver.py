@@ -18,8 +18,10 @@ import os
 import numpy as np
 import pytest
 
-import characters_export as ce
-import jiggle_d6
+import conftest
+
+from wlib import characters_export as ce
+from wlib import jiggle_d6
 from conftest import joint_origin, rot_vector
 from jiggle_rig import LEVER, PARENT_ORIGIN, PROPS, dev, palettes, solver
 
@@ -340,7 +342,7 @@ def test_cache_signature_separates_the_solver_and_keeps_the_old_tags(monkeypatch
 
 
 def test_cli_and_wrappers_accept_the_solver_model(tmp_path, monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     assert set(watchmen.JIGGLE_MODELS) == set(jiggle_d6.MODELS)
     assert watchmen.JIGGLE_MODELS[0] == jiggle_d6.DEFAULT_MODEL
@@ -352,7 +354,7 @@ def test_cli_and_wrappers_accept_the_solver_model(tmp_path, monkeypatch, capsys)
             calls["characters"] = jiggle_model
             return 0
 
-    monkeypatch.setitem(__import__("sys").modules, "characters_export", FakeExport)
+    conftest.stand_in(monkeypatch, "characters_export", FakeExport)
     assert watchmen.main(["w", "characters", "EX", "OUT", "--jiggle-model", "solver"]) == 0
     assert calls["characters"] == "solver"
     assert watchmen.main(["w", "characters", "-h"]) == 0

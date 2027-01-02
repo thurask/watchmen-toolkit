@@ -21,10 +21,10 @@ import zlib
 
 import pytest
 
-import extract_driver
-import model_mesh
+from wlib import extract_driver
+from wlib import model_mesh
 import pin_golden
-import skeleton_records
+from wlib import skeleton_records
 import test_audio_v2 as ta
 import skinned_model
 import test_formats_v2 as tf

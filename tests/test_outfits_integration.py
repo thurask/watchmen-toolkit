@@ -9,10 +9,10 @@ import json
 
 import numpy as np
 
-import characters_export as ce
-import kapow_json
-import parts_rule as pr
-import variant_glb as vg
+from wlib import characters_export as ce
+from wlib import kapow_json
+from wlib import parts_rule as pr
+from wlib import variant_glb as vg
 
 from conftest import parse_glb, rig_part
 

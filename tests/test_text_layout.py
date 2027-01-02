@@ -4,7 +4,7 @@ sender tables of `watchmen textmeta`.  Synthetic advances only."""
 
 import pytest
 
-import text_assets as ta
+from wlib import text_assets as ta
 import test_text_assets as tta
 
 text_extract = tta.text_extract  # the fixture of test_text_assets

@@ -23,12 +23,12 @@ import math
 import numpy as np
 import pytest
 
-import characters_export as ce
-import materials as mt
-import rig_glb
-import material_refs
-import obj_mtl
-import texture_sheet
+from wlib import characters_export as ce
+from wlib import materials as mt
+from wlib import rig_glb
+from wlib import material_refs
+from wlib import obj_mtl
+from wlib import texture_sheet
 import test_materials_no_highlight as tnh
 import test_texture_sheets as ts
 from conftest import parse_glb, run_frame_glb

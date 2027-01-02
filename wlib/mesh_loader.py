@@ -29,19 +29,14 @@ Nothing is dropped silently:
   decoded (remap_skin).
 """
 
-import os
 import re
 import struct
-import sys
 
 import numpy as np
 
-import run_state
-from wutil import order_name, platform_name
+from . import run_state
+from .wutil import order_name, platform_name
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
 
 _CANON_RE = re.compile(r"^Bip\d+\s+")
 
@@ -125,7 +120,7 @@ def palette_remap(mh, order, bn, name="model", log=print):
     influence uses palette index 0 (measured).  The other length-prefixed
     strings of the header (piece and part names) are not nodes and are not
     reported."""
-    import extract_skeletons as es
+    from . import extract_skeletons as es
 
     _slot = bind_slotter(bn)
     plist = [x for _, x in es._ordered_names(mh, order)]
@@ -133,7 +128,7 @@ def palette_remap(mh, order, bn, name="model", log=print):
     ppal = [pf[(k - 1) % len(pf)] for k in range(len(pf))]  # engine rotate-by-one
     remap = np.array([_slot(n) for n in ppal], dtype=np.int64)
     try:
-        import parse_model_nodes as pmn
+        from . import parse_model_nodes as pmn
 
         nodes = set(pmn.parse(mh)[0])
     except Exception:  # a header without a readable node table: report every name
@@ -256,10 +251,10 @@ def load_submeshes(
     float32) or (None, None)}.  A piece that cannot be decoded is NOT in `subs`:
     char_lib.note_dropped records and logs it, and char_lib.note_model_dropped a
     model whose header does not give its buffers."""
-    import model_mesh
-    import char_lib
-    import rig_glb
-    import variant_glb as _vg
+    from . import model_mesh
+    from . import char_lib
+    from . import rig_glb
+    from . import variant_glb as _vg
 
     rep = LoadReport(name)
     if order is None:

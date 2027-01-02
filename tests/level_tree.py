@@ -1,8 +1,8 @@
 """A level tree of made-up nodes for the tests of `level_meta`'s sections: the nodes
 are given with their properties, no fragment file is written or read."""
 
-import anim_state_machine as asm
-import level_meta as lm
+from wlib import anim_state_machine as asm
+from wlib import level_meta as lm
 
 ID = [0.0, 0.0, 0.0, 1.0]
 

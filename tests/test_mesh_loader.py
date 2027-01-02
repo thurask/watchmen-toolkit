@@ -28,15 +28,15 @@ import struct
 import numpy as np
 import pytest
 
-import char_lib
-import characters_export as ce
-import mesh_loader as ml
-import variant_glb as vg
-import kapow_block
-import model_export
-import model_header
-import model_mesh
-import naz_archive
+from wlib import char_lib
+from wlib import characters_export as ce
+from wlib import mesh_loader as ml
+from wlib import variant_glb as vg
+from wlib import kapow_block
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import naz_archive
 
 import skinned_model
 import test_console_characters as tc
@@ -278,7 +278,7 @@ def test_an_influence_outside_the_palette_is_logged_and_its_weight_dropped(tmp_p
 def test_a_zero_weight_influence_outside_the_palette_is_a_note_not_a_problem(tmp_path, capsys):
     """Weight 0 already: nothing is dropped, the arrays are what they would be with
     an index inside the palette, and the log has no '!' line for it."""
-    import extract_log
+    from wlib import extract_log
 
     hdr, stream = skinned_model.build("<", [(1, 0, 0, 0)] * 8, names=tv.MESH_NODES)
     ref = tc._write_model(tmp_path, "Ref", hdr, stream)
@@ -288,7 +288,7 @@ def test_a_zero_weight_influence_outside_the_palette_is_a_note_not_a_problem(tmp
     base = tc._write_model(tmp_path, "Body", hdr, stream)
     (part,) = char_lib.load_parts([base], tv.PALETTE)
     out = capsys.readouterr().out
-    import variant_glb
+    from wlib import variant_glb
 
     # JOINTS_0 as written (a zero-weight slot is joint 0 either way) and WEIGHTS_0
     uj = variant_glb.used_joints

@@ -21,13 +21,13 @@ import zlib
 
 import pytest
 
-import kapow_json
-import kapow_props as kp
-import extract_driver
-import kapow_block
-import model_header
-import texture_carve
-import texture_sheet
+from wlib import kapow_json
+from wlib import kapow_props as kp
+from wlib import extract_driver
+from wlib import kapow_block
+from wlib import model_header
+from wlib import texture_carve
+from wlib import texture_sheet
 
 _TEX = kp.name_hash("Texture")
 _MDL = kp.name_hash("modelRes")

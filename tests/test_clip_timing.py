@@ -15,7 +15,7 @@ import struct
 import numpy as np
 import pytest
 
-import bake_v4
+from wlib import bake_v4
 from conftest import build_clip_header
 
 

@@ -27,14 +27,11 @@ import os
 import struct
 import sys
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-if _HERE not in sys.path:
-    sys.path.append(_HERE)
 
-import canonical_names  # noqa: E402
-import f32json  # noqa: E402
-import particle_asset  # noqa: E402
-from wutil import find_ci  # noqa: E402
+from . import canonical_names
+from . import f32json
+from . import particle_asset
+from .wutil import find_ci
 
 FORMAT = "watchmen-particle-meta/1"
 
@@ -266,7 +263,7 @@ def build(src, textures=None, log=None):
     `docs` maps each file's `rel` to its JSON document: the particle_asset tree, or
     for bytes that are not a complete tree what `extract` writes (the generic block
     walk with a `warn`).  Raises FileNotFoundError when `src` has no `.particle`."""
-    import kapow_json
+    from . import kapow_json
 
     root, found = find_particles(src)
     if not found:

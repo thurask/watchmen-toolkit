@@ -13,10 +13,10 @@ import os
 import numpy as np
 import pytest
 
-import anim_state_machine as asm
-import face_rule as fr
-import face_synth as fs
-import variant_glb as vg
+from wlib import anim_state_machine as asm
+from wlib import face_rule as fr
+from wlib import face_synth as fs
+from wlib import variant_glb as vg
 
 from conftest import parse_glb
 
@@ -512,7 +512,7 @@ def test_rule_switch_defaults_to_engine_and_reads_the_environment(monkeypatch):
 
 
 def test_cli_face_rule_flags(monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     monkeypatch.delenv("WATCHMEN_FACE_RULE", raising=False)
     monkeypatch.delenv("WATCHMEN_FACE_IDLE", raising=False)
@@ -889,7 +889,7 @@ def face_extract(tmp_path):
 
 
 def test_metadata_without_face_fragments_has_no_face_block(face_extract):
-    import anim_meta as am
+    from wlib import anim_meta as am
 
     m = am.build(str(face_extract))
     assert m["format"] == "watchmen-anim-meta/2"
@@ -898,7 +898,7 @@ def test_metadata_without_face_fragments_has_no_face_block(face_extract):
 
 
 def test_metadata_face_block_is_additive_and_tracks_the_pair_hits(face_extract):
-    import anim_meta as am
+    from wlib import anim_meta as am
 
     plain = am.build(str(face_extract))
     _face_fragment(face_extract)
@@ -955,7 +955,7 @@ def test_metadata_face_block_is_additive_and_tracks_the_pair_hits(face_extract):
 def _prop(salt, key, typ, payload):
     import struct
 
-    import kapow_props
+    from wlib import kapow_props
 
     assert len(payload) % 4 == 0
     return struct.pack("<IIII", salt, kapow_props.name_hash(key), typ, len(payload) // 4) + payload
@@ -1058,9 +1058,9 @@ def test_face_part_takes_the_overriding_sheets_diffuse_and_keeps_its_other_layer
 
     from PIL import Image
 
-    import char_lib
-    import characters_export as ce
-    import material_refs
+    from wlib import char_lib
+    from wlib import characters_export as ce
+    from wlib import material_refs
 
     _texture_dir(tmp_path, "/art/c/bikers/textures/head.bmp", (10, 200, 10))
     _texture_dir(tmp_path, "/art/c/bikers/textures/head02.bmp", (200, 10, 10))
@@ -1100,8 +1100,8 @@ def test_subtract_blend_layer_becomes_black_ink_with_the_brightness_as_alpha(tmp
 
     from PIL import Image
 
-    import char_lib
-    import material_refs
+    from wlib import char_lib
+    from wlib import material_refs
 
     d = _texture_dir(
         tmp_path, "/art/r/spots.bmp", (0, 0, 0), sheet={"blendType": 2, "renderType": 1}
@@ -1126,8 +1126,8 @@ def test_subtract_blend_layer_becomes_black_ink_with_the_brightness_as_alpha(tmp
 
 
 def test_subtract_layer_is_written_as_a_blend_material(tmp_path, rig):
-    import char_lib
-    import material_refs
+    from wlib import char_lib
+    from wlib import material_refs
 
     _texture_dir(tmp_path, "/art/r/spots.bmp", (255, 255, 255), sheet={"blendType": 2})
     char_lib.loaded().layers.clear()
@@ -1143,7 +1143,7 @@ def test_subtract_layer_is_written_as_a_blend_material(tmp_path, rig):
 
 # ----------------------------------------------------------- `char` metadata
 def test_extract_out_is_found_from_a_fragment_path(tmp_path):
-    import watchmen
+    from wlib import cli as watchmen
 
     f = tmp_path / "OUT" / "extracted" / "TNT" / "Fragments" / "Enemy" / "Gimp.fragment.json"
     f.parent.mkdir(parents=True)
@@ -1156,7 +1156,7 @@ def test_extract_out_is_found_from_a_fragment_path(tmp_path):
 
 
 def test_char_meta_builds_the_table_of_the_fragments_extract(face_extract):
-    import watchmen
+    from wlib import cli as watchmen
 
     f = face_extract / "extracted" / "TNT" / "Fragments" / "Enemy" / "Thug.fragment.json"
     f.parent.mkdir(parents=True)
@@ -1170,7 +1170,7 @@ def test_char_meta_builds_the_table_of_the_fragments_extract(face_extract):
 
 
 def test_cli_no_meta_is_a_char_option(capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     assert watchmen.main(["watchmen", "characters", "x", "y", "--no-meta"]) == 2
     assert "--no-meta applies to: char" in capsys.readouterr().out
@@ -1182,8 +1182,8 @@ def test_skeleton_model_pick_does_not_depend_on_listing_order(tmp_path, monkeypa
     pick was whichever the file system listed first."""
     import glob as _glob
 
-    import build_bind_file
-    import watchmenlib as wl
+    from wlib import build_bind_file
+    from wlib import watchmenlib as wl
 
     name = os.path.basename(wl._SKEL_ASSETS["female"])
     for sub in ("zz", "aa"):

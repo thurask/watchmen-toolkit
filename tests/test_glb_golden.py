@@ -39,12 +39,12 @@ import numpy as np
 import pytest
 from PIL import Image
 
-import ragdoll_rig as rr
-import rig_glb
-import texture_sheet
-import variant_glb as vg
-import material_refs
-import obj_mtl
+from wlib import ragdoll_rig as rr
+from wlib import rig_glb
+from wlib import texture_sheet
+from wlib import variant_glb as vg
+from wlib import material_refs
+from wlib import obj_mtl
 from conftest import parse_glb
 
 import test_frame as tfr

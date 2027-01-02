@@ -43,8 +43,8 @@ import json
 import os
 import re
 
-import run_options
-import run_state
+from . import run_options
+from . import run_state
 
 ENV = "WATCHMEN_NAMES"
 MODES = ("canonical", "stored")

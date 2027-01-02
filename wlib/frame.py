@@ -31,7 +31,7 @@ serialises.  The scalar helpers below are for JSON side data.
 import os
 import struct
 
-import run_options
+from . import run_options
 
 import numpy as np
 

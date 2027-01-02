@@ -9,7 +9,7 @@ Synthetic fixtures only (the builders of test_text_assets / test_parser_fields).
 import os
 import struct
 
-import text_assets as ta
+from wlib import text_assets as ta
 import test_audio_v2 as au
 import test_parser_fields as tp
 import test_text_assets as tt

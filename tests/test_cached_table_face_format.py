@@ -4,19 +4,19 @@ fragment key that had no name."""
 import pytest
 import json
 
-import anim_meta
-import characters_export as ce
-import face_rule
-import kapow_fragment as kf
-import kapow_props
+from wlib import anim_meta
+from wlib import characters_export as ce
+from wlib import face_rule
+from wlib import kapow_fragment as kf
+from wlib import kapow_props
 
 
 def _cached_table(tmp_path, monkeypatch, face_format):
     out = tmp_path / "CHARS"
     out.mkdir()
     # the combat and fx blocks have their own markers (tests/test_feature_seams.py)
-    import combat_meta
-    import fx_meta
+    from wlib import combat_meta
+    from wlib import fx_meta
 
     table = {
         "format": anim_meta.FORMAT,

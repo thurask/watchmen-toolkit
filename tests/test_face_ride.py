@@ -12,7 +12,7 @@ Synthetic bind, clips and face rig.
 import numpy as np
 import pytest
 
-import variant_glb as vg
+from wlib import variant_glb as vg
 from conftest import axis_angle, parse_glb, quat_xyzw_to_mat
 from test_rig_hierarchy import Chain
 

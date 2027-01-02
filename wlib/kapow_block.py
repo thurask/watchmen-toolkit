@@ -11,23 +11,18 @@ slots and stream sets, one asset's header and stream (`extract_block`, `maybe_in
 import functools
 import hashlib
 import itertools
-import os
 import struct
-import sys
 import zlib
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-from wutil import order_name  # noqa: E402
+from .wutil import order_name
 
-import byte_reader  # noqa: E402
-import extract_log  # noqa: E402
-import naz_archive  # noqa: E402
-import run_state  # noqa: E402
+from . import byte_reader
+from . import extract_log
+from . import naz_archive
+from . import run_state
 
 
 class BlockError(byte_reader.ReadError):
@@ -61,7 +56,7 @@ _FINGERPRINT_KEY = b"1E564E3B-D243-4ec5-AFB7"
 
 def _name_hash(s):
     """Engine name hash (FUN_00423ce8: every byte & 0xDF) via kapow_props."""
-    import kapow_props as _kp
+    from . import kapow_props as _kp
 
     fn = getattr(_kp, "name_hash", None)
     return (
@@ -73,7 +68,7 @@ def _name_hash(s):
 
 def props_module():
     """kapow_props, imported like _name_hash does (flat wlib module)."""
-    import kapow_props as _kp
+    from . import kapow_props as _kp
 
     return _kp
 

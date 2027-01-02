@@ -7,9 +7,9 @@ import struct
 import re
 import math
 import bisect
-import kapow_props
-import decode_sequence
-import run_state
+from . import kapow_props
+from . import decode_sequence
+from . import run_state
 
 # a .scene is a fragment whose root is the SceneNode (engine: same Fragment asset type)
 FRAGMENT_EXTS = (".fragment", ".scene")
@@ -23,7 +23,7 @@ NAMEK = 0x7282B2A2  # kapow keyHash of NAME (stored in platform byte order)
 _NOT_PRINTABLE = bytes(0 if 32 <= c < 127 else 1 for c in range(256))
 
 
-from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
+from .wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
 
 
 def _schema_name(d, p, e):
@@ -215,7 +215,7 @@ def terrain_json(b, bo=None, stream=None):
     """`.terrain` header -> JSON (terrain_asset, format kapow-terrain/2): the whole
     file from the engine's loader 0x5397d0, `tail_bytes` 0.  A file the grammar does
     not fit comes back as a marked stub (`not_decoded`)."""
-    import terrain_asset
+    from . import terrain_asset
 
     return terrain_asset.strip(terrain_asset.to_json(b, bo, stream))
 
@@ -295,7 +295,7 @@ def detailmesh_json(data, order=None, stream=None):
     is still not decoded after that (0 for every file of the six tested sets).
     `inferred` (the vertex stride, which is derived from the stream size) says what is
     not read; `not_established` is empty (terrain_asset.DETAIL_NOT_ESTABLISHED)."""
-    import terrain_asset
+    from . import terrain_asset
 
     out = kapow_props.parse(data, order=order)
     n = out.get("trailing_bytes") or 0
@@ -328,7 +328,7 @@ def to_json(name_lower, data, order=None, stream=None):
         import sys as _sys
 
         _sys.setrecursionlimit(max(_sys.getrecursionlimit(), 8000))
-        import kapow_fragment as _kf
+        from . import kapow_fragment as _kf
 
         bo = order or _kf.detect_order(data)
         out = fragment_json(data, bo)
@@ -379,18 +379,18 @@ def to_json(name_lower, data, order=None, stream=None):
     if name_lower.endswith(".terrain"):
         return terrain_json(data, order, stream)
     if name_lower.endswith(".terraincoloringasset"):
-        import terrain_asset
+        from . import terrain_asset
 
         return terrain_asset.coloring_to_json(data, order)
     if name_lower.endswith(".font"):
-        import font_asset
+        from . import font_asset
 
         return font_asset.to_json(data, order)
     if name_lower.endswith(".detailmesh"):
         return detailmesh_json(data, order, stream)
     if name_lower.endswith(".particle"):
         # the engine's grammar (loader 0x55d3ed): typed tree, format kapow-particle/2
-        import particle_asset
+        from . import particle_asset
 
         try:
             return particle_asset.to_json(data, order=order)
@@ -477,7 +477,7 @@ def export(name, data, stream=None, base=None, order=None, glb=True):
     low = name.lower()
     lines = []
     if low.endswith(".font"):
-        import font_asset
+        from . import font_asset
 
         doc = font_asset.to_json(data, order)
         wrote = False
@@ -493,7 +493,7 @@ def export(name, data, stream=None, base=None, order=None, glb=True):
         lines += font_asset.notes(name, doc, wrote)
         return doc, lines
     if low.endswith(".terraincoloringasset"):
-        import terrain_asset
+        from . import terrain_asset
 
         doc = terrain_asset.coloring_to_json(data, order)
         if base:
@@ -504,7 +504,7 @@ def export(name, data, stream=None, base=None, order=None, glb=True):
         lines += terrain_asset.coloring_notes(name, doc)
         return doc, lines
     if low.endswith(".terrain"):
-        import terrain_asset
+        from . import terrain_asset
 
         doc = terrain_asset.to_json(data, order, stream)
         if base and not doc.get("not_decoded"):
@@ -668,7 +668,7 @@ if __name__ == "__main__":
     except OSError:
         _st = None
     d = to_json(sys.argv[1].lower(), b, stream=_st)
-    import f32json
+    from . import f32json
 
     out = f32json.dumps(d, indent=1)  # exact mode: NaN / infinity -> null
     if len(sys.argv) > 2:

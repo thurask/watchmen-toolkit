@@ -5,25 +5,21 @@
 # Uses: engine-exact bind (bind_v14b/gimp...), bake_v4 math (conjugate convention,
 # absolute root), real IBMs + joint-space TRS (interpolation-safe), real-time rates.
 import os
-import sys
 import json
 import struct
 import zlib
 import numpy as np
-from wutil import load_npz, order_name, platform_name, restricted_load
+from .wutil import load_npz, order_name, platform_name, restricted_load
 
-_D = os.path.dirname(os.path.abspath(__file__))
-if _D not in sys.path:
-    sys.path.append(_D)  # append, never insert(0): flat module names must not shadow the stdlib
-import run_options  # noqa: E402
-import run_state  # noqa: E402
-import kapow_block  # noqa: E402
-import model_header  # noqa: E402
-import model_mesh  # noqa: E402
-import naz_archive  # noqa: E402
-import texture_sheet  # noqa: E402
-import rig_glb  # noqa: E402
-import gltf_build  # noqa: E402
+from . import run_options
+from . import run_state
+from . import kapow_block
+from . import model_header
+from . import model_mesh
+from . import naz_archive
+from . import texture_sheet
+from . import rig_glb
+from . import gltf_build
 
 # AXIS: the Kapow engine is ALREADY Y-up, so no axis conversion is needed for
 # glTF.  This module applies no Z-up->Y-up rotation C to POSITION and no inverse
@@ -346,11 +342,11 @@ def load_parts(mesh_names, palette_names, naz=None):
     else `game.naz`, in the current directory -- bake_v4.default_naz).  The
     pieces and their skin come from mesh_loader, as in char_lib.load_parts."""
     if naz is None:
-        import bake_v4
+        from . import bake_v4
 
         naz = bake_v4.default_naz()
-    import char_lib as _cl
-    import mesh_loader as ml
+    from . import char_lib as _cl
+    from . import mesh_loader as ml
 
     found = {}
     for st, hs in naz_archive.iter_blocks(naz):
@@ -498,9 +494,9 @@ class VariantGlb:
         ragdoll=None,
         rig=None,
     ):
-        import anim_meta as _am
-        import face_rule as _fr
-        import frame as _frame
+        from . import anim_meta as _am
+        from . import face_rule as _fr
+        from . import frame as _frame
 
         self.engine = _fr.rule(face_rule) == "engine"
         self.idle = _fr.idle_enabled(face_idle)
@@ -667,7 +663,7 @@ class VariantGlb:
             return mi
         m = j["materials"][mi]
         if id(m) in self.sheetalpha:
-            import materials as _mt
+            from . import materials as _mt
 
             if mi not in self.vamat:
                 sheet, has_a, pix_a = self.sheetalpha[id(m)]
@@ -741,7 +737,7 @@ class VariantGlb:
     def engine_material(self, mat, layers):
         """materials.py: roughness / specular / emission / alpha mode / culling from
         the sheet (layers["materials"] == "engine", set by char_lib.find_layers)."""
-        import materials as _mt
+        from . import materials as _mt
 
         sheet = layers.get("sheet") or {}
         P = _mt.engine_material(
@@ -1035,7 +1031,7 @@ class VariantGlb:
     def scene_roots(self):
         """The node "root" (`root`), the scene's root nodes and the skins'
         skeletons; the face skin's extras under the engine face rule."""
-        import face_rule as _fr
+        from . import face_rule as _fr
 
         j, hier, bnode, face = self.j, self.hier, self.bnode, self.face
         root = self.root = len(j["nodes"])
@@ -1133,7 +1129,7 @@ class VariantGlb:
         # categorization) on the first bad pose.
         _fpose = {}
         try:
-            import face_synth as _fs
+            from . import face_synth as _fs
         except Exception:
             _fs = None
         if _fs is not None:
@@ -1170,7 +1166,7 @@ class VariantGlb:
 
     def anim_record(self, animname, sm, chn, frames, fps, finfo=None):
         """The glTF animation of one body clip, with its clip extras."""
-        import anim_meta as _am
+        from . import anim_meta as _am
 
         a = {"name": animname, "samplers": sm, "channels": chn}
         ex = None
@@ -1185,7 +1181,7 @@ class VariantGlb:
     def face_track_channels(self, animname, F, fps, sm, chn):
         """Engine rule: face-bone channels of one body clip from the face track
         of the state(s) that play it.  Returns the `face` extras record."""
-        import face_rule as _fr
+        from . import face_rule as _fr
 
         face, meta, idle = self.face, self.meta, self.idle
         _fs = self.faceride[6]
@@ -1378,7 +1374,7 @@ class VariantGlb:
     def face_clips(self):
         """One animation per face clip of the face rig: LOCAL channels of the
         face joints below Head."""
-        import face_rule as _fr
+        from . import face_rule as _fr
 
         NF, B4f, fhead = self.NF, self.B4f, self.fhead
         for animname, A, fps in self.face["anims"]:
@@ -1461,7 +1457,7 @@ class VariantGlb:
         ragdoll = self.ragdoll
         if not (ragdoll and (ragdoll.get("shapes") or ragdoll.get("joints"))):
             return
-        import ragdoll_rig as _rr
+        from . import ragdoll_rig as _rr
 
         j, av, ac = self.j, self.doc.view, self.doc.accessor
         # the joint node names in the helpers' extras are this file's
@@ -1693,7 +1689,7 @@ def clip_families(skel, fragjson=None):
     """Clip name prefixes of skeleton `skel`, as `characters` bakes them
     (characters_export.CLIP_PREFIX; a fragment under a Part 1 extract takes
     CLIP_PREFIX_P1, which adds a family to the big and the fast enemies)."""
-    import characters_export as _ce
+    from . import characters_export as _ce
 
     key = _BIND_KEY.get(skel)
     prefix = _ce.CLIP_PREFIX.get(key, ("EN4",))
@@ -1715,7 +1711,7 @@ def no_bake_note(bakedir, prefix):
 
 
 def variant_from_fragment(fragjson, variant):
-    import kapow_json
+    from . import kapow_json
 
     try:
         d = kapow_json.load_fragment(fragjson)  # the binary .fragment beside it wins
@@ -1802,7 +1798,7 @@ def build(
     # jiggle_d6 'engine' is the bake default: it is at capture parity (dance
     # capture 3.1-3.8deg vs d6 2.65 / AR2+gain 4.4; ENGINE_CONSTANTS.md) and
     # file-only.
-    from jiggle_d6 import apply_jiggle, load_world_props
+    from .jiggle_d6 import apply_jiggle, load_world_props
 
     world = load_world_props(extract_root) if jiggle else None
     _files = []
@@ -1832,7 +1828,7 @@ def build(
                 # header = [f32 keyRate Hz][f32 duration s] ... -- hdr[0] is the
                 # RATE, not the duration (bake_v4.py:265).  fps must match
                 # bake_v4.fps_for(): (keys-1)/duration.
-                import bake_v4
+                from . import bake_v4
 
                 try:
                     dur = struct.unpack_from(bake_v4.detect_clip_order(h) + "f", h, 4)[0]
@@ -1859,7 +1855,7 @@ def clip_loops(meta, name):
     """The game's loop flag of clip `name` in an anim_meta table (False when unknown)."""
     if not meta:
         return False
-    import anim_meta
+    from . import anim_meta
 
     return bool((anim_meta._find_clip(meta, name)[1] or {}).get("loop"))
 
@@ -1878,7 +1874,7 @@ if __name__ == "__main__":
         " names a class or function is refused)",
     )
     ap.add_argument("--jiggle", action="store_true")
-    from jiggle_d6 import MODELS as _jiggle_models
+    from .jiggle_d6 import MODELS as _jiggle_models
 
     ap.add_argument("--jiggle-model", choices=tuple(sorted(_jiggle_models)), default=None)
     ap.add_argument("--bakedir", default="bake")

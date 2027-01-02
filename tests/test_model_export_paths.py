@@ -16,10 +16,10 @@ import os
 
 import pytest
 
-import model_export
-import model_header
-import model_mesh
-import rig_glb
+from wlib import model_export
+from wlib import model_header
+from wlib import model_mesh
+from wlib import rig_glb
 import pin_golden
 import skinned_model
 import test_formats_v2 as tf

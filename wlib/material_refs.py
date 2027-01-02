@@ -4,18 +4,13 @@ material list (`extract_materials`), a texture asset path as a reference
 (`texture_key`), and the bare name of a path (`material_stem`).
 """
 
-import os
 import re
-import sys
 
 
 # the flat wlib modules import each other by name (`import kapow_props`); one path
 # setup for this module, also when it is run as a script or loaded by file path.
 # Append, never insert(0): flat module names must not shadow the stdlib.
-_WLIB = os.path.dirname(os.path.abspath(__file__))
-if _WLIB not in sys.path:
-    sys.path.append(_WLIB)
-import extract_paths  # noqa: E402
+from . import extract_paths
 
 
 _TEX_RE = re.compile(rb"/[ -~]*?\.(?:bmp|tga|dds|png|jpg)", re.I)

@@ -2,10 +2,10 @@
 
 import json
 
-import kapow_fragment as kf
-import kapow_json as kj
-import kapow_props as kp
-import text_assets as ta
+from wlib import kapow_fragment as kf
+from wlib import kapow_json as kj
+from wlib import kapow_props as kp
+from wlib import text_assets as ta
 
 import test_text_assets as tt
 from conftest import kstr, u32s

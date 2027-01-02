@@ -11,18 +11,18 @@ import os
 import numpy as np
 import pytest
 
-import audio_decode
-import build_bind_file
-import characters_export as ce
-import clip_index
-import extract_driver
-import extract_paths
-import kapow_json
-import nav_data as nd
-import texture_carve
-import texture_decode as td
-import watchmen
-import watchmenlib as wl
+from wlib import audio_decode
+from wlib import build_bind_file
+from wlib import characters_export as ce
+from wlib import clip_index
+from wlib import extract_driver
+from wlib import extract_paths
+from wlib import kapow_json
+from wlib import nav_data as nd
+from wlib import texture_carve
+from wlib import texture_decode as td
+from wlib import cli as watchmen
+from wlib import watchmenlib as wl
 from conftest import write_bytes
 
 import test_exit_status_and_strict_reads as xs
@@ -249,7 +249,7 @@ def test_every_lookup_takes_the_same_file(clips):
         "BS2/Pose", "EN1/a/Kick", "EN1/b/kick ", "EN2/KICK", "BS2/FACE/Kick", "EN1/FACE/Pose"
     )
     want = {"kick": "EN1/a/Kick", "pose": "BS2/Pose"}
-    import anim_meta
+    from wlib import anim_meta
 
     assert {k: _rel(ex, f) for k, f in anim_meta.find_clips(ex).items()} == want
     frag = os.path.join(ex, "extracted", "X.fragment.json")
@@ -314,8 +314,8 @@ def test_a_write_that_fails_fails_the_extract(tmp_path, capsys, monkeypatch, mod
 
 
 def test_text_and_skeletons_that_are_not_written(tmp_path, capsys, monkeypatch):
-    import extract_skeletons
-    import text_assets
+    from wlib import extract_skeletons
+    from wlib import text_assets
 
     naz = _archive(tmp_path)
     monkeypatch.setattr(text_assets.TextWriter, "write", _boom)

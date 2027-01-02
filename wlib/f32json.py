@@ -23,7 +23,7 @@ import json
 import math
 import struct
 
-import run_options
+from . import run_options
 
 MODES = ("exact", "rounded")
 _F = struct.Struct("<f")

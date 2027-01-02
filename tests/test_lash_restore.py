@@ -16,9 +16,9 @@ import struct
 import numpy as np
 import pytest
 
-import variant_glb as vg
-import model_export
-import model_mesh
+from wlib import variant_glb as vg
+from wlib import model_export
+from wlib import model_mesh
 
 import test_formats_v2 as tf
 from conftest import parse_glb

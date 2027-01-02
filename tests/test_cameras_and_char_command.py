@@ -18,12 +18,12 @@ import struct
 import numpy as np
 import pytest
 
-import anim_meta as am
-import bake_v4
-import characters_export as ce
-import fx_meta as fx
-import level_meta
-import variant_glb as vg
+from wlib import anim_meta as am
+from wlib import bake_v4
+from wlib import characters_export as ce
+from wlib import fx_meta as fx
+from wlib import level_meta
+from wlib import variant_glb as vg
 
 import blender_attach_extras as bae
 import test_combat_meta
@@ -357,7 +357,7 @@ def test_unused_joint_slots_are_zero_and_buffer_views_carry_their_target(rig, tm
 
 # --------------------------------------------------------------- `watchmen char`
 def test_char_takes_each_clips_length_from_the_extract(tmp_path, monkeypatch, capsys):
-    import watchmen
+    from wlib import cli as watchmen
 
     ex = tmp_path / "OUT"
     frag = ex / "extracted" / "TNT" / "Fragments" / "Enemy" / "X.fragment.json"
@@ -439,8 +439,8 @@ def test_a_big_endian_clip_header_gives_the_same_length(tmp_path, monkeypatch):
 
 
 def test_char_and_bake_name_the_archive(tmp_path, monkeypatch, capsys):
-    import watchmen
-    import watchmenlib as wl
+    from wlib import cli as watchmen
+    from wlib import watchmenlib as wl
 
     assert "[BINDDIR [BAKEDIR [NAZ]]]" in watchmen.USAGE["char"][1]
     assert watchmen.USAGE["bake"][1] == "bake CLIPNAME BIND.npz OUT.npy [NAZ]"
@@ -499,7 +499,7 @@ def test_char_and_bake_name_the_archive(tmp_path, monkeypatch, capsys):
 def test_char_reuses_the_animation_table_of_a_characters_export(
     combat_extract, monkeypatch, capsys
 ):
-    import watchmen
+    from wlib import cli as watchmen
 
     f = combat_extract / "extracted" / "TNT" / "Fragments" / "Enemy" / "Thug.fragment.json"
     f.parent.mkdir(parents=True, exist_ok=True)
