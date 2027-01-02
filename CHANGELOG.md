@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.11.0 — 2027-01-02
 
-The descriptor scan is gone, tests that cover more, faster lookups in `characters`, two doc
-corrections, navigation folders that cannot be listed are reported. Exported output is unchanged.
+The descriptor scan is gone, one set of options and one state per command, six large functions
+split, tests that cover more, faster lookups in `characters`, two doc corrections, navigation
+folders that cannot be listed are reported. Exported output is unchanged: a full export of the six
+sets is byte-identical to the one 1.10.0 writes.
 
 - **One set of options per command.** A command reads the `WATCHMEN_*` variables once, when it
   starts, into a `run_options.RunOptions`, with its switches over the variables of the same
