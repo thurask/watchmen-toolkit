@@ -371,6 +371,9 @@ options. When an option is given twice the last one counts.
 - A command reads the `WATCHMEN_*` variables once, when it starts, into one
   set of options (`wlib/run_options.py`). A switch wins over the variable of
   the same option, and the command leaves the environment as it found it.
+  What it loads and notes while it runs (a bind, texture caches, the names
+  an `extract` wrote) is its own too (`wlib/run_state.py`): a second command
+  run in the same process starts from nothing.
 
 ### Exit codes and errors
 

@@ -144,7 +144,7 @@ def test_a_character_material_takes_it_from_its_sheet(tmp_path, rig):
     import variant_glb as vg
 
     _texture_dir(tmp_path, "/art/r/streak.bmp", {"renderType": 1, "blendType": 1, "opacity": 0.25})
-    char_lib._LAYERCACHE.clear()
+    char_lib.loaded().layers.clear()
     nm = material_refs.texture_ref("/art/r/streak.bmp")
     V, SI, SW, T, UV, _ = rig.parts[0]
     tex = char_lib.find_textures([(V, SI, SW, T, UV, nm)], [str(tmp_path / "textures")])

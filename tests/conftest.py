@@ -758,7 +758,12 @@ def clear_character_caches():
     import char_lib
     import characters_export as ce
 
-    for c in (char_lib._TEXIDX, char_lib._LAYERCACHE, ce._FRAG_NODES, ce._TEX_SHEETS):
+    for c in (
+        char_lib.loaded().texture_indexes,
+        char_lib.loaded().layers,
+        ce._FRAG_NODES,
+        ce._TEX_SHEETS,
+    ):
         c.clear()
 
 

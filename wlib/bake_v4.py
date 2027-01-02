@@ -8,11 +8,13 @@ import struct
 import numpy as np
 import kapow_block
 import naz_archive
+import run_state
 from wutil import load_npz, order_name, qmats_xyzw
 
 # bake() takes bind= and conj= directly; argv is parsed only under __main__,
 # never at import time, so a caller (watchmenlib included) does not have to
 # rewrite the host program's sys.argv or reload this module.
+# The gauge a run starts in; bake(conj=...) changes it for the rest of the run (Bind.conj).
 CONJ = True  # engine-exact palette gauge (conjugated FK); see docs/ENGINE_CONSTANTS.md
 
 # Revision of the pose rule; stored in every cached bake (characters_export.bake_cache), so a
@@ -24,26 +26,41 @@ CONJ = True  # engine-exact palette gauge (conjugated FK); see docs/ENGINE_CONST
 # (0x594dde, 0x53c0dc).
 POSE_RULE = 3
 
-BIND = None
-# import-safe: a missing bind only matters once bake() is called (fresh-install
-# bootstrap needs to import this module to BUILD the binds first).
-Rb = tb = tloc = par = names = None
-NS = 0
+
+class Bind:
+    """The bind the baker has loaded and the gauge it bakes in.  One per run
+    (run_state): a bind or a gauge one run sets is not the next run's.  No bind
+    is loaded at first; that only matters once bake() is called (the bootstrap
+    of a fresh install imports this module to build the binds)."""
+
+    def __init__(self):
+        self.path = None
+        self.Rb = self.tb = self.tloc = self.par = self.names = None
+        self.NS = 0
+        self.conj = CONJ
+
+
+def bind_state():
+    """The Bind in force: the run's, or outside a run the process's."""
+    return run_state.of(Bind)
 
 
 def _load_bind(path=None):
-    global BIND, Rb, tb, tloc, par, NS, names
+    """Load the bind `path` (default: the path loaded last) into the Bind in
+    force and return it."""
+    b = bind_state()
     if path:
-        BIND = path
-    if not BIND:
+        b.path = path
+    if not b.path:
         raise ValueError("no bind loaded: call bake(clip, bind='.../bind_<skel>_file_v1.npz')")
-    bt = load_npz(BIND)
-    Rb = bt["Rb"]
-    tb = bt["tb"]
-    tloc = bt["tloc"]
-    par = bt["par"]
-    NS = len(Rb)
-    names = [str(n) for n in bt["names"]]
+    bt = load_npz(b.path)
+    b.Rb = bt["Rb"]
+    b.tb = bt["tb"]
+    b.tloc = bt["tloc"]
+    b.par = bt["par"]
+    b.NS = len(b.Rb)
+    b.names = [str(n) for n in bt["names"]]
+    return b
 
 
 def Rstd(q):
@@ -278,8 +295,8 @@ def bake(
     """Clip name -> (palettes (F,NB,3,4), duration_s), engine-exact.
 
     bind : path to a bind npz (see build_bind_file / watchmenlib.ensure_binds).
-           Required the first time; cached on the module afterwards.
-    conj : palette gauge; None keeps the current setting (engine default True).
+           Required the first time; the run keeps it afterwards (Bind).
+    conj : palette gauge; None keeps the run's current setting (engine default True).
     bank : optional {clipname: header_bytes_or_path} to look clips up in,
            instead of walking the naz.
     naz  : the archive to find the clip in when no bank has it (None: default_naz()).
@@ -297,21 +314,23 @@ def bake(
            0x594dde); a bone without a track keeps its rest local.  "prefix" also accepts a
            name that differs only by a leading 'BipNN '.
     """
-    global CONJ
+    state = bind_state()
     if root_rest not in ("engine", "bind"):
         raise ValueError("root_rest must be 'engine' or 'bind', not %r" % (root_rest,))
     if conj is not None:
-        CONJ = bool(conj)
+        state.conj = bool(conj)
+    conj_on = state.conj
     if twist_align is None:
-        twist_align = CONJ
-    if twist_align and not CONJ:
+        twist_align = conj_on
+    if twist_align and not conj_on:
         raise ValueError("twist_align needs the engine gauge (conj=True)")
     if track_names not in ("exact", "prefix"):
         raise ValueError("track_names must be 'exact' or 'prefix', not %r" % (track_names,))
     if bind:
         _load_bind(bind)
-    elif Rb is None:
+    elif state.Rb is None:
         _load_bind()
+    Rb, tb, tloc, par, names, NS = state.Rb, state.tb, state.tloc, state.par, state.names, state.NS
     if bank is not None:
         _b = bank.get(clipname)
         if isinstance(_b, str):
@@ -417,7 +436,7 @@ def bake(
                     q[i] = -q[i]
             qs = series(q, bn)
             qs /= np.maximum(np.linalg.norm(qs, axis=-1, keepdims=True), 1e-12)
-            if CONJ:
+            if conj_on:
                 qs = qs * np.array([-1, -1, -1, 1.0])
             L[:, k] = Rstd(qs)
             if pos is not None:

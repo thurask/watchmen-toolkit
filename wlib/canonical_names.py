@@ -44,6 +44,7 @@ import os
 import re
 
 import run_options
+import run_state
 
 ENV = "WATCHMEN_NAMES"
 MODES = ("canonical", "stored")
@@ -56,9 +57,6 @@ RUN_FORMAT = "watchmen-export-names/1"
 STORED_KEY = "stored_name"
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-#: the Run of the `extract` in progress (None outside one): references resolve
-#: to the spelling its assets were written under
-CURRENT = None
 #: key of the strings the game stores, beside the respelled fields of a record
 #: of a table written from an export: {field: the value as stored}
 REF_STORED_KEY = "stored"
@@ -67,11 +65,27 @@ REF_STORED_KEY = "stored"
 SHARED_TREES = ("extracted", "textures", "models", "audio")
 #: the trees a string of a table can name a file in (ExportIndex)
 REF_TREES = ("extracted", "textures", "models", "audio", "files/data", "files")
-#: (output tree or shared group, folded folder path) ->
-#: [spelling written, other spellings seen, the trees that wrote into it]
-_FOLDERS = {}
-#: output tree -> the group it shares its folder spellings with (share_folders)
-_GROUPS = {}
+
+
+class Spellings:
+    """The spellings a run has written under (run_state): one per run, so the
+    folders one run spelled and the `extract` it had in progress are not the
+    next run's."""
+
+    def __init__(self):
+        #: the Run of the `extract` in progress (None outside one): references
+        #: resolve to the spelling its assets were written under
+        self.extract = None
+        #: (output tree or shared group, folded folder path) ->
+        #: [spelling written, other spellings seen, the trees that wrote into it]
+        self.folders = {}
+        #: output tree -> the group it shares its folder spellings with (share_folders)
+        self.groups = {}
+
+
+def spellings():
+    """The Spellings in force: the run's, or outside a run the process's."""
+    return run_state.of(Spellings)
 
 
 def mode(value=None):
@@ -131,8 +145,9 @@ def canonical(path, value=None):
         return path
     text = str(path)
     parts = _parts(text)
-    if CURRENT is not None:
-        written = CURRENT.written.get("/".join(fold(p) for p in parts))
+    extract = spellings().extract
+    if extract is not None:
+        written = extract.written.get("/".join(fold(p) for p in parts))
         if written is not None:
             new = _parts(written)
             return text if new == parts else _join(text, new)
@@ -159,8 +174,9 @@ def share_folders(root, trees=SHARED_TREES):
     first path any of the trees writes into it.  `extract` writes every asset to
     extracted/ before it decodes it, so that is the spelling of extracted/."""
     root = os.path.abspath(str(root))
+    groups = spellings().groups
     for tree in trees:
-        _GROUPS[os.path.join(root, tree)] = ("shared", root)
+        groups[os.path.join(root, tree)] = ("shared", root)
 
 
 def output_parts(base, parts, value=None):
@@ -175,11 +191,12 @@ def output_parts(base, parts, value=None):
         return list(parts)
     parts = canonical_parts(parts)
     tree = os.path.abspath(str(base))
-    group = _GROUPS.get(tree, tree)
+    state = spellings()
+    group = state.groups.get(tree, tree)
     out, folded = [], ""
     for part in parts[:-1]:
         folded = folded + "/" + fold(part) if folded else fold(part)
-        seen = _FOLDERS.setdefault((group, folded), [part, set(), set()])
+        seen = state.folders.setdefault((group, folded), [part, set(), set()])
         if seen[0] != part:
             seen[1].add(part)
         seen[2].add(tree)
@@ -193,14 +210,15 @@ def folder_spellings(root):
     output tree that holds the folder."""
     root = os.path.abspath(str(root))
     out = {}
-    for (group, folded), (first, others, trees) in _FOLDERS.items():
+    folders = spellings().folders
+    for (group, folded), (first, others, trees) in folders.items():
         if not others:
             continue
         # the folder as written: every level takes its own first spelling
         levels, acc = [], ""
         for comp in folded.split("/"):
             acc = acc + "/" + comp if acc else comp
-            levels.append(_FOLDERS[(group, acc)][0])
+            levels.append(folders[(group, acc)][0])
         for tree in sorted(trees):
             try:
                 inside = os.path.commonpath([root, tree]) == root
@@ -217,11 +235,12 @@ def written_parts(base, parts):
     """`parts` as output_parts() spelled them for a path already written below
     `base`: the folders in the spelling on record, nothing new noted."""
     tree = os.path.abspath(str(base))
-    group = _GROUPS.get(tree, tree)
+    state = spellings()
+    group = state.groups.get(tree, tree)
     out, folded = [], ""
     for part in parts[:-1]:
         folded = folded + "/" + fold(part) if folded else fold(part)
-        seen = _FOLDERS.get((group, folded))
+        seen = state.folders.get((group, folded))
         out.append(seen[0] if seen else part)
     return out + list(parts[-1:])
 
@@ -328,14 +347,14 @@ def _as_written(names, out_dir):
 
 def begin(value=None):
     """Start the Run of an `extract`; canonical() follows it until end()."""
-    global CURRENT
-    CURRENT = Run(value)
-    return CURRENT
+    state = spellings()
+    state.extract = Run(value)
+    return state.extract
 
 
 def end():
-    global CURRENT
-    CURRENT = None
+    """The `extract` in progress, if any, is over."""
+    spellings().extract = None
 
 
 # ---------------------------------------------------------------------------

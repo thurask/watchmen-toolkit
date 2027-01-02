@@ -14,6 +14,16 @@ corrections, navigation folders that cannot be listed are reported. Exported out
   command runs is not seen by that command. `ExtractOptions.apply_env` is gone
   (`options_of_run`); a module used outside a command reads the environment at each call, as
   before.
+- **What a command loads is its own.** The bind and gauge of the baker, the texture indexes and
+  layer cache, the dropped pieces and palette names of the character loader, its logged notes,
+  and the folder spellings and names an `extract` has written were module variables, so a second
+  command run in the same process started with what the first had left. They are now held by
+  the run (`wlib/run_state.py`; `run_options.running` starts and ends it; a run inside a run
+  shares it), and two runs in one process do not affect each other (`test_run_state`). A module
+  used outside a command keeps one state for the process, as before. Gone: `bake_v4.BIND`,
+  `Rb`, `tb`, `tloc`, `par`, `names`, `NS` (`bake_v4.bind_state()`; `bake_v4.CONJ` is the gauge
+  a run starts in and is no longer written), `canonical_names.CURRENT`
+  (`canonical_names.spellings().extract`).
 - **A navigation folder that cannot be listed is named.** `extract`, `navmeta` and `levelmeta`
   print `WARNING: nav: cannot list <folder>: <error>` where the listing of a folder fails; it was
   passed over, and the level then read "no path data". The nav pass of `extract` also takes the

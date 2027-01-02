@@ -238,7 +238,7 @@ def test_the_twist_pass_runs_by_default_in_the_engine_gauge_only(tmp_path):
         with pytest.raises(ValueError, match="twist_align"):
             bake_v4.bake("c", 1, conj=False, twist_align=True, **kw)
     finally:
-        bake_v4.CONJ = True
+        bake_v4.bind_state().conj = True
 
 
 def test_the_character_export_binds_tracks_by_exact_name_in_both_parts(tmp_path):

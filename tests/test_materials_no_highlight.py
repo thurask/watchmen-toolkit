@@ -169,7 +169,7 @@ def test_character_glb_drops_the_roughness_texture_of_a_spec_size_layer(tmp_path
         parts = [tuple(rig.parts[0][:5]) + (material_refs.texture_ref(path),)]
         tex = char_lib.find_textures(parts, [str(root / "textures")])
         vg.write_glb(parts, rig.manifest, root / "c.glb", str(rig.bind_npz), textures=tex)
-        for c in (char_lib._TEXIDX, char_lib._LAYERCACHE):
+        for c in (char_lib.loaded().texture_indexes, char_lib.loaded().layers):
             c.clear()
         g = parse_glb(root / "c.glb")
         return g, g.j["materials"][g.j["meshes"][0]["primitives"][0]["material"]]

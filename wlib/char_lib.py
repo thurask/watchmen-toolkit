@@ -17,6 +17,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
 import run_options  # noqa: E402
+import run_state  # noqa: E402
 
 
 from wutil import read_bytes as _read_bytes  # one copy, in wlib/wutil.py  # noqa: E402
@@ -32,16 +33,40 @@ def _clip_bank(animroot):
     return bank
 
 
-_TEXIDX = {}
+class Loaded:
+    """What this module has read and noted for a run (run_state): one per run, so
+    a texture tree indexed or a piece dropped in one run is not the next run's."""
+
+    def __init__(self):
+        #: texture tree -> its obj_mtl.TextureIndex
+        self.texture_indexes = {}
+        #: (material, its path, the texture trees, flip, the material options) -> layers.
+        #: Shared materials repeat across ~25 variants; the normal-map green-flip PNG
+        #: re-encode is paid once, not per variant.
+        self.layers = {}
+        #: mesh pieces a loader could not decode since the last dropped_pieces(reset=True):
+        #: [{model, submesh, vertices, stride, index_bytes, byte_order, reason}]; a model
+        #: that is not decoded at all has submesh None and no buffer sizes
+        self.dropped = []
+        #: palette names (nodes of a model) without a slot in the bind that move a
+        #: weighted palette index, since the last dropped_palette_names(reset=True):
+        #: [{model, name, where}]
+        self.palette_dropped = []
+
+
+def loaded():
+    """The Loaded in force: the run's, or outside a run the process's."""
+    return run_state.of(Loaded)
 
 
 def _texindex(root):
     """obj_mtl.TextureIndex of one texture tree (cached)."""
-    idx = _TEXIDX.get(root)
+    indexes = loaded().texture_indexes
+    idx = indexes.get(root)
     if idx is None:
         import obj_mtl
 
-        idx = _TEXIDX[root] = obj_mtl.build_texture_index(root, require_diffuse=False)
+        idx = indexes[root] = obj_mtl.build_texture_index(root, require_diffuse=False)
     return idx
 
 
@@ -58,20 +83,17 @@ def _texdir(matname, root):
     return None if d is None else str(d)
 
 
-_LAYERCACHE = {}  # (matname,tuple(texroots),flip) -> layers (perf:
-# shared materials repeat across ~25 variants; the normal-map
-# green-flip PNG re-encode is paid once, not per variant)
-
-
 def find_layers(matname, texroots, flip_normal_g=True):
+    """The texture layers of a material (cached: Loaded.layers)."""
+    cache = loaded().layers
     # the path is part of the key: a TexRef equals the plain name it carries
     _ck = (str(matname), getattr(matname, "path", None), tuple(texroots), flip_normal_g)
     _ck += (run_options.raw("WATCHMEN_MATERIALS"), run_options.raw("WATCHMEN_MATERIAL_OPTS"))
-    if _ck in _LAYERCACHE:
-        _r = _LAYERCACHE[_ck]
+    if _ck in cache:
+        _r = cache[_ck]
         return dict(_r) if _r else _r  # None/{} = cached "no texture found"
     _r = _find_layers_uncached(matname, texroots, flip_normal_g)
-    _LAYERCACHE[_ck] = dict(_r) if _r else _r
+    cache[_ck] = dict(_r) if _r else _r
     return _r
 
 
@@ -326,12 +348,6 @@ def model_order(mh, name=None, log=print):
     return "<"
 
 
-#: mesh pieces a loader could not decode since the last dropped_pieces(reset=True):
-#: [{model, submesh, vertices, stride, index_bytes, byte_order, reason}]; a model
-#: that is not decoded at all has submesh None and no buffer sizes
-_DROPPED = []
-
-
 def note_dropped(model, submesh, nv, stride, ib, order, reason, log=print):
     """Record (and log, one line) a submesh that is NOT in the output."""
     rec = {
@@ -343,7 +359,7 @@ def note_dropped(model, submesh, nv, stride, ib, order, reason, log=print):
         "byte_order": "big" if order == ">" else "little",
         "reason": reason,
     }
-    _DROPPED.append(rec)
+    loaded().dropped.append(rec)
     if log is not None:
         log(
             "  WARNING: %s: submesh %d (%d vertices, stride %d, %d index bytes, %s-endian) NOT "
@@ -360,7 +376,7 @@ def note_model_dropped(model, order, reason, log=print):
         "byte_order": "big" if order == ">" else "little",
         "reason": reason,
     }
-    _DROPPED.append(rec)
+    loaded().dropped.append(rec)
     if log is not None:
         log(
             "  WARNING: %s (%s-endian) NOT exported: %s" % (rec["model"], rec["byte_order"], reason)
@@ -370,45 +386,43 @@ def note_model_dropped(model, order, reason, log=print):
 
 def dropped_pieces(reset=False):
     """The pieces noted since the last reset, each (model, submesh) once."""
+    dropped = loaded().dropped
     seen, out = set(), []
-    for r in _DROPPED:
+    for r in dropped:
         k = (r["model"], r["submesh"])
         if k not in seen:
             seen.add(k)
             out.append(dict(r))
     if reset:
-        del _DROPPED[:]
+        del dropped[:]
     return out
 
 
 NO_TRIANGLES = "the buffer holds no valid triangle"
 NO_SKIN = "the piece has no skin (a vertex format without joints) in a skinned part list"
 
-#: palette names (nodes of a model) without a slot in the bind that move a
-#: weighted palette index, since the last dropped_palette_names(reset=True):
-#: [{model, name, where}]
-_PALETTE_DROPPED = []
-
 
 def note_palette_names(model, names):
     """Record palette names of `model` that have no bind slot and move a
     palette index (mesh_loader.palette_remap's dropped entries, {name, where})."""
+    noted = loaded().palette_dropped
     for d in names:
-        _PALETTE_DROPPED.append(
+        noted.append(
             {"model": os.path.basename(model), "name": str(d["name"]), "where": d["where"]}
         )
 
 
 def dropped_palette_names(reset=False):
     """The names noted since the last reset, each (model, name) once."""
+    noted = loaded().palette_dropped
     seen, out = set(), []
-    for r in _PALETTE_DROPPED:
+    for r in noted:
         k = (r["model"], r["name"], r["where"])
         if k not in seen:
             seen.add(k)
             out.append(dict(r))
     if reset:
-        del _PALETTE_DROPPED[:]
+        del noted[:]
         import mesh_loader
 
         mesh_loader.reset_notes()

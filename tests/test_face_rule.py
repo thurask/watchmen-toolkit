@@ -1067,7 +1067,7 @@ def test_face_part_takes_the_overriding_sheets_diffuse_and_keeps_its_other_layer
     d = tmp_path / "extracted" / "art" / "c" / "bikers" / "textures"
     d.mkdir(parents=True)
     (d / "head.bmp").write_bytes(texture_header())
-    char_lib._LAYERCACHE.clear()
+    char_lib.loaded().layers.clear()
     head = material_refs.texture_ref("/art/c/bikers/textures/head.bmp")
     part = (None, None, None, None, None, head)
     rec = {"slot": 0, "pivot": 0, "lod": 0, "path": head.path, "sheet_id": GOATEE}
@@ -1111,7 +1111,7 @@ def test_subtract_blend_layer_becomes_black_ink_with_the_brightness_as_alpha(tmp
     im.putpixel((2, 2), (128, 128, 128))
     im.save(d / "0_diffuse_4x4_DXT1.png")
     _texture_dir(tmp_path, "/art/r/coat.bmp", (90, 60, 30), sheet={"blendType": 0, "renderType": 0})
-    char_lib._LAYERCACHE.clear()
+    char_lib.loaded().layers.clear()
     roots = [str(tmp_path / "textures")]
     ink = char_lib.find_layers(material_refs.texture_ref("/art/r/spots.bmp"), roots)
     assert ink["blend"] == "subtract"
@@ -1130,7 +1130,7 @@ def test_subtract_layer_is_written_as_a_blend_material(tmp_path, rig):
     import material_refs
 
     _texture_dir(tmp_path, "/art/r/spots.bmp", (255, 255, 255), sheet={"blendType": 2})
-    char_lib._LAYERCACHE.clear()
+    char_lib.loaded().layers.clear()
     nm = material_refs.texture_ref("/art/r/spots.bmp")
     V, SI, SW, T, UV, _ = rig.parts[0]
     tex = char_lib.find_textures([(V, SI, SW, T, UV, nm)], [str(tmp_path / "textures")])

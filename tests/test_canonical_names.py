@@ -655,7 +655,7 @@ def test_extract_parser_has_the_option(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         extract_driver.main(["--help"])
     assert "--names {canonical,stored}" in capsys.readouterr().out
-    assert cn.CURRENT is None  # the run is closed however main() ends
+    assert cn.spellings().extract is None  # the run is closed however main() ends
 
 
 # ------------------------------------------------------------------ one folder spelling per export

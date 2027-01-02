@@ -16,6 +16,8 @@ import contextlib
 import dataclasses
 import os
 
+import run_state
+
 #: option (a field of RunOptions) -> the environment variable that carries it
 VARIABLES = {
     "frame": "WATCHMEN_FRAME",
@@ -88,12 +90,16 @@ def current():
 @contextlib.contextmanager
 def running(options=None):
     """`options` (default: read from the environment now) are in force inside the
-    block; the run that was in force before it, or none, is back after it."""
+    block; the run that was in force before it, or none, is back after it.  The
+    block is a run: what the modules load and note inside it is the run's own
+    (run_state), shared with a run around it and gone when the outermost ends."""
     options = RunOptions.read() if options is None else options
     _RUNS.append(options)
+    run_state.begin()
     try:
         yield options
     finally:
+        run_state.end()
         _RUNS.pop()
 
 

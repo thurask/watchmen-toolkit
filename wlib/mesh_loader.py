@@ -36,6 +36,7 @@ import sys
 
 import numpy as np
 
+import run_state
 from wutil import order_name, platform_name
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,16 +80,26 @@ def bind_slotter(bn):
 MID_LIST = "mid-list"
 AFTER_LAST = "after the last name with a slot"
 
-#: (model, where, names) of the AFTER_LAST notes palette_remap has logged since
-#: the last reset_notes(): a model loaded again (an outfit, an alternative part)
-#: does not repeat the note
-_NOTED = set()
+
+class Notes:
+    """The notes palette_remap has logged for a run (run_state): one per run."""
+
+    def __init__(self):
+        #: (model, where, names) of the AFTER_LAST notes logged since the last
+        #: reset_notes(): a model loaded again (an outfit, an alternative part)
+        #: does not repeat the note
+        self.logged = set()
+
+
+def notes():
+    """The Notes in force: the run's, or outside a run the process's."""
+    return run_state.of(Notes)
 
 
 def reset_notes():
     """Forget the notes logged so far (char_lib.dropped_palette_names(reset=True)
     calls it: once per character GLB)."""
-    _NOTED.clear()
+    notes().logged.clear()
 
 
 def palette_remap(mh, order, bn, name="model", log=print):
@@ -134,6 +145,7 @@ def palette_remap(mh, order, bn, name="model", log=print):
             seen.add(x)
             dropped.append({"name": x, "where": MID_LIST if i < last else AFTER_LAST})
     if log is not None:
+        logged = notes().logged
         for where, fmt in (
             (MID_LIST, "  ! %s: palette name%s %s %s no bind slot - rotate-by-one list shortened"),
             (
@@ -144,9 +156,9 @@ def palette_remap(mh, order, bn, name="model", log=print):
         ):
             got = [d["name"] for d in dropped if d["where"] == where]
             key = (name, where, tuple(got))
-            if got and where == AFTER_LAST and key in _NOTED:
+            if got and where == AFTER_LAST and key in logged:
                 continue  # this note once per model (reset_notes); a warning every time
-            _NOTED.add(key)
+            logged.add(key)
             if got:
                 many = len(got) > 1
                 args = (name, "s" if many else "", ", ".join(repr(x) for x in got))

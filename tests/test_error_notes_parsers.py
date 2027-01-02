@@ -19,6 +19,7 @@ import numpy as np
 import pytest
 
 import bake_v4
+import run_options
 import build_bind_file
 import char_lib
 import decode_sequence as ds
@@ -241,9 +242,7 @@ def test_particle_failure_says_the_untyped_layout_fails_too():
     assert "untyped record layout fails too" in notes(ei.value)
 
 
-def test_bake_failure_names_the_clip(tmp_path, monkeypatch):
-    for k in ("BIND", "Rb", "tb", "tloc", "par", "NS", "names", "CONJ"):
-        monkeypatch.setattr(bake_v4, k, getattr(bake_v4, k))  # restored after the test
+def test_bake_failure_names_the_clip(tmp_path):
     bind = tmp_path / "bind.npz"
     np.savez(
         bind,
@@ -253,7 +252,8 @@ def test_bake_failure_names_the_clip(tmp_path, monkeypatch):
         par=np.array([-1]),
         names=np.array(["root"]),
     )
-    with pytest.raises(ValueError, match="multiple of element size") as ei:
+    # in a run of its own: the bind it loads is gone after the test
+    with run_options.running(), pytest.raises(ValueError, match="multiple of element size") as ei:
         bake_v4.bake("short_clip", bind=str(bind), bank={"short_clip": b"\x01\x02\x03\x04\x05"})
     assert "clip 'short_clip' (5 bytes, little-endian (PC))" in notes(ei.value)
 

@@ -61,11 +61,11 @@ def _rgb(png_bytes):
 
 @pytest.fixture(autouse=True)
 def _fresh_caches():
-    char_lib._TEXIDX.clear()
-    char_lib._LAYERCACHE.clear()
+    char_lib.loaded().texture_indexes.clear()
+    char_lib.loaded().layers.clear()
     yield
-    char_lib._TEXIDX.clear()
-    char_lib._LAYERCACHE.clear()
+    char_lib.loaded().texture_indexes.clear()
+    char_lib.loaded().layers.clear()
 
 
 def _reversed_walk(monkeypatch):
@@ -208,7 +208,7 @@ def test_character_layers_come_from_the_models_own_folder(tmp_path, order, capsy
 def test_character_lookup_ignores_the_walk_order(tmp_path, monkeypatch):
     root = str(_tree(tmp_path / "textures", ORDERS[0]))
     first = char_lib._texdir("head", root)
-    char_lib._TEXIDX.clear()
+    char_lib.loaded().texture_indexes.clear()
     _reversed_walk(monkeypatch)
     assert char_lib._texdir("head", root) == first == str(Path(root) / BIKERS)
 
