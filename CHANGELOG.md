@@ -84,6 +84,13 @@ corrections, navigation folders that cannot be listed are reported. Exported out
   branch (`test_face_attach_paths`, `test_discover_paths`, `test_level_label_paths`,
   `test_level_graph_paths`; the level tests share `tests/level_tree.py`). `_label` stays one
   function: it is a flat table from class to text.
+- **Three more are split the same way**: `anim_meta.pair_timeline` (the rate of the pair, the
+  moment the anchor is applied, the partner's phases, the master's turn), `level_meta._section_models`
+  (what a model node draws, where it is placed) and `level_meta.button_map` (the shape, the
+  devices, the code names; its evidence text is `BUTTON_MAP_EVIDENCE`). What each returns is
+  recorded first on made-up input, key by key in order (`test_pair_timeline_paths`, 27 pairs;
+  `test_section_models_paths`, a level with every kind of model node, with and without cube maps
+  and culling groups; `test_button_map_paths`, 22 values).
 - Docs: `NAV_DATA.md` "Heights" no longer explains the 1.025 m offset of the navigation data with
   a controller capsule that no shipped character uses; the explanation is open.
   `re/jiggle.md` names the operation order of the cone-limit row in PhysXCore 2.8.1.58.
