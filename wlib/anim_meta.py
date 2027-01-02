@@ -1092,6 +1092,86 @@ def _master_turn(mf, pl, t0, t1, t_ref=0.0):
     return round(turn, 2), (None if drift is None else round(drift, 3))
 
 
+def _pair_rate(mrec, prec, mf, vf):
+    """(the master's speed, its clip's seconds, the partner's clip's seconds, play
+    position per second) of a pair: the clip facts `mf` / `vf` before the state
+    records' own durations; the rate is the master's speed over its clip, without
+    a master duration one partner clip per second, None without either."""
+    pdur = (vf or {}).get("duration_s") or prec.get("duration_s")
+    mdur = (mf or {}).get("duration_s") or mrec.get("duration_s")
+    speed = float(mrec.get("speed") or 1.0)
+    rate = speed / mdur if mdur else (1.0 / pdur if pdur else None)
+    return speed, mdur, pdur, rate
+
+
+def _pair_goto(prec, special, rate, s0, own):
+    """When the partner's anchor is applied (its capsule flag +0xb8 is set), as
+    _pair_event gives an event: at the entry of the state when Special handling
+    is NORMAL (0), otherwise by its ABSOLUTE_GOTO_TARGET_POS event.  None for a
+    partner that is no absolute animation or has no such event."""
+    if not prec.get("absolute"):
+        return None
+    if special == 0:
+        return {"time_s": 0.0, "playpos": round(s0, 4), "trigger": "STATE_ENTRY_FLAG"}
+    return _pair_event(prec.get("events", []), EV_ABSOLUTE_GOTO_TARGET_POS, rate, s0, own)
+
+
+def _pair_phases(prec, goto, release, blend, with_playpos, pos):
+    """The partner's phases in order: its own entry pose, the blend to the anchor
+    over `blend` seconds from the moment `goto`, anchored, and released from the
+    moment `release`, which cuts every phase before it short.  `pos`: seconds of
+    play time -> play position, written when `with_playpos`."""
+    t_rel = release["time_s"] if release else None
+    phases = []
+
+    def phase(mode, a, b):
+        if t_rel is not None:
+            if a >= t_rel:
+                return
+            b = t_rel if b is None else min(b, t_rel)
+        if b is None or b > a:
+            ph = {"mode": mode, "from_s": round(a, 4), "to_s": b and round(b, 4)}
+            if with_playpos:
+                ph.update(from_playpos=pos(a), to_playpos=pos(b))
+            phases.append(ph)
+
+    if not prec.get("absolute"):
+        phases.append({"mode": "not_absolute", "from_s": 0.0, "to_s": None})
+    elif goto is None or goto["time_s"] is None:
+        phase("own_entry_pose", 0.0, None)
+    else:
+        t0 = goto["time_s"]
+        phase("own_entry_pose", 0.0, t0)
+        phase("blend_to_anchor", t0, t0 + blend)
+        phase("anchored", t0 + blend, None)
+    if prec.get("absolute") and release is not None:
+        ph = {"mode": "released", "from_s": t_rel, "to_s": None}
+        if with_playpos:
+            ph.update(from_playpos=pos(t_rel), to_playpos=None)
+        phases.append(ph)
+    return phases
+
+
+def _pair_master_yaw(mf, pl, t0, t_rel, rate, s0, mdur, pos):
+    """The fields of a timeline that say how far the master turns while the
+    partner is anchored to it: from the moment `t0` to the release `t_rel`, or to
+    the end of the master's clip when that comes first or nothing releases it.
+    {} when the master's clip facts `mf` have no pivot track."""
+    end = (1.0 - s0) / rate  # the lock (and the master's clip) ends at play position 1
+    t1 = max(t0, end if t_rel is None else min(t_rel, end))
+    # play time -> seconds on the master's clip: (start + t * rate) * duration
+    turn, drift = _master_turn(mf, pl, (s0 + t0 * rate) * mdur, (s0 + t1 * rate) * mdur, s0 * mdur)
+    if turn is None:
+        return {}
+    return {
+        "master_yaw_window_s": [round(t0, 4), round(t1, 4)],
+        "master_yaw_window_playpos": [pos(t0), pos(t1)],
+        "master_yaw_change_deg": turn,
+        "anchor_drift_if_master_turns_m": drift,
+        "anchor_rotation_unverified": turn > ANCHOR_YAW_TOLERANCE_DEG,
+    }
+
+
 def pair_timeline(mrec, prec, mf=None, vf=None, pl=None, start=None, alternatives=None):
     """When the partner of a pair is anchored to the master and when it is let
     go, from the two state records (state_record) and clip facts.
@@ -1126,13 +1206,9 @@ def pair_timeline(mrec, prec, mf=None, vf=None, pl=None, start=None, alternative
     Times are seconds of play time since both states were entered (controller
     speed factors 1); `playpos` is the shared play position -- multiply by a
     clip's duration for the position on that clip's own timeline."""
-    pev = prec.get("events", [])
     special = prec["special_handling"]["id"]
     blend = float(prec.get("ease_in_s") or 0.0)
-    pdur = (vf or {}).get("duration_s") or prec.get("duration_s")
-    mdur = (mf or {}).get("duration_s") or mrec.get("duration_s")
-    speed = float(mrec.get("speed") or 1.0)
-    rate = speed / mdur if mdur else (1.0 / pdur if pdur else None)
+    speed, mdur, pdur, rate = _pair_rate(mrec, prec, mf, vf)
     default = float(mrec.get("start_playpos") or 0.0)
     s0 = default if start is None else float(start)
     own = float(prec.get("start_playpos") or 0.0)
@@ -1140,41 +1216,10 @@ def pair_timeline(mrec, prec, mf=None, vf=None, pl=None, start=None, alternative
     def pos(t):
         return None if (rate is None or t is None) else round(min(s0 + t * rate, 1.0), 4)
 
-    goto = None
-    if prec.get("absolute"):
-        if special == 0:
-            goto = {"time_s": 0.0, "playpos": round(s0, 4), "trigger": "STATE_ENTRY_FLAG"}
-        else:
-            goto = _pair_event(pev, EV_ABSOLUTE_GOTO_TARGET_POS, rate, s0, own)
-    release = _pair_event(pev, EV_LEAVE_ABSOLUTE_MODE, rate, s0, own)
+    goto = _pair_goto(prec, special, rate, s0, own)
+    release = _pair_event(prec.get("events", []), EV_LEAVE_ABSOLUTE_MODE, rate, s0, own)
     t_rel = release["time_s"] if release else None
-    phases = []
-
-    def phase(mode, a, b):
-        if t_rel is not None:
-            if a >= t_rel:
-                return
-            b = t_rel if b is None else min(b, t_rel)
-        if b is None or b > a:
-            ph = {"mode": mode, "from_s": round(a, 4), "to_s": b and round(b, 4)}
-            if rate is not None:
-                ph.update(from_playpos=pos(a), to_playpos=pos(b))
-            phases.append(ph)
-
-    if not prec.get("absolute"):
-        phases.append({"mode": "not_absolute", "from_s": 0.0, "to_s": None})
-    elif goto is None or goto["time_s"] is None:
-        phase("own_entry_pose", 0.0, None)
-    else:
-        t0 = goto["time_s"]
-        phase("own_entry_pose", 0.0, t0)
-        phase("blend_to_anchor", t0, t0 + blend)
-        phase("anchored", t0 + blend, None)
-    if prec.get("absolute") and release is not None:
-        ph = {"mode": "released", "from_s": t_rel, "to_s": None}
-        if rate is not None:
-            ph.update(from_playpos=pos(t_rel), to_playpos=None)
-        phases.append(ph)
+    phases = _pair_phases(prec, goto, release, blend, rate is not None, pos)
     anchored = bool(goto and goto["time_s"] is not None and prec.get("absolute"))
     out = {
         "master": {
@@ -1211,19 +1256,7 @@ def pair_timeline(mrec, prec, mf=None, vf=None, pl=None, start=None, alternative
         "anchor_drift_if_master_turns_m": None,
     }
     if anchored and mf and rate:
-        end = (1.0 - s0) / rate  # the lock (and the master's clip) ends at play position 1
-        t0 = goto["time_s"]
-        t1 = max(t0, end if t_rel is None else min(t_rel, end))
-        # play time -> seconds on the master's clip: (start + t * rate) * duration
-        turn, drift = _master_turn(
-            mf, pl, (s0 + t0 * rate) * mdur, (s0 + t1 * rate) * mdur, s0 * mdur
-        )
-        if turn is not None:
-            out["master_yaw_window_s"] = [round(t0, 4), round(t1, 4)]
-            out["master_yaw_window_playpos"] = [pos(t0), pos(t1)]
-            out["master_yaw_change_deg"] = turn
-            out["anchor_drift_if_master_turns_m"] = drift
-            out["anchor_rotation_unverified"] = turn > ANCHOR_YAW_TOLERANCE_DEG
+        out.update(_pair_master_yaw(mf, pl, goto["time_s"], t_rel, rate, s0, mdur, pos))
     return out
 
 
