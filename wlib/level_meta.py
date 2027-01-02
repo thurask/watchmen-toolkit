@@ -3664,34 +3664,52 @@ def input_code_name(device, code):
     return t["KeyboardKeys"].get(str(code))
 
 
-def button_map(value):
-    """`decoded.button_map` of a SettingsState.m_emetadevicebuttonmap value
-    (list(list(list(list(integer)))), 675 words in a shipped profile): [save device]
-    [player][logical button][code], -1 = no code; a player without a map has an empty
-    button list (`shape` = the largest count at each level).  None when the value is
-    not four lists deep.  Only devices / players / buttons that hold a code are
-    listed."""
+BUTTON_MAP_EVIDENCE = (
+    "read: the type hash 0x2bf20fb4 is list(list(list(list(integer)))); index 1 = "
+    "SAVE_DEVICES (resized to InputLib.g_isave_device_list_max_number in "
+    "SettingsState.initialize_local 0x82bc77), index 2 = the player "
+    "(GameStateCtrl.command_has_any_input_map 0x74d04e).  inferred from the content: "
+    "index 3 = LOGICAL_INPUT_BUTTON 0..40 and three alternative codes per button.  "
+    "code_names: the engine registers GamepadButton 0-15 (0x4d3514), KeyboardKeys "
+    "with 118 names (0x4cc842) and MouseButtons 1 / 2 / 4 (0x4db801), read from code; "
+    "that a pad device's codes are GamepadButton values, a KEYBOARD_MOUSE code "
+    "below 256 a KeyboardKeys value and 256 + n the mouse button n is inferred from "
+    "the fit with one shipped profile (every code of it has a name); the code that "
+    "fills the map and the 256 offset were not read"
+)
+
+
+def _is_button_map(value):
+    """Whether `value` is four lists deep with integers at the bottom, and not empty."""
 
     def ints(x):
         return isinstance(x, list) and all(isinstance(c, int) for c in x)
 
-    if not (
+    return (
         isinstance(value, list)
-        and value
+        and bool(value)
         and all(
             isinstance(pl, list)
             and all(isinstance(bt, list) and all(ints(c) for c in bt) for bt in pl)
             for pl in value
         )
-    ):
-        return None
+    )
+
+
+def _button_map_shape(value):
+    """The largest count at each level: [devices, players, buttons, codes]."""
     buttons = [bt for pl in value for bt in pl]
-    shape = [
+    return [
         len(value),
         max([len(pl) for pl in value] or [0]),
         max([len(bt) for bt in buttons] or [0]),
         max([len(c) for bt in buttons for c in bt] or [0]),
     ]
+
+
+def _button_map_devices(value):
+    """{save device: [{"player", "buttons": {logical button: [codes]}}]} of the
+    devices, players and buttons that hold a code (-1 = no code)."""
     devices = {}
     for di, players in enumerate(value):
         out = []
@@ -3705,29 +3723,36 @@ def button_map(value):
                 out.append({"player": pi, "buttons": used})
         if out:
             devices[SAVE_DEVICES.get(di, str(di))] = out
+    return devices
+
+
+def _button_code_names(devices):
+    """{save device: {code: name}} of the codes of `devices` that have a name
+    (input_code_name)."""
     names = {}
     for dev, players in devices.items():
         codes = sorted(set(c for pl in players for cs in pl["buttons"].values() for c in cs))
         named = {str(c): input_code_name(dev, c) for c in codes}
         names[dev] = {k: v for k, v in named.items() if v}
+    return names
+
+
+def button_map(value):
+    """`decoded.button_map` of a SettingsState.m_emetadevicebuttonmap value
+    (list(list(list(list(integer)))), 675 words in a shipped profile): [save device]
+    [player][logical button][code], -1 = no code; a player without a map has an empty
+    button list (`shape` = the largest count at each level).  None when the value is
+    not four lists deep.  Only devices / players / buttons that hold a code are
+    listed."""
+    if not _is_button_map(value):
+        return None
+    devices = _button_map_devices(value)
     return {
-        "shape": shape,
+        "shape": _button_map_shape(value),
         "index_order": ["save_device", "player", "logical_button", "code"],
         "devices": devices,
-        "code_names": names,
-        "evidence": (
-            "read: the type hash 0x2bf20fb4 is list(list(list(list(integer)))); index 1 = "
-            "SAVE_DEVICES (resized to InputLib.g_isave_device_list_max_number in "
-            "SettingsState.initialize_local 0x82bc77), index 2 = the player "
-            "(GameStateCtrl.command_has_any_input_map 0x74d04e).  inferred from the content: "
-            "index 3 = LOGICAL_INPUT_BUTTON 0..40 and three alternative codes per button.  "
-            "code_names: the engine registers GamepadButton 0-15 (0x4d3514), KeyboardKeys "
-            "with 118 names (0x4cc842) and MouseButtons 1 / 2 / 4 (0x4db801), read from code; "
-            "that a pad device's codes are GamepadButton values, a KEYBOARD_MOUSE code "
-            "below 256 a KeyboardKeys value and 256 + n the mouse button n is inferred from "
-            "the fit with one shipped profile (every code of it has a name); the code that "
-            "fills the map and the 256 offset were not read"
-        ),
+        "code_names": _button_code_names(devices),
+        "evidence": BUTTON_MAP_EVIDENCE,
     }
 
 
