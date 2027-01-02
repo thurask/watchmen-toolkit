@@ -2312,45 +2312,8 @@ def _section_models(lv, cubes=None, culling=None):
             continue
         rec = lv.brief(n)
         rec["native"] = _native(n)
-        # node flags of the renderer (conventions.model_flags)
-        op = n.p("opacity", 1.0)
-        rec["opacity"] = _r(op) if isinstance(op, (int, float)) and op is not True else 1.0
-        rec["cast_shadow"] = n.p("castShadow", True) is not False
-        # a Character node is a character-definition variant or a player model kept in
-        # the level's data, not a placed prop -- except CharacterSimple, the background
-        # characters, which are placements (the role value is the same for both)
-        rec["role"] = "character_model" if "Character" in (n.type or "") else "prop"
-        rec["models"] = [s for s in (names if isinstance(names, list) else [names]) if s]
-        if isinstance(names, str):
-            rec["models"] = [s for s in names.replace(";", ",").split(",") if s]
-        rec["fragment"] = n.inst.asset if n.inst is not None else None
-        rec["enabled"] = lv.enabled[id(n)]
-        rec["visible"] = _visible(n)
-        # the node's flag and its PVSRootNode ancestors' (0x48e028)
-        rec["visible_effective"] = lv.visible[id(n)]
-        pvs = lv.pvs.get(id(n))
-        rec["pvs_root"] = lv.uid[id(pvs)] if pvs is not None else None
-        lo = n.p("geometryLodOverride")
-        rec["lod_override"] = _signed(lo) if isinstance(lo, int) and lo is not True else -1
-        lf = n.p("geometryLodFactor", 1.0)
-        rec["lod_factor"] = _r(lf) if isinstance(lf, (int, float)) and lf is not True else 1.0
-        rec["include_in_reflections"] = n.p("includeInReflections") is True
-        rec["include_in_ao"] = n.p("includeInAO", True) is not False
-        rec["part_overrides"] = _part_overrides(lv, n)
-        mo = _motion(n)
-        if mo is not None:
-            rec["motion"] = mo
-        rec.update(lv.placement(n))
-        # the transform as stored and what lies between the node and the node it hangs from
-        rec["local"] = (
-            {"pos": [_r(x) for x in n.p("localPos")], "quat": [_r(x) for x in n.p("localOrient")]}
-            if lv.has_transform(n)
-            else None
-        )
-        rec["parent_chain_without_transform"] = lv.chain_without_transform(n)
-        if id(n) in copies:
-            twin = copies[id(n)]
-            rec["host_offset_copy"] = {"twin": lv.uid[id(twin)] if twin is not None else None}
+        rec.update(_model_drawn(lv, n, names))
+        rec.update(_model_placed(lv, n, copies))
         rec["cube_map"] = nearest_cube(rec, cubes)
         above = {lv.uid[id(g)] for g in _pvs_chain(lv, n) if g.cls == VISIBILITY_GROUP}
         rec["cube_map_by_area"] = _cube_by_area(
@@ -2358,6 +2321,69 @@ def _section_models(lv, cubes=None, culling=None):
         )
         out.append(rec)
     return out
+
+
+def _stored_number(v, default):
+    """A stored number rounded like every number of the file; `default` for a value
+    that is none (not stored, text, the truth value True)."""
+    return _r(v) if isinstance(v, (int, float)) and v is not True else default
+
+
+def _model_names(names):
+    """The model paths of a node's `modelNames`: a list as stored without its empty
+    entries, or text split at `,` and `;`."""
+    if isinstance(names, str):
+        return [s for s in names.replace(";", ",").split(",") if s]
+    return [s for s in (names if isinstance(names, list) else [names]) if s]
+
+
+def _model_drawn(lv, n, names):
+    """The fields of a models[] record that say what the node draws and how: the
+    node flags of the renderer (conventions.model_flags), its models, whether it is
+    shown, its level of detail, the parts drawn another way and how it swings."""
+    rec = {}
+    rec["opacity"] = _stored_number(n.p("opacity", 1.0), 1.0)
+    rec["cast_shadow"] = n.p("castShadow", True) is not False
+    # a Character node is a character-definition variant or a player model kept in
+    # the level's data, not a placed prop -- except CharacterSimple, the background
+    # characters, which are placements (the role value is the same for both)
+    rec["role"] = "character_model" if "Character" in (n.type or "") else "prop"
+    rec["models"] = _model_names(names)
+    rec["fragment"] = n.inst.asset if n.inst is not None else None
+    rec["enabled"] = lv.enabled[id(n)]
+    rec["visible"] = _visible(n)
+    # the node's flag and its PVSRootNode ancestors' (0x48e028)
+    rec["visible_effective"] = lv.visible[id(n)]
+    pvs = lv.pvs.get(id(n))
+    rec["pvs_root"] = lv.uid[id(pvs)] if pvs is not None else None
+    lo = n.p("geometryLodOverride")
+    rec["lod_override"] = _signed(lo) if isinstance(lo, int) and lo is not True else -1
+    rec["lod_factor"] = _stored_number(n.p("geometryLodFactor", 1.0), 1.0)
+    rec["include_in_reflections"] = n.p("includeInReflections") is True
+    rec["include_in_ao"] = n.p("includeInAO", True) is not False
+    rec["part_overrides"] = _part_overrides(lv, n)
+    mo = _motion(n)
+    if mo is not None:
+        rec["motion"] = mo
+    return rec
+
+
+def _model_placed(lv, n, copies):
+    """The fields of a models[] record that say where the node is: its placement in
+    the level, the transform as stored, what lies between the node and the node it
+    hangs from, and the mark of a copy at its host's offset (`copies`:
+    _host_offset_copies)."""
+    rec = dict(lv.placement(n))
+    rec["local"] = (
+        {"pos": [_r(x) for x in n.p("localPos")], "quat": [_r(x) for x in n.p("localOrient")]}
+        if lv.has_transform(n)
+        else None
+    )
+    rec["parent_chain_without_transform"] = lv.chain_without_transform(n)
+    if id(n) in copies:
+        twin = copies[id(n)]
+        rec["host_offset_copy"] = {"twin": lv.uid[id(twin)] if twin is not None else None}
+    return rec
 
 
 def _cube_by_area(rec, by_uid, groups):
