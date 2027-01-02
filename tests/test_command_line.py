@@ -388,7 +388,8 @@ def test_pyproject_classifiers_scripts_and_data():
         assert '"Programming Language :: Python :: 3.%d"' % minor in text
     assert re.findall(r'"Programming Language :: Python :: 3\.(\d+)"', text) == ["13", "14"]
     assert '"Programming Language :: Python :: 3 :: Only"' in text
-    assert 'watchmen = "watchmen:cli"' in text and 'watchmen-kapow = "watchmen:cli"' in text
+    assert 'watchmen = "wlib.cli:cli"' in text and 'watchmen-kapow = "wlib.cli:cli"' in text
+    assert "py-modules" not in text and 'packages = ["wlib"]' in text  # nothing top-level but wlib
     data = re.search(r"wlib = \[([^\]]*)\]", text).group(1)
     pats = [p.strip().strip('"') for p in data.split(",")]
     wlib = REPO / "wlib"

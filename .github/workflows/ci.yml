@@ -143,6 +143,11 @@ jobs:
             echo "$cmd: $got"
             test "$got" = "$want"
           done
+          got="$("$RUNNER_TEMP/wheel-venv/bin/python" -I -m wlib --version)"
+          echo "python -m wlib: $got"
+          test "$got" = "$want"
+          # the wheel installs the wlib package and no other importable name
+          "$RUNNER_TEMP/wheel-venv/bin/python" -I -c "import importlib.metadata as m; top = sorted({str(f).replace(chr(92), '/').split('/')[0] for f in m.files('watchmen-kapow-toolkit') if str(f).endswith('.py')}); print(top); assert top == ['wlib'], top"
           # the shipped data tables are in the wheel
           "$RUNNER_TEMP/wheel-venv/bin/python" -I -c "import importlib.resources as r; n = [p.name for p in r.files('wlib').iterdir() if p.suffix in ('.pkl', '.json')]; print(len(n), 'data tables'); assert {'prop_hash_dict.pkl', 'kapow_fragment_keys.pkl', 'canonical_names.json'} <= set(n)"
       - name: Python floor (3.12 is refused)

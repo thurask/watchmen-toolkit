@@ -37,12 +37,12 @@ dev = ["ruff>=0.17", "pytest"]  # 1.5.1: ruff replaces black + pyflakes (ruff fo
 regdump = ["capstone"]
 
 [project.scripts]
-watchmen = "watchmen:cli"
+watchmen = "wlib.cli:cli"
 # the same command under a name that does not collide with other "watchmen" tools
-watchmen-kapow = "watchmen:cli"
+watchmen-kapow = "wlib.cli:cli"
 
 [tool.setuptools]
-py-modules = ["watchmen"]
+# the package alone: watchmen.py is the shim of a checkout and is not installed
 packages = ["wlib"]
 
 [tool.setuptools.package-data]
