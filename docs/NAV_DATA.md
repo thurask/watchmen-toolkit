@@ -24,7 +24,13 @@ run wrote; an extract without path data gets no `nav/` folder. Part 1 on PC and 
 its `.hpd` loose, beside the `derived_pc` / `derived_x360` folder: `extract` of a loose folder
 copies the sibling `data/**/*.hpd` and `data_baked/**/database.bin` into `files/` (7 files) and
 reads them there; with `--no-files` it reads them in place. Levels left without path data are
-named (`WARNING: nav: no path data (.hpd) found for …`). Part 1 `ConstructionSite` has an `.hpd`
+named (`WARNING: nav: no path data (.hpd) found for …`). A folder that cannot be listed is named
+with the error (`WARNING: nav: cannot list <folder>: <error>`; `navmeta` and `levelmeta` print the
+same line), and what it holds counts as absent. The nav pass of `extract` also takes the `.hpd`
+files the run itself put under `files/`: one that the listing of its folder does not show is read
+all the same (`WARNING: nav: <file> was written by this run but the listing of its folder does not
+show it`). A run that writes no `.hpd` (`--no-files`), `navmeta` and `levelmeta` have the listings
+only. Part 1 `ConstructionSite` has an `.hpd`
 without a path-object table (0 of 4 path objects linked).
 
 Evidence words: **code** = read from the loader (address given), **data** = holds on all 11

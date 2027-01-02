@@ -629,6 +629,67 @@ def test_find_inputs_pairs_definition_and_path_data(tmp_path):
     assert one == [{"level": "other", "hpd": got[1]["hpd"], "aipathdata": None}]
 
 
+def _same(a, b):
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def unlistable(monkeypatch, folder):
+    """Listing `folder` fails the way a folder the system refuses to list does."""
+    real = os.scandir
+
+    def scandir(path="."):
+        if _same(path, folder):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+
+
+def lists_nothing(monkeypatch, folder, empty):
+    """Listing `folder` succeeds and shows none of its files (`empty`: an empty folder)."""
+    real = os.scandir
+    monkeypatch.setattr(
+        os, "scandir", lambda path=".": real(empty if _same(path, folder) else path)
+    )
+
+
+def test_a_folder_that_cannot_be_listed_is_named_in_a_warning(tmp_path, monkeypatch, capsys):
+    root = _tree(tmp_path)
+    whole = nd.find_inputs(str(root))
+    folder = os.path.dirname(whole[0]["hpd"])
+    unlistable(monkeypatch, folder)
+    lines = []
+    got = nd.find_inputs(str(root), lines.append)
+    assert lines == ["  WARNING: nav: cannot list %s: Permission denied" % folder]
+    # what the folder holds counts as absent, as before; the rest is found
+    assert [(e["level"], e["hpd"]) for e in got] == [("Demo", None), ("other", whole[1]["hpd"])]
+    assert capsys.readouterr().out == ""
+    nd.find_inputs(str(root))  # without a logger the line is printed
+    assert capsys.readouterr().out == lines[0] + "\n"
+    lines.clear()
+    nd.export(str(root), str(tmp_path / "o"), log=lines.append)  # export hands its log on
+    assert lines[0].startswith("  WARNING: nav: cannot list ")
+
+
+def test_path_data_written_but_not_listed_is_paired_all_the_same(tmp_path, monkeypatch):
+    root = _tree(tmp_path)
+    whole = nd.find_inputs(str(root))
+    hpd = whole[0]["hpd"]
+    lines = []
+    # listed and written: taken once, nothing to say
+    assert nd.find_inputs(str(root), lines.append, [hpd]) == whole and lines == []
+    (tmp_path / "empty").mkdir()
+    lists_nothing(monkeypatch, os.path.dirname(hpd), str(tmp_path / "empty"))
+    assert nd.find_inputs(str(root), lines.append)[0]["hpd"] is None and lines == []
+    assert nd.find_inputs(str(root), lines.append, [hpd]) == whole
+    assert lines == [
+        "  WARNING: nav: %s was written by this run but the listing of its folder"
+        " does not show it: read all the same" % hpd
+    ]
+    res = nd.export(str(root), str(tmp_path / "o"), warn=lines.append, written=[hpd])
+    assert [os.path.basename(r.get("glb", "")) for r in res] == ["Demo.nav.glb", "other.nav.glb"]
+
+
 def test_cli_navmeta(tmp_path):
     root = _tree(tmp_path)
     out = tmp_path / "nav"

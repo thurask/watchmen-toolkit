@@ -3,7 +3,15 @@
 ## Unreleased
 
 The descriptor scan is gone, tests that cover more, faster lookups in `characters`, two doc
-corrections. Exported output is unchanged.
+corrections, navigation folders that cannot be listed are reported. Exported output is unchanged.
+
+- **A navigation folder that cannot be listed is named.** `extract`, `navmeta` and `levelmeta`
+  print `WARNING: nav: cannot list <folder>: <error>` where the listing of a folder fails; it was
+  passed over, and the level then read "no path data". The nav pass of `extract` also takes the
+  `.hpd` files the run itself wrote under `files/`, so one that the listing of its folder does not
+  show is still paired with its definition (a `WARNING:` line names it). `--no-files`, `navmeta`
+  and `levelmeta` find what the listings show. `nav_data.find_inputs` takes a file once, however
+  many of its trees name it.
 
 - **A model is read from its header or not at all.** The descriptor scan, the fallback that looked
   for vertex buffers by pattern, decoded no model of the six sets and is removed. A model whose

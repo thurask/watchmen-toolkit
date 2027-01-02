@@ -394,6 +394,7 @@ class ExtractRun:
         self.name_run = None  # --names: canonical_names.Run of this run
         self.names = None  # extract_paths.OutputNames: one output per asset name
         self.text_writer = None
+        self.written_hpds = []  # the path data this run put under files/, for the nav pass
         self.model_stored = {}  # model output path -> the archive's spelling of a respelled name
         # (header, stream, out_path, order, platform) -- deferred until all textures
         # are dumped; header and stream wait in a spool file under the output folder
@@ -457,6 +458,8 @@ class ExtractRun:
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(data)
                 stats["files"] += 1
+                if low.endswith(".hpd"):
+                    self.written_hpds.append(str(p))
             # pair block halves, and the halves of a standalone texture / model;
             # defer processing until both are known
             if self._plan_half(e):
@@ -1210,15 +1213,21 @@ class ExtractRun:
                     if not opts.files:
                         trees = trees + [
                             p
-                            for _n, p in _nav.loose_source_files(opts.naz)
+                            for _n, p in _nav.loose_source_files(opts.naz, log)
                             if not p.lower().endswith(".bik")
                         ]
                     else:
-                        stats["files"] += len(
-                            _nav.stage_loose_source(opts.naz, opts.out, log, name_run)
-                        )
+                        staged = _nav.stage_loose_source(opts.naz, opts.out, log, name_run)
+                        stats["files"] += len(staged)
+                        self.written_hpds += [
+                            str(opts.out.joinpath("files", *n.split("/")))
+                            for n in staged
+                            if n.lower().endswith(".hpd")
+                        ]
                         trees = _nav.extract_trees(opts.out)
-                res = _nav.export(trees, str(opts.out / "nav"))
+                # the path data this run wrote is paired even when the listing of
+                # its folder does not show it
+                res = _nav.export(trees, str(opts.out / "nav"), warn=log, written=self.written_hpds)
                 if res:
                     errors = [r for r in res if "error" in r]
                     bad = len(errors)

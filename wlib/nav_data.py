@@ -1363,7 +1363,26 @@ def _path_key(path):
     return [x.lower() for x in path.replace("\\", "/").split("/") if x]
 
 
-def _nearest_hpd(want, hpds, keys, definition):
+def _file_key(path):
+    """One key per file, however its path is spelled."""
+    return os.path.normcase(os.path.abspath(str(path)))
+
+
+def _walk(top, warn=print):
+    """os.walk(top), folders and files in sorted order -> (root, files).  A folder
+    that cannot be listed is named in a WARNING with the error (os.walk alone
+    passes it over in silence, and what is in it then counts as absent)."""
+
+    def unlisted(err):
+        folder = getattr(err, "filename", None) or top
+        warn("  WARNING: nav: cannot list %s: %s" % (folder, err.strerror or err))
+
+    for root, dirs, files in os.walk(top, onerror=unlisted):
+        dirs.sort()
+        yield root, sorted(files)
+
+
+def _nearest_hpd(want, hpds, keys, definition, warn=print):
     """The one of `hpds` that shares the most trailing components with the database Path
     `want` (`keys`: {file: _path_key}).  A file under another level's Gameplay folder is
     no candidate.  None without one, or when two are equally near: a WARNING names them."""
@@ -1381,7 +1400,7 @@ def _nearest_hpd(want, hpds, keys, definition):
             best = [h] if n > score else best + [h]
             score = n
     if len(best) > 1:
-        print(
+        warn(
             "  WARNING: nav: %s: %s fits %d files equally, none taken: %s"
             % (os.path.basename(definition), want, len(best), ", ".join(best))
         )
@@ -1389,9 +1408,14 @@ def _nearest_hpd(want, hpds, keys, definition):
     return best[0] if best else None
 
 
-def find_inputs(path):
+def find_inputs(path, warn=print, written=()):
     """A file, a directory tree or a list of trees -> [{"level", "hpd", "aipathdata"}]
-    sorted by level.
+    sorted by level.  A file is taken once, however many of the trees name it.
+
+    `written`: navigation files the caller has just written under the trees.  One
+    that the listing of its folder does not show is taken all the same, with a
+    WARNING.  `warn` gets every WARNING line (a folder that cannot be listed, a
+    written file that is not listed, a Path that fits several files equally).
 
     In a tree (an `extract` output, or a game data directory) every `.aipathdata`
     is paired with the `.hpd` its database Path names: first every definition whose
@@ -1407,22 +1431,31 @@ def find_inputs(path):
         return [{"level": _level_of(path), "hpd": path, "aipathdata": None}]
     else:
         trees = [path]
-    hpds, defs = [], []
+    hpds, defs, seen = [], [], set()
+
+    def take(full):
+        """Add a navigation file to its list; False when it is there already."""
+        low = full.lower()
+        into = hpds if low.endswith(".hpd") else defs if low.endswith(".aipathdata") else None
+        if into is None or _file_key(full) in seen:
+            return False
+        seen.add(_file_key(full))
+        into.append(full)
+        return True
+
     for tree in trees:
         if os.path.isfile(tree):  # a single file among the trees (a loose source's .hpd)
-            if tree.lower().endswith(".hpd"):
-                hpds.append(tree)
-            elif tree.lower().endswith(".aipathdata"):
-                defs.append(tree)
+            take(tree)
             continue
-        for root, dirs, files in os.walk(tree):
-            dirs.sort()
-            for f in sorted(files):
-                low = f.lower()
-                if low.endswith(".hpd"):
-                    hpds.append(os.path.join(root, f))
-                elif low.endswith(".aipathdata"):
-                    defs.append(os.path.join(root, f))
+        for root, files in _walk(tree, warn):
+            for f in files:
+                take(os.path.join(root, f))
+    for full in written:
+        if take(str(full)):
+            warn(
+                "  WARNING: nav: %s was written by this run but the listing of its folder"
+                " does not show it: read all the same" % full
+            )
     used = set()
     out = []
     keys = {h: _path_key(h) for h in hpds}
@@ -1443,7 +1476,7 @@ def find_inputs(path):
             used.add(hit)
     for d in defs:
         if d not in found and wants[d]:
-            hit = _nearest_hpd(wants[d], [h for h in hpds if h not in used], keys, d)
+            hit = _nearest_hpd(wants[d], [h for h in hpds if h not in used], keys, d, warn)
             if hit:
                 found[d] = hit
                 used.add(hit)
@@ -1470,9 +1503,10 @@ def find_inputs(path):
 LOOSE_SIBLINGS = (("data", (".hpd", ".bik")), ("data_baked", ("database.bin",)))
 
 
-def loose_source_files(source):
+def loose_source_files(source, warn=print):
     """The files of a loose-folder game source that lie beside it and that the
-    toolkit reads: navigation data, the game database and the movies.
+    toolkit reads: navigation data, the game database and the movies.  A folder
+    that cannot be listed is named in a WARNING (`warn`).
 
     `extract` is given `.../derived_pc` (Part 1 PC) or `.../derived_x360` (Part 1
     Xbox Live); the path data sits in the sibling `data/` folder
@@ -1491,9 +1525,8 @@ def loose_source_files(source):
             top = os.path.join(base, sub)
             if not os.path.isdir(top) or os.path.normcase(top) == os.path.normcase(source):
                 continue
-            for root, dirs, files in os.walk(top):
-                dirs.sort()
-                for f in sorted(files):
+            for root, files in _walk(top, warn):
+                for f in files:
                     if f.lower().endswith(ends):
                         full = os.path.join(root, f)
                         name = sub + "/" + os.path.relpath(full, top).replace(os.sep, "/")
@@ -1516,7 +1549,7 @@ def stage_loose_source(source, extract_out, log=None, names=None):
     import canonical_names
 
     done = []
-    for name, path in loose_source_files(source):
+    for name, path in loose_source_files(source, log or print):
         if names is not None:
             name = names.archive_name(name)
         else:
@@ -1546,12 +1579,12 @@ def extract_trees(extract_out):
     return sub or [extract_out]
 
 
-def export(src, out_dir, log=None):
+def export(src, out_dir, log=None, warn=None, written=()):
     """Write <level>.nav.json (+ <level>.nav.glb when there is path data) for every
     level found under `src` (a file, a tree, or a list of trees).  The output folder
     is only created when there is something to write.  -> list of per-level result
-    dicts."""
-    found = find_inputs(src)
+    dicts.  `warn` (default: `log`, else print) and `written`: see find_inputs."""
+    found = find_inputs(src, warn or log or print, written)
     if not found:
         return []
     os.makedirs(out_dir, exist_ok=True)

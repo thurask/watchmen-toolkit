@@ -414,6 +414,61 @@ def test_loose_source_files_are_found_beside_the_source(tmp_path, sub):
     assert [n for n, _p in nd.loose_source_files(str(src.parent))][:2] == [BIK_NAME, HPD_NAME]
 
 
+def test_loose_source_folder_that_cannot_be_listed_is_named(tmp_path, monkeypatch, capsys):
+    src = _loose_game(tmp_path)
+    folder = str(src.parent / "data" / "Levels" / "Game_Levels_Part2" / "Demo" / "Gameplay")
+    tn.unlistable(monkeypatch, folder)
+    lines = []
+    got = nd.loose_source_files(str(src), lines.append)
+    assert [n for n, _p in got] == [BIK_NAME, "data_baked/tnt/production/database.bin"]
+    assert lines == ["  WARNING: nav: cannot list %s: Permission denied" % folder]
+    nd.loose_source_files(str(src))
+    assert capsys.readouterr().out == lines[0] + "\n"
+    # extract logs it, and the level is named as left without path data
+    out = tmp_path / "out"
+    _seed_definition(out)
+    args = ["--no-textures", "--no-models", "--no-text", "--no-audio"]
+    assert extract_driver.main([str(src), "-o", str(out)] + args) == 0
+    log = capsys.readouterr().out
+    assert lines[0] + "\n" in log
+    assert "  WARNING: nav: no path data (.hpd) found for Demo: definition only" in log
+
+
+@pytest.mark.parametrize("files", [True, False])
+def test_extract_pairs_the_path_data_it_wrote_without_the_listing(
+    tmp_path, monkeypatch, capsys, files
+):
+    """The staged .hpd is in the run's own list of written files: a listing of files/
+    that does not show it leaves the level with its path data.  With --no-files
+    nothing is written, and the pass finds what the listings show."""
+    monkeypatch.delenv("WATCHMEN_NAMES", raising=False)
+    src = _loose_game(tmp_path)
+    out = tmp_path / "out"
+    _seed_definition(out)
+    (tmp_path / "empty").mkdir()
+    staged = out / "files" / "data" / "levels" / "game_levels_part2" / "demo" / "gameplay"
+    source = src.parent / "data" / "Levels" / "Game_Levels_Part2" / "Demo" / "Gameplay"
+    args = ["--no-textures", "--no-models", "--no-text", "--no-audio"]
+    if files:
+        assert extract_driver.main([str(src), "-o", str(out)] + args) == 0  # a first run
+        whole = (out / "nav" / "Demo.nav.json").read_bytes()
+        assert "WARNING" not in capsys.readouterr().out
+        tn.lists_nothing(monkeypatch, str(staged), str(tmp_path / "empty"))
+        assert extract_driver.main([str(src), "-o", str(out)] + args) == 0
+        log = capsys.readouterr().out
+        assert (out / "nav" / "Demo.nav.json").read_bytes() == whole
+        assert (out / "nav" / "Demo.nav.glb").is_file()
+        hpd = staged / "demoaipath.hpd"
+        assert "  WARNING: nav: %s was written by this run but the listing" % hpd in log
+        assert "no path data" not in log
+    else:
+        tn.lists_nothing(monkeypatch, str(source), str(tmp_path / "empty"))
+        assert extract_driver.main([str(src), "-o", str(out), "--no-files"] + args) == 0
+        log = capsys.readouterr().out
+        assert "  WARNING: nav: no path data (.hpd) found for Demo: definition only" in log
+        assert "written by this run" not in log
+
+
 def test_nav_inputs_accept_single_files_among_the_trees(tmp_path):
     src = _loose_game(tmp_path)
     ex = tmp_path / "ex"

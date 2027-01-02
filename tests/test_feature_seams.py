@@ -36,6 +36,7 @@ import extract_driver
 
 import test_level_meta as tl
 import test_nav_data as tn
+import test_parser_fields as tp1
 import test_particle_asset as tp
 import test_text_assets as tt
 import test_combat_meta
@@ -366,6 +367,37 @@ def test_extract_writes_the_navigation_data(tmp_path):
     doc = json.loads((out / "nav" / "Demo.nav.json").read_text(encoding="utf-8"))
     assert doc["format"] == "watchmen-nav/1" and doc["source"]["hpd"] == "demoaipath.hpd"
     assert doc["coverage"]["undecoded_bytes"] == 0
+
+
+def test_extract_pairs_an_entry_it_wrote_to_files_without_the_listing(
+    tmp_path, monkeypatch, capsys
+):
+    """An .hpd entry of the archive is in the run's list of written files."""
+    h, s = tt.text_block()
+    sub = ("data", "levels", "game_levels_part2", "demo", "gameplay")
+    ents = [
+        ("derived_pc/levels/game.block_h_z", h, 0),
+        ("derived_pc/levels/game.block_s_z", s, 0),
+        ("/".join(sub) + "/demoaipath.hpd", tn.demo_hpd(), 0),
+    ]
+    files = tp1._naz(tmp_path, ents)
+    out = tmp_path / "out"
+    a = out / "extracted" / "Levels" / "Game_Levels_Part2" / "Demo" / "Gameplay"
+    a.mkdir(parents=True)
+    (a / "DemoAIPath.aipathdata").write_bytes(tn.make_aipathdata())
+    (tmp_path / "empty").mkdir()
+    tn.lists_nothing(monkeypatch, str(out.joinpath("files", *sub)), str(tmp_path / "empty"))
+    args = [a for a in ARGS if a not in ("--no-files", "--quiet")]
+    assert extract_driver.main([str(files), "-o", str(out)] + args) == 0
+    log = capsys.readouterr().out
+    written = out.joinpath("files", *sub, "demoaipath.hpd")
+    assert written.is_file()
+    assert "  WARNING: nav: %s was written by this run but the listing" % written in log
+    assert sorted(p.name for p in (out / "nav").iterdir()) == ["Demo.nav.glb", "Demo.nav.json"]
+    # with --no-files nothing is written: the pass finds what the listings show
+    assert extract_driver.main([str(files), "-o", str(out)] + args + ["--no-files"]) == 0
+    log = capsys.readouterr().out
+    assert "written by this run" not in log and "no path data (.hpd) found for Demo" in log
 
 
 def test_extract_no_nav_and_nothing_to_write(tmp_path):
