@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.11.1 — 2027-01-02
+
+wlib is a package, and the rest of what a command reads is held by the command. Exported output
+is unchanged: a full export of the six sets is byte-identical to the one 1.10.0 and 1.11.0 write.
 
 - **wlib is a package.** Its modules import each other relatively (`from . import kapow_block`)
   and are imported from outside as `wlib.<module>` (`from wlib import kapow_json`; the facade

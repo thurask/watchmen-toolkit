@@ -12,4 +12,4 @@ Typical entry points:
 or the ``watchmen`` command-line tool (``watchmen --help``; ``python -m wlib``).
 """
 
-__version__ = "1.11.0"
+__version__ = "1.11.1"
