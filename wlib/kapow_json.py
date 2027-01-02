@@ -9,6 +9,7 @@ import math
 import bisect
 import kapow_props
 import decode_sequence
+import run_state
 
 # a .scene is a fragment whose root is the SceneNode (engine: same Fragment asset type)
 FRAGMENT_EXTS = (".fragment", ".scene")
@@ -544,7 +545,17 @@ def export(name, data, stream=None, base=None, order=None, glb=True):
     return doc, lines
 
 
-_FRAGMENT_FILES = {}
+class Fragments:
+    """The fragment files load_fragment has parsed for a run (run_state): one per run."""
+
+    def __init__(self):
+        #: (path, size, mtime) -> the fragment JSON
+        self.files = {}
+
+
+def fragments():
+    """The Fragments in force: the run's, or outside a run the process's."""
+    return run_state.of(Fragments)
 
 
 def load_fragment(path):
@@ -560,11 +571,12 @@ def load_fragment(path):
     if os.path.exists(frag):
         st = os.stat(frag)
         key = (os.path.abspath(frag), st.st_size, st.st_mtime_ns)
-        if key not in _FRAGMENT_FILES:
+        files = fragments().files
+        if key not in files:
             with open(frag, "rb") as fh:
-                _FRAGMENT_FILES[key] = to_json(frag.lower(), fh.read())
-        if _FRAGMENT_FILES[key]:
-            return _FRAGMENT_FILES[key]
+                files[key] = to_json(frag.lower(), fh.read())
+        if files[key]:
+            return files[key]
     with open(frag + ".json", encoding="utf-8") as fh:
         return json.load(fh)
 

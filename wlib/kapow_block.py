@@ -27,6 +27,7 @@ from wutil import order_name  # noqa: E402
 import byte_reader  # noqa: E402
 import extract_log  # noqa: E402
 import naz_archive  # noqa: E402
+import run_state  # noqa: E402
 
 
 class BlockError(byte_reader.ReadError):
@@ -822,8 +823,9 @@ def prop_walk(H, order="<"):
         and struct.unpack_from(order + "I", H, q)[0] == salt
     ):
         key = hashlib.sha1(bytes(H[:q])).digest()
-        if key not in _PROP_WALK_WARNED:
-            _PROP_WALK_WARNED.add(key)
+        warned = notes().prop_walk
+        if key not in warned:
+            warned.add(key)
             extract_log.warn(
                 "      WARNING: %s header: property bag has more than %d records; the walk "
                 "stopped inside it, offsets read after the bag are not reliable"
@@ -837,8 +839,19 @@ def prop_walk(H, order="<"):
 
 #: prop_walk: most property records walked
 _PROP_WALK_CAP = 64
-#: prop_walk: headers already reported as running past the cap
-_PROP_WALK_WARNED = set()
+
+
+class Notes:
+    """The notes prop_walk has logged for a run (run_state): one per run."""
+
+    def __init__(self):
+        #: headers already reported as running past the cap
+        self.prop_walk = set()
+
+
+def notes():
+    """The Notes in force: the run's, or outside a run the process's."""
+    return run_state.of(Notes)
 
 
 def propbag_end(H, order="<"):

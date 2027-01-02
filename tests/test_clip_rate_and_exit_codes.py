@@ -640,7 +640,7 @@ def test_texture_headers_are_found_without_regard_to_letter_case(tmp_path, monke
     monkeypatch.setattr(
         texture_sheet, "texture_sheets", lambda h, order="<": [sheet] if h == b"hdr" else []
     )
-    ce._TEX_SHEETS.clear()
+    ce.loaded().tex_sheets.clear()
     assert ce._texture_sheets(str(tmp_path), "ART/CHARS/TEX.texture") == [sheet]
     assert ce._asset_file(str(tmp_path), ["Art", "Chars", "Tex.texture"]) == str(f)
 

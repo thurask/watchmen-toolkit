@@ -152,10 +152,10 @@ def test_outfit_order_is_the_engines_child_list_order(tmp_path):
             ("Heavy", ["s", "second_b"], 3),
         ],
     )
-    ce._FRAG_NODES.clear()
+    ce.loaded().frag_nodes.clear()
     got = [n["models"][1] for n in ce.variant_nodes(str(tmp_path), "Heavies")]
     assert got == ["first", "second_a", "second_b", "third"]
-    ce._FRAG_NODES.clear()
+    ce.loaded().frag_nodes.clear()
 
 
 def test_the_binary_fragment_wins_over_a_json_beside_it(tmp_path, monkeypatch):
@@ -170,7 +170,7 @@ def test_the_binary_fragment_wins_over_a_json_beside_it(tmp_path, monkeypatch):
         return fresh
 
     monkeypatch.setattr(kapow_json, "to_json", fake)
-    kapow_json._FRAGMENT_FILES.clear()
+    kapow_json.fragments().files.clear()
     root = str(tmp_path / "extracted")
     # only the JSON is there: found through it, and read
     assert kapow_json.find_fragment(root, "Dominatrices") == str(binary)
@@ -181,14 +181,14 @@ def test_the_binary_fragment_wins_over_a_json_beside_it(tmp_path, monkeypatch):
     assert kapow_json.load_fragment(str(binary)) is fresh
     assert calls == [(str(binary).lower(), b"BINARY")]  # parsed once, then cached
     # the character export goes the same way
-    ce._FRAG_NODES.clear()
+    ce.loaded().frag_nodes.clear()
     assert ce.variant_nodes(str(tmp_path), "Dominatrices") == []
-    ce._FRAG_NODES.clear()
+    ce.loaded().frag_nodes.clear()
     # a binary alone is enough
     stale.unlink()
     assert kapow_json.find_fragment(root, "Dominatrices") == str(binary)
     assert kapow_json.find_fragment(root, "Missing") is None
-    kapow_json._FRAGMENT_FILES.clear()
+    kapow_json.fragments().files.clear()
 
 
 def test_dominatrix_3_is_marked_as_a_reconstruction():
@@ -230,7 +230,7 @@ def test_weapon_collections_come_from_the_characters_own_def(tmp_path):
     old = {"nodes_full": [{"id": "def", "type": "CharacterDef(Node)", "props": [["key_b73828c8", "raw4?", 5]]}]}  # fmt: skip
     (d / "Heavies.fragment.json").write_text(json.dumps(old))
     ex = str(tmp_path)
-    ce._WEAPON_COLLS.clear()
+    ce.loaded().weapon_colls.clear()
     assert ce.CHAR_WEAPON_COLLS["ThugBig"] == ("ThugsWeaponsBIG_1H",)
     assert ce.char_weapon_colls(ex, "ThugBig") == ("ThugsWeaponsBIG_1H", "ThugsWeapons_2H")
     assert ce.char_weapon_colls(ex, "Lady") == ()  # a def that names none: no weapons
@@ -238,4 +238,4 @@ def test_weapon_collections_come_from_the_characters_own_def(tmp_path):
     assert ce.char_weapon_colls(ex, "Heavies") == ce.CHAR_WEAPON_COLLS["Heavies"]
     assert ce.char_weapon_colls(ex, "Gimp") == ce.CHAR_WEAPON_COLLS["Gimp"]
     assert ce.char_weapon_colls(ex, "Rorschach") == "*"
-    ce._WEAPON_COLLS.clear()
+    ce.loaded().weapon_colls.clear()

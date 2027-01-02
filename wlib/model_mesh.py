@@ -21,6 +21,7 @@ _WLIB = os.path.dirname(os.path.abspath(__file__))
 if _WLIB not in sys.path:
     sys.path.append(_WLIB)
 import run_options  # noqa: E402
+import run_state  # noqa: E402
 import kapow_block  # noqa: E402
 import material_refs  # noqa: E402
 import model_header  # noqa: E402
@@ -294,11 +295,24 @@ def _dec1110_array(u):
 #: Measured: with these orders every colour of the 71 models the alpha rule
 #: leaves open equals the PC copy exactly.
 CONSOLE_COLOR_ORDERS = {"x360": "argb", "ps3": "rgba"}
-#: the console of the source being read ("x360" / "ps3" / None): set by
-#: set_console_platform(); $WATCHMEN_CONSOLE overrides it (console_platform)
-CONSOLE_PLATFORM = None
 _PLATFORM_DIRS = {"derived_x360": "x360", "derived_ps3": "ps3"}
-_PLATFORM_CACHE = {}
+
+
+class Console:
+    """The console a run reads from (run_state): one per run."""
+
+    def __init__(self):
+        #: the console of the source being read ("x360" / "ps3" / None): set by
+        #: set_console_platform(); $WATCHMEN_CONSOLE overrides it (console_platform)
+        self.platform = None
+        #: extract output directory -> detect_console_platform's answer
+        #: (console_platform_for)
+        self.detected = {}
+
+
+def console():
+    """The Console in force: the run's, or outside a run the process's."""
+    return run_state.of(Console)
 
 
 def console_platform_of(path):
@@ -314,10 +328,10 @@ def console_platform_of(path):
 def set_console_platform(platform):
     """Name the console of the big-endian models decoded from here on ("x360",
     "ps3" or None = not known).  Returns the previous value."""
-    global CONSOLE_PLATFORM
     if platform not in (None, "x360", "ps3"):
         raise ValueError("console platform %r: expected 'x360', 'ps3' or None" % (platform,))
-    old, CONSOLE_PLATFORM = CONSOLE_PLATFORM, platform
+    held = console()
+    old, held.platform = held.platform, platform
     return old
 
 
@@ -327,7 +341,7 @@ def console_platform():
     env = run_options.raw("WATCHMEN_CONSOLE", "").strip().lower()
     if env in CONSOLE_COLOR_ORDERS:
         return env
-    return CONSOLE_PLATFORM
+    return console().platform
 
 
 def detect_console_platform(extract_out=None, naz=None, sample=40):
@@ -412,11 +426,12 @@ def console_platform_for(path):
         if os.path.basename(d).lower() == "extracted":
             break
         d = parent
-    if parent not in _PLATFORM_CACHE:
-        if len(_PLATFORM_CACHE) > 64:
-            _PLATFORM_CACHE.clear()
-        _PLATFORM_CACHE[parent] = detect_console_platform(parent)
-    return _PLATFORM_CACHE[parent]
+    detected = console().detected
+    if parent not in detected:
+        if len(detected) > 64:
+            detected.clear()
+        detected[parent] = detect_console_platform(parent)
+    return detected[parent]
 
 
 def _console_color_order_inferred(stream, buffers):

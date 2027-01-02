@@ -147,7 +147,7 @@ CASES = {
 def clean(monkeypatch):
     for k in [k for k in os.environ if k.startswith("WATCHMEN_")]:
         monkeypatch.delenv(k)
-    monkeypatch.setattr(model_mesh, "CONSOLE_PLATFORM", None)
+    monkeypatch.setattr(model_mesh.console(), "platform", None)
     return monkeypatch
 
 

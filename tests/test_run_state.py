@@ -7,6 +7,13 @@ run_options.running belongs to that run.
     char_lib      texture indexes, layer cache, dropped pieces and palette names
     mesh_loader   the once-per-model note is logged again in the next run
     canonical_names  folder spellings and the extract in progress
+    characters_export  weapon collections, fragment nodes and texture sheets
+    fx_meta       the attachment tables
+    kapow_json    the parsed fragment files
+    level_meta    the pivot sheets and the reapplyable fragments
+    model_mesh    the console set and the consoles detected
+    variant_glb   the buffer layouts
+    kapow_block   the once-per-header note is logged again in the next run
 
 Synthetic fixtures only."""
 
@@ -18,14 +25,23 @@ import pytest
 import bake_v4
 import canonical_names as cn
 import char_lib
+import characters_export as ce
+import fx_meta
+import kapow_block
+import kapow_json
+import level_meta as lm
 import mesh_loader as ml
+import model_mesh
+import variant_glb as vg
 import run_options
 import run_state
 
 import skinned_model
 import test_bake_pose_and_clip_rules as tpa
 import test_engine_rules as te
+import test_outfits_integration as toi
 import test_skin_slots_and_material_pairing as tv
+import test_warning_lines as twl
 
 ID = (0.0, 0.0, 0.0, 1.0)
 
@@ -169,3 +185,101 @@ def test_folder_spellings_and_the_extract_in_progress_stay_in_their_run(tmp_path
         assert cn.canonical("/art/props/crate.model") == "/art/props/crate.model"
         assert cn.output_parts(base, ["made", "y.bmp"]) == ["made", "y.bmp"]
         assert cn.folder_spellings(tmp_path / "ex") == {}
+
+
+def test_a_fragment_read_for_one_run_is_read_again_in_the_next(tmp_path):
+    ex = str(tmp_path)
+    toi._fragment_json(tmp_path, "Heavies", [("Heavy", ["s", "one"], 1)])
+    with run_options.running():
+        first = ce.variant_nodes(ex, "Heavies")
+        toi._fragment_json(tmp_path, "Heavies", [("Heavy", ["s", "two"], 1)])
+        assert ce.variant_nodes(ex, "Heavies") is first  # the run keeps what it read
+        assert [n["models"][1] for n in first] == ["one"]
+    with run_options.running():
+        assert [n["models"][1] for n in ce.variant_nodes(ex, "Heavies")] == ["two"]
+
+
+def test_weapon_collections_and_texture_sheets_stay_in_their_run(tmp_path):
+    ex = str(tmp_path)
+    with run_options.running():
+        assert ce.char_weapon_colls(ex, "Gimp") == ce.CHAR_WEAPON_COLLS["Gimp"]
+        assert ce._texture_sheets(ex, "/Art/none.bmp") == []
+        held = ce.loaded()
+        assert len(held.weapon_colls) == 1 and len(held.tex_sheets) == 1
+    with run_options.running():
+        assert ce.loaded() is not held
+        assert ce.loaded().weapon_colls == {} and ce.loaded().tex_sheets == {}
+
+
+def test_an_attachment_table_of_one_run_is_not_the_next_runs(capsys):
+    meta = {"fx": {"characters": {"Thug": {"attachments": []}}, "particles": {}}}
+    with run_options.running():
+        assert fx_meta.character_attachments("/no/such/extract", "Thug", meta=meta) == {}
+        assert len(fx_meta.attachments().tables) == 1
+    with run_options.running():
+        assert fx_meta.attachments().tables == {}
+    capsys.readouterr()
+
+
+def test_a_fragment_file_is_parsed_once_per_run(tmp_path, monkeypatch):
+    parsed = []
+
+    def fake(name_lower, data, order=None):
+        parsed.append(data)
+        return {"nodes_full": [], "data": data}
+
+    monkeypatch.setattr(kapow_json, "to_json", fake)
+    frag = tmp_path / "a.fragment"
+    frag.write_bytes(b"ONE")
+    for _ in range(2):
+        with run_options.running():
+            got = kapow_json.load_fragment(str(frag))
+            assert kapow_json.load_fragment(str(frag)) is got
+    assert parsed == [b"ONE", b"ONE"]
+
+
+def test_pivot_sheets_and_reapplyable_fragments_stay_in_their_run(tmp_path):
+    ex = str(tmp_path)
+    with run_options.running():
+        sheets = lm.pivot_sheets()
+        assert lm.pivot_sheets() is sheets
+        found = lm.reapplyable_fragments(ex)
+        assert found == [] and lm.reapplyable_fragments(ex) is found
+        held = lm.tables()
+        assert list(held.sheets) == [None] and list(held.reapply) == [ex]
+    with run_options.running():
+        assert lm.tables() is not held and lm.tables().sheets == {} == lm.tables().reapply
+        assert lm.pivot_sheets() is not sheets and lm.pivot_sheets() == sheets
+
+
+def test_the_console_of_one_run_is_not_the_next_runs(tmp_path, monkeypatch):
+    monkeypatch.delenv("WATCHMEN_CONSOLE", raising=False)
+    outside = model_mesh.console_platform()
+    model = tmp_path / "ex" / "extracted" / "art" / "a.model"
+    with run_options.running():
+        assert model_mesh.set_console_platform("ps3") is None
+        assert model_mesh.console_platform() == "ps3"  # never set back: the run ends so
+    with run_options.running():
+        assert model_mesh.console_platform() is None
+        assert model_mesh.console_platform_for(str(model)) is None
+        assert list(model_mesh.console().detected) == [str(tmp_path / "ex")]
+    with run_options.running():
+        assert model_mesh.console().detected == {}
+    assert model_mesh.console_platform() == outside
+
+
+def test_a_buffer_layout_of_one_run_is_not_the_next_runs():
+    with run_options.running():
+        assert vg.buffer_vertex_attrs(b"not a header", b"stream", "<", 0, 1, 32) is None
+        assert len(vg.layouts().buffers) == 1
+    with run_options.running():
+        assert vg.layouts().buffers == {}
+
+
+def test_the_once_per_header_note_is_logged_again_in_the_next_run(capsys):
+    bag = twl._bag(kapow_block._PROP_WALK_CAP + 6)
+    for _ in range(2):
+        with run_options.running():
+            for _ in range(2):
+                kapow_block.prop_walk(bag)
+    assert capsys.readouterr().out.count("property bag has more than") == 2

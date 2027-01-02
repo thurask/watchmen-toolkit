@@ -117,7 +117,7 @@ def test_reapplyable_scan_notes_the_fragment(tmp_path, monkeypatch):
         raise struct.error("bad header")
 
     monkeypatch.setattr(kapow_fragment, "parse_header", broken)
-    monkeypatch.setattr(lm, "_REAPPLY", {})
+    monkeypatch.setattr(lm.tables(), "reapply", {})
     with pytest.raises(struct.error, match="bad header") as ei:
         lm.reapplyable_fragments(str(tmp_path))
     assert "header of fragment %s" % frag in notes(ei.value)

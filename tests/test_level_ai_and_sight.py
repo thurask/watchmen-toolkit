@@ -36,7 +36,7 @@ def _build(tmp_path, monkeypatch, asset="/Levels/T/Street2.fragment", books=None
         "ENTITY_KEYS",
         ENTITY_KEYS + ("_emodelrsh", "_emodelnto", "_emodelntohead", "m_emodelcollbash1h"),
     )
-    lm._SHEETS.clear()
+    lm.tables().sheets.clear()
     base = tmp_path / "extracted"
     scene = frag_node(tl.SCENE, "SceneNode", "", None)
     scene += frag_node(tl.SCENES, "Folder", "Scenes", tl.SCENE)
@@ -226,7 +226,7 @@ def test_console_pivot_book_ids_are_two_big_endian_words(tmp_path, monkeypatch):
 
 
 def test_bundled_pivot_sheet_table():
-    lm._SHEETS.clear()
+    lm.tables().sheets.clear()
     table, source = lm.pivot_sheets(None)
     rows = {id(r): r for r in table.values()}.values()
     assert len(rows) == 47 and source.startswith("bundled")

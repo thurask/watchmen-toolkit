@@ -33,6 +33,7 @@ if _HERE not in sys.path:
     sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
 
 import frame as _frame  # noqa: E402
+import run_state  # noqa: E402
 
 FORMAT = "watchmen-level-meta/1"
 SAVE_FORMAT = "watchmen-save-meta/1"
@@ -1340,7 +1341,20 @@ def forced_state(n):
     return out
 
 
-_SHEETS = {}
+class Tables:
+    """The tables this module has built from the extracts of a run (run_state):
+    one per run."""
+
+    def __init__(self):
+        #: extract (None = the bundled table) -> pivot_sheets' answer
+        self.sheets = {}
+        #: extracted tree -> reapplyable_fragments' answer
+        self.reapply = {}
+
+
+def tables():
+    """The Tables in force: the run's, or outside a run the process's."""
+    return run_state.of(Tables)
 
 
 def pivot_sheets(extract_out=None):
@@ -1348,8 +1362,9 @@ def pivot_sheets(extract_out=None):
     pivotSheet_Id.  From the extract's own pivotbooks/*.pb.json when there are any
     (the Part 1 books differ), else the bundled PC Part 2 table (pivot_sheets.json)."""
     key = os.path.abspath(extract_out) if extract_out else None
-    if key in _SHEETS:
-        return _SHEETS[key]
+    sheets = tables().sheets
+    if key in sheets:
+        return sheets[key]
     rows, source = [], "bundled PC Part 2 table (wlib/pivot_sheets.json)"
     if extract_out:
         for d in (extract_out, os.path.join(extract_out, "extracted")):
@@ -1393,8 +1408,8 @@ def pivot_sheets(extract_out=None):
         table.setdefault(int.from_bytes(raw, "little"), r)
         lo, hi = int.from_bytes(raw[:4], "big"), int.from_bytes(raw[4:], "big")
         table.setdefault(lo | (hi << 32), r)
-    _SHEETS[key] = (table, source)
-    return _SHEETS[key]
+    sheets[key] = (table, source)
+    return sheets[key]
 
 
 #: `sheet_source` of a collision node that stores pivotSheet_Id 0
@@ -3229,9 +3244,6 @@ def _section_fragments(lv):
     return out
 
 
-_REAPPLY = {}
-
-
 def reapplyable_fragments(extract_out):
     """Fragments whose header has reapplyable = 1: the ones the game applies to a
     node again at run time (character root templates, visuals, HUDs)."""
@@ -3240,8 +3252,9 @@ def reapplyable_fragments(extract_out):
     base = extract_out
     if os.path.isdir(os.path.join(extract_out, "extracted")):
         base = os.path.join(extract_out, "extracted")
-    if base in _REAPPLY:
-        return _REAPPLY[base]
+    reapply = tables().reapply
+    if base in reapply:
+        return reapply[base]
     out = []
     for f in sorted(glob.glob(os.path.join(base, "**", "*.fragment"), recursive=True)):
         try:
@@ -3262,7 +3275,7 @@ def reapplyable_fragments(extract_out):
                     "singleton": h["singleton"],
                 }
             )
-    _REAPPLY[base] = out
+    reapply[base] = out
     return out
 
 

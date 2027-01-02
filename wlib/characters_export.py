@@ -21,6 +21,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.append(_HERE)  # append, never insert(0): flat module names must not shadow the stdlib
 import run_options  # noqa: E402
+import run_state  # noqa: E402
 
 # skeleton-model ref -> bind key ; bind key -> clip prefix
 SKEL_BIND = {
@@ -281,7 +282,23 @@ CHAR_WEAPON_COLLS = {
 }
 ATTACH_BONE = "Attach RHand"
 
-_WEAPON_COLLS = {}
+
+class Loaded:
+    """What this module has read from the extracts of a run (run_state): one per
+    run, so a fragment or a texture header read in one run is not the next run's."""
+
+    def __init__(self):
+        #: (extract, character) -> its weapon collections (char_weapon_colls)
+        self.weapon_colls = {}
+        #: (extract, fragment stem) -> its model nodes (variant_nodes)
+        self.frag_nodes = {}
+        #: (extract, texture key) -> the sheets of that Texture asset (_texture_sheets)
+        self.tex_sheets = {}
+
+
+def loaded():
+    """The Loaded in force: the run's, or outside a run the process's."""
+    return run_state.of(Loaded)
 
 
 def char_weapon_colls(extract_out, cname):
@@ -294,7 +311,8 @@ def char_weapon_colls(extract_out, cname):
     if table == "*":
         return table
     key = (os.path.abspath(extract_out), cname)
-    if key not in _WEAPON_COLLS:
+    colls = loaded().weapon_colls
+    if key not in colls:
         got = None
         fragroot = os.path.join(extract_out, "extracted", "TNT", "Production", "Fragments")
         try:
@@ -319,8 +337,8 @@ def char_weapon_colls(extract_out, cname):
                     break
         except (OSError, ValueError, KeyError, IndexError):
             got = None
-        _WEAPON_COLLS[key] = tuple(got) if got is not None else table
-    return _WEAPON_COLLS[key]
+        colls[key] = tuple(got) if got is not None else table
+    return colls[key]
 
 
 # Whole-texture replacements by material name.  Empty since the variants' texture
@@ -376,9 +394,6 @@ def reconstruction_extras(stem, vname):
     }
 
 
-_FRAG_NODES = {}
-
-
 def variant_nodes(extract_out, stem):
     """The model nodes of an enemy fragment, in the engine's child-list order ->
     [{"name", "models": [asset path or ""], "sheets": textureSheetsDescription}].
@@ -388,7 +403,8 @@ def variant_nodes(extract_out, stem):
     texture sheets.  The game hands them out in turn (CharacterModelCollection.
     command_get_model 0x66ca15: the member used least so far, the first on a tie)."""
     key = (os.path.abspath(extract_out), stem)
-    if key not in _FRAG_NODES:
+    frag_nodes = loaded().frag_nodes
+    if key not in frag_nodes:
         fragroot = os.path.join(extract_out, "extracted", "TNT", "Production", "Fragments")
         hit = _find_fragment(fragroot, stem)
         nodes = []
@@ -416,8 +432,8 @@ def variant_nodes(extract_out, stem):
         # the engine's child list is sorted by siblingOrder (Node insert 0x48f556);
         # the sort is stable, so equal orders keep the file order
         nodes.sort(key=lambda n: n["sibling_order"])
-        _FRAG_NODES[key] = nodes
-    return _FRAG_NODES[key]
+        frag_nodes[key] = nodes
+    return frag_nodes[key]
 
 
 def sheet_records(description):
@@ -434,9 +450,6 @@ def sheet_records(description):
         except ValueError:
             break
     return out
-
-
-_TEX_SHEETS = {}
 
 
 def _asset_file(extract_out, rel):
@@ -459,7 +472,8 @@ def _texture_sheets(extract_out, path):
     import texture_sheet
 
     key = (os.path.abspath(extract_out), material_refs.texture_key(path))
-    if key not in _TEX_SHEETS:
+    tex_sheets = loaded().tex_sheets
+    if key not in tex_sheets:
         rel = [x for x in path.replace("\\", "/").split("/") if x not in ("", ".", "..")]
         got = []
         try:
@@ -468,8 +482,8 @@ def _texture_sheets(extract_out, path):
             got = texture_sheet.texture_sheets(hdr, "<") or texture_sheet.texture_sheets(hdr, ">")
         except OSError:
             pass
-        _TEX_SHEETS[key] = got
-    return _TEX_SHEETS[key]
+        tex_sheets[key] = got
+    return tex_sheets[key]
 
 
 def variant_sheets(extract_out, stem, vname, node=None):

@@ -1148,7 +1148,7 @@ class ExtractRun:
         glb_yes = 0
         glb_none = {}  # reason -> [model names]: decoded models that got no .glb (--glb)
         col_none = []  # models whose vertex colours are not decoded
-        _platform_before = model_mesh.CONSOLE_PLATFORM
+        _platform_before = model_mesh.console().platform
         for header, stream, out_path, mo, mplat in model_jobs:
             try:
                 _st = {}  # what decode_model records about this model

@@ -34,12 +34,12 @@ RGBA = [255, 20, 255, 255]
 def _no_platform(monkeypatch):
     monkeypatch.delenv("WATCHMEN_CONSOLE", raising=False)
     old = model_mesh.set_console_platform(None)
-    model_mesh._PLATFORM_CACHE.clear()
-    vg._LAYOUT_CACHE.clear()
+    model_mesh.console().detected.clear()
+    vg.layouts().buffers.clear()
     yield
     model_mesh.set_console_platform(old)
-    model_mesh._PLATFORM_CACHE.clear()
-    vg._LAYOUT_CACHE.clear()
+    model_mesh.console().detected.clear()
+    vg.layouts().buffers.clear()
 
 
 def open_model(console, layout="part2"):

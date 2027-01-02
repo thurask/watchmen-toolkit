@@ -16,6 +16,7 @@ _D = os.path.dirname(os.path.abspath(__file__))
 if _D not in sys.path:
     sys.path.append(_D)  # append, never insert(0): flat module names must not shadow the stdlib
 import run_options  # noqa: E402
+import run_state  # noqa: E402
 import kapow_block  # noqa: E402
 import model_header  # noqa: E402
 import model_mesh  # noqa: E402
@@ -253,7 +254,19 @@ def keep_attrs(old, new, rot=None):
     return with_attrs(new, at, rot)
 
 
-_LAYOUT_CACHE = {}
+class Layouts:
+    """The render buffers buffer_vertex_attrs has laid out for a run (run_state):
+    one per run."""
+
+    def __init__(self):
+        #: (header and stream checksums and lengths, byte order, platform) ->
+        #: {vertex buffer offset: (buffer, colour order, colour not decoded)}
+        self.buffers = {}
+
+
+def layouts():
+    """The Layouts in force: the run's, or outside a run the process's."""
+    return run_state.of(Layouts)
 
 
 def buffer_vertex_attrs(mh, ms, order, vbo, nv, stride, platform=None):
@@ -282,7 +295,8 @@ def buffer_vertex_attrs(mh, ms, order, vbo, nv, stride, platform=None):
         platform,
         model_mesh.console_platform(),
     )
-    bufs = _LAYOUT_CACHE.get(key)
+    cache = layouts().buffers
+    bufs = cache.get(key)
     if bufs is None:
         bufs = {}
         try:
@@ -296,9 +310,9 @@ def buffer_vertex_attrs(mh, ms, order, vbo, nv, stride, platform=None):
                         bufs[b["vb"]] = (b, corder, lost)
         except Exception:
             bufs = {}
-        if len(_LAYOUT_CACHE) > 16:
-            _LAYOUT_CACHE.clear()
-        _LAYOUT_CACHE[key] = bufs
+        if len(cache) > 16:
+            cache.clear()
+        cache[key] = bufs
     b, corder, lost = bufs.get(vbo) or (None, None, False)
     if b is None or b["vertex_count"] != nv or b["stride"] != stride:
         return None

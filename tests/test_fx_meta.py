@@ -766,7 +766,7 @@ def test_character_attachments_for_the_glb_extras(meta, fx_extract):
         "range_m": 0.7,
         "light_type": 1,
     }
-    f._ATT_CACHE.clear()
+    f.attachments().tables.clear()
     ex = f.character_attachments(str(fx_extract), "Dominatrices", ["Root", "Spine", "R Hand"])
     row = ex["fx_attachments"]["attachments"][0]
     assert row["bone"] == "R Hand" and "ref" not in row
@@ -778,10 +778,10 @@ def test_character_attachments_for_the_glb_extras(meta, fx_extract):
     assert set(merged) == {"reconstruction", "fx_attachments"} and "fx_attachments" not in base
     assert f.with_attachments(None, str(fx_extract), "Nobody") is None
     # with the anim_meta table at hand its `fx` block is used: no fragment is read again
-    f._ATT_CACHE.clear()
+    f.attachments().tables.clear()
     again = f.with_attachments(None, "/nonexistent/extract", "Dominatrices", ["a", "b", "c"], meta)
     assert again["fx_attachments"]["attachments"][0]["bone"] == "c"
-    f._ATT_CACHE.clear()
+    f.attachments().tables.clear()
 
 
 def test_fxmeta_sidecar_and_command(meta, fx_extract, tmp_path, capsys):

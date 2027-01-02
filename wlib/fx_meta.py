@@ -59,6 +59,7 @@ if _HERE not in sys.path:
 
 import anim_state_machine as asm  # noqa: E402
 import engine_enums as ee  # noqa: E402
+import run_state  # noqa: E402
 from wutil import find_ci  # noqa: E402
 
 FORMAT = "watchmen-fx-meta/1"
@@ -2377,7 +2378,20 @@ def _attach(meta, extract_out, classes, states, pairs, am, log):
 
 # ------------------------------------------------------- character export
 _CHAR_ALIASES = {"Rorschach": "Rorchach", "NiteOwl": "NightOwl", "NiteOwl_Dry": "NightOwl"}
-_ATT_CACHE = {}
+
+
+class Attachments:
+    """The attachment tables character_attachments has built for a run
+    (run_state): one per run."""
+
+    def __init__(self):
+        #: extract -> (its characters table, its particles table)
+        self.tables = {}
+
+
+def attachments():
+    """The Attachments in force: the run's, or outside a run the process's."""
+    return run_state.of(Attachments)
 
 
 def character_attachments(extract_out, cname, bone_names=None, meta=None):
@@ -2391,9 +2405,10 @@ def character_attachments(extract_out, cname, bone_names=None, meta=None):
     fragments again)."""
     key = os.path.abspath(extract_out)
     top = (meta or {}).get("fx") or {}
+    tables = attachments().tables
     if top.get("characters") is not None:
-        _ATT_CACHE[key] = (top["characters"], top.get("particles") or {})
-    if key not in _ATT_CACHE:
+        tables[key] = (top["characters"], top.get("particles") or {})
+    if key not in tables:
         try:
             fdb = FxDB(extract_out)
             chars = fdb.characters({})
@@ -2404,8 +2419,8 @@ def character_attachments(extract_out, cname, bone_names=None, meta=None):
                 "fx_attachments (%s: %s)" % (extract_out, type(ex).__name__, ex)
             )
             chars, parts = {}, {}
-        _ATT_CACHE[key] = (chars, parts)
-    chars, parts = _ATT_CACHE[key]
+        tables[key] = (chars, parts)
+    chars, parts = tables[key]
     c = chars.get(cname) or chars.get(_CHAR_ALIASES.get(cname, ""))
     if not c or not c.get("attachments"):
         return {}

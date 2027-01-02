@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- **The rest of what a command reads is its own.** The caches the first pass did not name were
+  still module variables: the weapon collections, fragment nodes and texture sheets of
+  `characters_export`, the attachment tables of `fx_meta`, the parsed fragment files of
+  `kapow_json`, the pivot sheets and reapplyable fragments of `level_meta`, the console set and
+  the consoles detected by `model_mesh`, the buffer layouts of `variant_glb`, and the headers
+  `kapow_block.prop_walk` has reported. Most are keyed by the path of an extract, not by what the
+  file holds, so a second command in the same process that read the same folder after it was
+  written again got the first command's answer. They are held by the run now (`run_state`; one
+  class per module: `characters_export.Loaded`, `fx_meta.Attachments`, `kapow_json.Fragments`,
+  `level_meta.Tables`, `model_mesh.Console`, `variant_glb.Layouts`, `kapow_block.Notes`). Gone:
+  `model_mesh.CONSOLE_PLATFORM` (`model_mesh.console().platform`; `set_console_platform` and
+  `console_platform` are as before). Left where they are, because nothing of one run reaches
+  the next through them: the open-count table of `kapow_json.tree_cache` and the log stack of
+  `extract_log` (both empty when the command that filled them ends) and the import error
+  `extract_driver` keeps beside its cached import (a fact of the process).
+
 ## 1.11.0 — 2027-01-02
 
 The descriptor scan is gone, one set of options and one state per command, six large functions
